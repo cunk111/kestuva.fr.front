@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { rollSleepBubble, SLEEP_BUBBLE_ARC_DEGREES } from "./sleep-bubble"
+import {
+	BUBBLE_COUNT,
+	firstBirths,
+	rebirth,
+	rollSleepBubble,
+	SLEEP_BUBBLE_ARC_DEGREES,
+	styleOf,
+} from "./sleep-bubble"
 
 function constant(value: number) {
 	return () => value
@@ -79,5 +86,59 @@ describe("rollSleepBubble", () => {
 			// The ring's radius is 5rem (160px).
 			expect(bubble.distanceRem).toBeLessThanOrEqual(5)
 		}
+	})
+})
+
+describe("firstBirths", () => {
+	it("creates four letters with consecutive ids, born 0.75 s apart", () => {
+		const living = firstBirths(constant(0.5), 10)
+
+		expect(living).toHaveLength(BUBBLE_COUNT)
+		expect(living.map((entry) => entry.id)).toEqual([10, 11, 12, 13])
+		expect(living.map((entry) => entry.delaySeconds)).toEqual([
+			0, 0.75, 1.5, 2.25,
+		])
+	})
+})
+
+describe("rebirth", () => {
+	it("replaces only the dead letter, with a new id, born at once", () => {
+		const living = firstBirths(constant(0.5), 0)
+		const next = rebirth(living, 2, 99, constant(1))
+
+		expect(next.map((entry) => entry.id)).toEqual([0, 1, 99, 3])
+		expect(next[2]).toEqual({
+			id: 99,
+			bubble: rollSleepBubble(constant(1)),
+			delaySeconds: 0,
+		})
+		expect(next.filter((entry) => entry.id !== 99)).toEqual(
+			living.filter((entry) => entry.id !== 2),
+		)
+	})
+})
+
+describe("styleOf", () => {
+	it("turns a letter into CSS custom properties and timings", () => {
+		const style = styleOf({
+			id: 0,
+			bubble: {
+				rotationDegrees: 10,
+				directionDegrees: -90,
+				distanceRem: 4,
+				startScale: 0.5,
+				endScale: 1,
+				lifeSeconds: 2,
+			},
+			delaySeconds: 0.75,
+		})
+
+		expect(style["--sleep-bubble-rotation"]).toBe("10deg")
+		expect(Number.parseFloat(String(style["--sleep-bubble-dx"]))).toBeCloseTo(0)
+		expect(style["--sleep-bubble-dy"]).toBe("-4rem")
+		expect(style["--sleep-bubble-start-scale"]).toBe(0.5)
+		expect(style["--sleep-bubble-end-scale"]).toBe(1)
+		expect(style.animationDuration).toBe("2s")
+		expect(style.animationDelay).toBe("0.75s")
 	})
 })
