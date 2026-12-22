@@ -8,10 +8,10 @@ export type SleepBubble = {
 	lifeSeconds: number
 }
 
-export const SLEEP_BUBBLE_ARC_DEGREES = 25
+export const SLEEP_BUBBLE_ARC_DEGREES = 75
 
-// Screen coordinates (y points down): -68° is up and slightly to the right.
-const CENTRE_OF_ARC_DEGREES = -100
+// Screen coordinates (y points down): -80° is up and slightly to the right.
+const CENTRE_OF_ARC_DEGREES = -80
 const MIN_START_SCALE = 0.55
 const START_SCALE_RANGE = 0.8
 // Life is proportional to size at birth: a scale of 1 lives 4 s.
@@ -27,7 +27,7 @@ export function rollSleepBubble(random: () => number): SleepBubble {
 	const growthPerSecond =
 		MIN_GROWTH_PER_SECOND + random() * GROWTH_PER_SECOND_RANGE
 	const directionDegrees =
-		CENTRE_OF_ARC_DEGREES + (3 * random() - 0.7) * SLEEP_BUBBLE_ARC_DEGREES
+		CENTRE_OF_ARC_DEGREES + (random() - 0.5) * SLEEP_BUBBLE_ARC_DEGREES
 	const lifeSeconds = LIFE_SECONDS_PER_SCALE * startScale
 
 	return {
