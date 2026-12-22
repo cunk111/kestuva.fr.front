@@ -32,7 +32,11 @@ export function LandingView() {
 	return (
 		<div className="relative h-dvh overflow-hidden bg-sky-50">
 			{theme !== undefined && (
-				<ThemeToggle theme={theme} onThemeChange={setTheme} />
+				// First in the page, so first in the keyboard order (AC5.2); above the spinner and the
+				// scene, so visible while the scene loads.
+				<div className="absolute top-3 right-3 z-10">
+					<ThemeToggle theme={theme} onThemeChange={setTheme} />
+				</div>
 			)}
 			<div
 				className="absolute inset-0"
