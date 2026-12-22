@@ -15,8 +15,7 @@
 	@keyframes sleep-bubble {
 		0% {
 			opacity: 0;
-			transform: translate(-50%, -50%) rotate(var(--sleep-bubble-rotation))
-				scale(var(--sleep-bubble-start-scale));
+			transform: translate(-50%, -50%) scale(var(--sleep-bubble-start-scale));
 		}
 		20% {
 			opacity: 1;
@@ -27,7 +26,6 @@
 					calc(-50% + var(--sleep-bubble-dx)),
 					calc(-50% + var(--sleep-bubble-dy))
 				)
-				rotate(var(--sleep-bubble-rotation))
 				scale(var(--sleep-bubble-end-scale));
 		}
 	}

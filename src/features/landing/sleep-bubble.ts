@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react"
 
 export type SleepBubble = {
-	rotationDegrees: number
 	directionDegrees: number
 	distanceRem: number
 	startScale: number
@@ -22,8 +21,6 @@ const GROWTH_PER_SECOND_RANGE = 0.14
 // Speed is inversely proportional to size at birth, so bigger letters move more slowly. As life
 // is proportional to that size, every letter ends up travelling the same distance.
 const DISTANCE_REM = 4
-// A letter's up is -90° on screen: turning it by direction + 90° makes it rise upright along its path.
-const UPRIGHT_OFFSET_DEGREES = 90
 
 export function rollSleepBubble(random: () => number): SleepBubble {
 	const startScale = MIN_START_SCALE + random() * START_SCALE_RANGE
@@ -34,7 +31,6 @@ export function rollSleepBubble(random: () => number): SleepBubble {
 	const lifeSeconds = LIFE_SECONDS_PER_SCALE * startScale
 
 	return {
-		rotationDegrees: directionDegrees + UPRIGHT_OFFSET_DEGREES,
 		directionDegrees,
 		distanceRem: DISTANCE_REM,
 		startScale,
@@ -79,7 +75,6 @@ export function rebirth(
 export function styleOf({ bubble, delaySeconds }: LivingBubble): CSSProperties {
 	const radians = (bubble.directionDegrees * Math.PI) / 180
 	return {
-		"--sleep-bubble-rotation": `${bubble.rotationDegrees}deg`,
 		"--sleep-bubble-dx": `${Math.cos(radians) * bubble.distanceRem}rem`,
 		"--sleep-bubble-dy": `${Math.sin(radians) * bubble.distanceRem}rem`,
 		"--sleep-bubble-start-scale": bubble.startScale,
