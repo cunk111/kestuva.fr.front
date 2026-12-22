@@ -13,6 +13,8 @@ import {
 } from "./island-layout"
 import { createRandom } from "./low-poly"
 import { PalmTree } from "./palm-tree"
+import { SleepBubbles } from "./sleep-bubbles"
+import type { ThemeSettings } from "./theme-settings"
 import { TreasureChest } from "./treasure-chest"
 
 const DRY_SAND = new Color("#f0e0ba")
@@ -110,14 +112,15 @@ function Beach() {
 	)
 }
 
-export function Island() {
+export function Island({ settings }: { settings: ThemeSettings }) {
 	return (
 		<>
 			<Beach />
 			<Hut />
+			{settings.isSomeoneAsleep && <SleepBubbles />}
 			<Hammock />
 			<TreasureChest />
-			<Campfire />
+			<Campfire isLit={settings.isCampfireLit} />
 			{PALM_TREES.map((tree) => (
 				<PalmTree key={tree.seed} tree={tree} />
 			))}

@@ -38,6 +38,14 @@ const WINDOW_GLASS = "#ffe9a8"
 const FLAG = "#2b2930"
 const BONE = "#f3ead6"
 
+// The front window, from the foot of the hut. Its sleeper's "zzzz" come out of it.
+export const HUT_WINDOW = {
+	x: 0.5,
+	y: FLOOR_HEIGHT + 0.86,
+	z: DEPTH / 2 + 0.05,
+	radius: 0.27,
+} as const
+
 const helper = new Object3D()
 
 function floor(random: Random) {
@@ -217,9 +225,9 @@ function porch(random: Random) {
 }
 
 function doorAndWindow(random: Random) {
-	const wall = DEPTH / 2 + 0.05
+	const wall = HUT_WINDOW.z
 	const door = { x: -0.42, width: 0.62, height: 1.08 }
-	const window = { x: 0.5, y: FLOOR_HEIGHT + 0.86, radius: 0.27 }
+	const window = HUT_WINDOW
 	const doorCentre = FLOOR_HEIGHT + door.height / 2 + 0.03
 
 	const roundFrame = (depth: number, side: number) =>

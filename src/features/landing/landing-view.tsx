@@ -1,8 +1,11 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { LoadingSpinner } from "./loading-spinner"
+import { SCENE_DESCRIPTIONS } from "./scene-description"
+import { resolveTheme } from "./theme/resolve-theme"
+import type { Theme } from "./theme/theme"
 
 // Loaded on its own, in the browser only: three.js is heavy and needs WebGL. The spinner covers
 // the download (AC4.1).
@@ -14,22 +17,29 @@ const GraphicScene = dynamic(
 	{ ssr: false },
 )
 
-const DESCRIPTION =
-	"A small pirate island by day: a wooden hut with a thatched roof and a black flag, a few palm trees, a hammock hung between two of them, an open treasure chest full of gold, an unlit campfire and hermit crabs on a sandy beach, surrounded by a turquoise sea."
-
 export function LandingView() {
+	// Unknown until the page runs in the browser: the server does not know the Visitor's time zone.
+	const [theme, setTheme] = useState<Theme>()
 	const [isReady, setIsReady] = useState(false)
+
+	// Once, on opening: the Theme does not follow the sun afterwards (AC2.5).
+	useEffect(() => {
+		const { timeZone } = new Intl.DateTimeFormat().resolvedOptions()
+		setTheme(resolveTheme(new Date(), timeZone))
+	}, [])
 
 	return (
 		<div className="relative h-dvh overflow-hidden bg-sky-50">
 			<div
 				className="absolute inset-0"
 				// Before the first picture is drawn, there is nothing to describe yet.
-				{...(isReady
-					? { role: "img", "aria-label": DESCRIPTION }
+				{...(isReady && theme !== undefined
+					? { role: "img", "aria-label": SCENE_DESCRIPTIONS[theme] }
 					: { "aria-hidden": true })}
 			>
-				<GraphicScene onReady={() => setIsReady(true)} />
+				{theme !== undefined && (
+					<GraphicScene theme={theme} onReady={() => setIsReady(true)} />
+				)}
 			</div>
 			{!isReady && (
 				<div className="absolute inset-0 grid place-items-center bg-sky-50">

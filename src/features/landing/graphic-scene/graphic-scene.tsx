@@ -3,13 +3,14 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { useLayoutEffect, useRef } from "react"
 import { PCFShadowMap } from "three"
+import type { Theme } from "../theme/theme"
 import { frameIsland, VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
 import { Island } from "./island"
 import { ISLAND_RADIUS } from "./island-layout"
 import { Lighting } from "./lighting"
 import { Sea } from "./sea"
 import { Sky } from "./sky"
-import { DAY_SETTINGS } from "./theme-settings"
+import { THEME_SETTINGS } from "./theme-settings"
 
 // How high the camera stands above the sea, as an angle seen from the centre of the island.
 const CAMERA_ELEVATION = (19.5 * Math.PI) / 180
@@ -47,7 +48,14 @@ function FirstPicture({ onDrawn }: { onDrawn: () => void }) {
 	return null
 }
 
-export function GraphicScene({ onReady }: { onReady: () => void }) {
+export function GraphicScene({
+	theme,
+	onReady,
+}: {
+	theme: Theme
+	onReady: () => void
+}) {
+	const settings = THEME_SETTINGS[theme]
 	return (
 		<Canvas
 			// Nothing moves yet: a picture is drawn only when something changes.
@@ -58,10 +66,10 @@ export function GraphicScene({ onReady }: { onReady: () => void }) {
 			camera={{ fov: VERTICAL_FIELD_OF_VIEW_DEGREES, near: 0.5, far: 1000 }}
 		>
 			<Camera />
-			<Sky settings={DAY_SETTINGS} />
-			<Lighting settings={DAY_SETTINGS} />
-			<Sea settings={DAY_SETTINGS} />
-			<Island />
+			<Sky settings={settings} />
+			<Lighting settings={settings} />
+			<Sea settings={settings} />
+			<Island settings={settings} />
 			<FirstPicture onDrawn={onReady} />
 		</Canvas>
 	)

@@ -30,6 +30,8 @@ const fragmentShader = /* glsl */ `
 	uniform vec3 horizon;
 	uniform vec3 glintColor;
 	uniform vec3 glintDirection;
+	uniform float glintWidth;
+	uniform float contrast;
 	varying vec3 vPosition;
 	flat varying vec3 vFacetCentre;
 
@@ -79,7 +81,7 @@ const fragmentShader = /* glsl */ `
 
 		// Facets turned towards the light are brighter than flat water, the others darker.
 		float light = dot(normal, glintDirection) / glintDirection.y - 1.0;
-		color *= 1.0 + clamp(light * 0.55 / (1.0 + viewDistance * 0.006), -0.32, 0.4);
+		color *= 1.0 + clamp(light * contrast / (1.0 + viewDistance * 0.006), -0.32, 0.4);
 		color *= 0.97 + 0.06 * hash(centre * 7.0);
 
 		float fresnel = pow(1.0 - max(dot(normal, view), 0.0), 4.0);
@@ -87,7 +89,7 @@ const fragmentShader = /* glsl */ `
 
 		// The sun's trail: the facets that send its light to the viewer.
 		float glint = max(dot(normal, normalize(view + glintDirection)), 0.0);
-		color = mix(color, glintColor, smoothstep(0.982, 1.0, glint) * 0.85);
+		color = mix(color, glintColor, smoothstep(1.0 - glintWidth, 1.0, glint) * 0.85);
 
 		// Two lines of foam follow the shore, and water covers the wet sand where they start.
 		vec2 p = vPosition.xz;
@@ -145,6 +147,8 @@ export function Sea({ settings }: { settings: ThemeSettings }) {
 			glintDirection: {
 				value: new Vector3(...settings.sea.glintDirection).normalize(),
 			},
+			glintWidth: { value: settings.sea.glintWidth },
+			contrast: { value: settings.sea.contrast },
 		}),
 		[settings],
 	)

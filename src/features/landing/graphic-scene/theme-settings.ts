@@ -6,7 +6,14 @@ import type { Theme } from "../theme/theme"
 type Direction = readonly [x: number, y: number, z: number]
 
 export type ThemeSettings = {
-	sky: { top: string; horizon: string; cloud: string; cloudShade: string }
+	sky: {
+		top: string
+		horizon: string
+		cloud: string
+		cloudShade: string
+		hasStars: boolean
+	}
+	// The light that casts shadows: the moon at Night.
 	sun: { direction: Direction; color: string; intensity: number }
 	ambient: { sky: string; ground: string; intensity: number }
 	sea: {
@@ -19,17 +26,22 @@ export type ThemeSettings = {
 		// stands on the viewer's side, to light the front of the hut, and its true reflection would
 		// fall outside the starting view.
 		glintDirection: Direction
+		// How wide the trail of reflections is, from 0 (none) to 1.
+		glintWidth: number
+		// How much brighter or darker a facet gets when it leans towards the light or away from it.
+		contrast: number
 	}
 	isCampfireLit: boolean
 	isSomeoneAsleep: boolean
 }
 
-export const DAY_SETTINGS: ThemeSettings = {
+const DAY: ThemeSettings = {
 	sky: {
 		top: "#4aa6d8",
 		horizon: "#d9efe9",
 		cloud: "#ffffff",
 		cloudShade: "#c3dcea",
+		hasStars: false,
 	},
 	sun: { direction: [-0.68, 0.8, 0.3], color: "#fff3da", intensity: 2.8 },
 	ambient: { sky: "#e9e6f6", ground: "#dcc090", intensity: 1.95 },
@@ -40,13 +52,63 @@ export const DAY_SETTINGS: ThemeSettings = {
 		foam: "#ffffff",
 		glint: "#fff8e2",
 		glintDirection: [-0.36, 0.38, -0.85],
+		glintWidth: 0.018,
+		contrast: 0.55,
 	},
 	isCampfireLit: false,
 	isSomeoneAsleep: false,
 }
 
+const DUSK: ThemeSettings = {
+	sky: {
+		top: "#4a4a86",
+		horizon: "#ffb27a",
+		cloud: "#ffc9a0",
+		cloudShade: "#a0709a",
+		hasStars: false,
+	},
+	sun: { direction: [-0.78, 0.4, 0.3], color: "#ff9a55", intensity: 2.3 },
+	ambient: { sky: "#a99ad6", ground: "#b98472", intensity: 1.35 },
+	sea: {
+		shallow: "#c99a94",
+		middle: "#7d6f9e",
+		deep: "#4b4d86",
+		foam: "#ffe3cc",
+		glint: "#ffb066",
+		glintDirection: [-0.3, 0.2, -0.93],
+		glintWidth: 0.038,
+		contrast: 0.26,
+	},
+	isCampfireLit: true,
+	isSomeoneAsleep: false,
+}
+
+const NIGHT: ThemeSettings = {
+	sky: {
+		top: "#0b1433",
+		horizon: "#33507f",
+		cloud: "#5a6f9f",
+		cloudShade: "#2c3b68",
+		hasStars: true,
+	},
+	sun: { direction: [-0.6, 0.85, 0.35], color: "#a9c4ff", intensity: 1.25 },
+	ambient: { sky: "#6f86c9", ground: "#4a4a70", intensity: 0.95 },
+	sea: {
+		shallow: "#3f7d92",
+		middle: "#23527a",
+		deep: "#162f5a",
+		foam: "#b9cdea",
+		glint: "#9fb8ea",
+		glintDirection: [-0.36, 0.38, -0.85],
+		glintWidth: 0.012,
+		contrast: 0.5,
+	},
+	isCampfireLit: false,
+	isSomeoneAsleep: true,
+}
+
 export const THEME_SETTINGS: Readonly<Record<Theme, ThemeSettings>> = {
-	Day: DAY_SETTINGS,
-	Dusk: DAY_SETTINGS,
-	Night: DAY_SETTINGS,
+	Day: DAY,
+	Dusk: DUSK,
+	Night: NIGHT,
 }

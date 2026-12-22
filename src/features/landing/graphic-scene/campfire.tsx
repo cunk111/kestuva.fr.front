@@ -1,5 +1,6 @@
 import { useMemo } from "react"
 import {
+	ConeGeometry,
 	CylinderGeometry,
 	DodecahedronGeometry,
 	Object3D,
@@ -20,6 +21,14 @@ const STONE = "#9a9794"
 const ASH = "#57504b"
 const LOG = "#7d5535"
 const CHARRED = "#3a2e29"
+
+// From the outside of the fire to its heart.
+const FLAMES = [
+	{ color: "#f2622b", count: 6, spread: 0.19, height: 0.36, radius: 0.11 },
+	{ color: "#ff9d2e", count: 5, spread: 0.11, height: 0.6, radius: 0.11 },
+	{ color: "#ffe07a", count: 3, spread: 0.05, height: 0.9, radius: 0.1 },
+]
+const FIRELIGHT = "#ff8b3d"
 
 const STONES = 10
 const LOGS = 6
@@ -77,17 +86,66 @@ function buildCampfire() {
 	return assemble([ashes, ...stones(random), ...logs(random)])
 }
 
-// Out by day. It burns at Dusk, with 001-T8.
-export function Campfire() {
+function buildFlames() {
+	const random = createRandom(61)
+	return assemble(
+		FLAMES.flatMap(({ color, count, spread, height, radius }) =>
+			Array.from({ length: count }, (_, index) => {
+				const angle = ((index + random() * 0.6) / count) * 2 * Math.PI
+				const tall = height * between(random, 0.75, 1.1)
+				return paint(
+					place(
+						new ConeGeometry(radius, tall, 5),
+						(flame) => {
+							flame.position.set(
+								Math.cos(angle) * spread,
+								0.08 + tall / 2,
+								Math.sin(angle) * spread,
+							)
+							// Flames lean towards the middle, where they meet.
+							flame.rotation.set(
+								-Math.sin(angle) * 0.2,
+								random() * 3,
+								Math.cos(angle) * 0.2,
+							)
+						},
+						helper,
+					),
+					color,
+					{ random, part: 0.03, face: 0.03 },
+				)
+			}),
+		),
+	)
+}
+
+// Flames give light, they do not receive any. Their light casts no shadow: a second shadow would
+// cost six more drawings of the island. Still until 001-T10.
+function Flames() {
+	const geometry = useMemo(buildFlames, [])
+	return (
+		<>
+			<mesh geometry={geometry}>
+				<meshBasicMaterial vertexColors />
+			</mesh>
+			<pointLight
+				position={[0, 0.75, 0]}
+				color={FIRELIGHT}
+				intensity={11}
+				distance={7}
+			/>
+		</>
+	)
+}
+
+export function Campfire({ isLit }: { isLit: boolean }) {
 	const geometry = useMemo(buildCampfire, [])
 	return (
-		<mesh
-			geometry={geometry}
-			position={[CAMPFIRE.x, groundHeight(CAMPFIRE), CAMPFIRE.z]}
-			castShadow
-			receiveShadow
-		>
-			<meshLambertMaterial vertexColors flatShading />
-		</mesh>
+		<group position={[CAMPFIRE.x, groundHeight(CAMPFIRE), CAMPFIRE.z]}>
+			<mesh geometry={geometry} castShadow receiveShadow>
+				<meshLambertMaterial vertexColors flatShading />
+			</mesh>
+			{isLit && <Flames />}
+		</group>
 	)
 }
