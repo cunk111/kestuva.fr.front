@@ -7,7 +7,14 @@ export default defineConfig({
 		alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
 	},
 	test: {
-		include: ["src/**/*.test.{ts,tsx}"],
+		include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
 		environment: "node",
+		coverage: {
+			provider: "v8",
+			include: ["src/**/*.{ts,tsx}", "scripts/**/*.ts"],
+			exclude: ["**/*.test.{ts,tsx}"],
+			// D8: the CI fails below 90%.
+			thresholds: { lines: 90, functions: 90, branches: 90, statements: 90 },
+		},
 	},
 })
