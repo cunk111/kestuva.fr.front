@@ -1,0 +1,118 @@
+import { useMemo } from "react"
+import { BufferAttribute, BufferGeometry, Color } from "three"
+import { Hut } from "./hut"
+import {
+	groundHeight,
+	outlineRadius,
+	PALM_TREES,
+	type Place,
+} from "./island-layout"
+import { createRandom } from "./low-poly"
+import { PalmTree } from "./palm-tree"
+
+const DRY_SAND = new Color("#f0e0ba")
+const SLOPE_SAND = new Color("#dcc18a")
+const WET_SAND = new Color("#bd9f6c")
+
+// Rings of the beach, as shares of the way to the outline. They are closer together at the edge,
+// where the shape changes most, and the last one is under water.
+const RINGS = [
+	0, 0.1, 0.21, 0.32, 0.43, 0.54, 0.65, 0.75, 0.84, 0.89, 0.93, 0.965, 1, 1.05,
+	1.12,
+]
+const SECTORS = 56
+const FLAT_UNTIL = 0.8
+
+function sandColor(height: number, target: Color) {
+	if (height > 0.42) {
+		return target.copy(DRY_SAND)
+	}
+	if (height > 0.14) {
+		return target.lerpColors(SLOPE_SAND, DRY_SAND, (height - 0.14) / 0.45)
+	}
+	return target.lerpColors(WET_SAND, SLOPE_SAND, Math.max(height, 0) / 0.14)
+}
+
+function buildBeach() {
+	const random = createRandom(3)
+	const points = RINGS.map((share) =>
+		Array.from({ length: SECTORS }, (_, sector) => {
+			// Uneven points on the flat part hide the regular grid under the sand.
+			const isUneven = share > 0 && share < FLAT_UNTIL
+			const shift = isUneven ? random() - 0.5 : 0
+			const angle = ((sector + shift * 0.7) / SECTORS) * 2 * Math.PI
+			const radius =
+				outlineRadius(angle) * (share + (isUneven ? random() * 0.05 : 0))
+			const place: Place = {
+				x: Math.cos(angle) * radius,
+				z: Math.sin(angle) * radius,
+			}
+			const bump = isUneven ? (random() - 0.5) * 0.035 : 0
+			return { ...place, y: groundHeight(place) + bump }
+		}),
+	)
+
+	const positions: number[] = []
+	const colors: number[] = []
+	const color = new Color()
+	const point = (ring: number, sector: number) => {
+		const found = points[ring]?.[sector % SECTORS]
+		if (found === undefined) {
+			throw new Error(`No point of the beach at ring ${ring}.`)
+		}
+		return found
+	}
+	const triangle = (corners: ReturnType<typeof point>[]) => {
+		const height = corners.reduce((sum, { y }) => sum + y, 0) / corners.length
+		sandColor(height, color).offsetHSL(0, 0, (random() - 0.5) * 0.014)
+		for (const { x, y, z } of corners) {
+			positions.push(x, y, z)
+			color.toArray(colors, colors.length)
+		}
+	}
+	for (let ring = 0; ring < RINGS.length - 1; ring += 1) {
+		for (let sector = 0; sector < SECTORS; sector += 1) {
+			const inner = point(ring, sector)
+			const innerNext = point(ring, sector + 1)
+			const outer = point(ring + 1, sector)
+			const outerNext = point(ring + 1, sector + 1)
+			triangle([inner, outerNext, outer])
+			if (ring > 0) {
+				triangle([inner, innerNext, outerNext])
+			}
+		}
+	}
+
+	const geometry = new BufferGeometry()
+	geometry.setAttribute(
+		"position",
+		new BufferAttribute(new Float32Array(positions), 3),
+	)
+	geometry.setAttribute(
+		"color",
+		new BufferAttribute(new Float32Array(colors), 3),
+	)
+	geometry.computeVertexNormals()
+	return geometry
+}
+
+function Beach() {
+	const geometry = useMemo(buildBeach, [])
+	return (
+		<mesh geometry={geometry} receiveShadow>
+			<meshLambertMaterial vertexColors flatShading />
+		</mesh>
+	)
+}
+
+export function Island() {
+	return (
+		<>
+			<Beach />
+			<Hut />
+			{PALM_TREES.map((tree) => (
+				<PalmTree key={tree.seed} tree={tree} />
+			))}
+		</>
+	)
+}

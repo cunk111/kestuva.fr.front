@@ -1,3 +1,68 @@
-export function GraphicScene(_: { onReady: () => void }) {
+"use client"
+
+import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { useLayoutEffect, useRef } from "react"
+import { PCFShadowMap } from "three"
+import { frameIsland, VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
+import { Island } from "./island"
+import { ISLAND_RADIUS } from "./island-layout"
+import { Lighting } from "./lighting"
+import { Sea } from "./sea"
+import { Sky } from "./sky"
+import { DAY_SETTINGS } from "./theme-settings"
+
+// How high the camera stands above the sea, as an angle seen from the centre of the island.
+const CAMERA_ELEVATION = (19.5 * Math.PI) / 180
+// How far down it looks. Less than its elevation, so that it aims above the island and keeps a
+// strip of sky at the top of the screen.
+const CAMERA_PITCH = (13.8 * Math.PI) / 180
+
+function Camera() {
+	const camera = useThree((state) => state.camera)
+	const aspect = useThree((state) => state.size.width / state.size.height)
+	const invalidate = useThree((state) => state.invalidate)
+
+	useLayoutEffect(() => {
+		const { distance } = frameIsland({ islandRadius: ISLAND_RADIUS, aspect })
+		const height = Math.sin(CAMERA_ELEVATION) * distance
+		const away = Math.cos(CAMERA_ELEVATION) * distance
+		camera.position.set(0, height, away)
+		camera.lookAt(0, height - Math.tan(CAMERA_PITCH) * away, 0)
+		invalidate()
+	}, [camera, aspect, invalidate])
+
 	return null
+}
+
+// Tells when the first picture has been drawn. A frame callback runs just before its picture, so
+// the scene is ready at the browser's next frame.
+function FirstPicture({ onDrawn }: { onDrawn: () => void }) {
+	const isDrawn = useRef(false)
+	useFrame(() => {
+		if (!isDrawn.current) {
+			isDrawn.current = true
+			requestAnimationFrame(onDrawn)
+		}
+	})
+	return null
+}
+
+export function GraphicScene({ onReady }: { onReady: () => void }) {
+	return (
+		<Canvas
+			// Nothing moves yet: a picture is drawn only when something changes.
+			frameloop="demand"
+			dpr={[1, 2]}
+			flat
+			shadows={{ type: PCFShadowMap }}
+			camera={{ fov: VERTICAL_FIELD_OF_VIEW_DEGREES, near: 0.5, far: 1000 }}
+		>
+			<Camera />
+			<Sky settings={DAY_SETTINGS} />
+			<Lighting settings={DAY_SETTINGS} />
+			<Sea settings={DAY_SETTINGS} />
+			<Island />
+			<FirstPicture onDrawn={onReady} />
+		</Canvas>
+	)
 }
