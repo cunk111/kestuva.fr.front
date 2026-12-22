@@ -42,6 +42,23 @@ test.describe("Graphic Scene", () => {
 		})
 	})
 
+	test("names every object of the island (AC1.2, AC5.4)", async ({ page }) => {
+		await page.goto("/")
+		await expect(scene(page)).toBeVisible({ timeout: SCENE_TIMEOUT_MS })
+
+		for (const object of [
+			/hut/i,
+			/black flag/i,
+			/palm trees/i,
+			/hammock/i,
+			/treasure chest/i,
+			/campfire/i,
+			/hermit crabs/i,
+		]) {
+			await expect(scene(page)).toHaveAccessibleName(object, { timeout: 1_000 })
+		}
+	})
+
 	test("starts without console errors", async ({ page }) => {
 		const errors: string[] = []
 		page.on("console", (message) => {
