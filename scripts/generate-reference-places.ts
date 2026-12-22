@@ -22,13 +22,14 @@ export async function generateReferencePlacesModule(
 	if (!TZDATA_RELEASE.test(tzdataVersion)) {
 		throw new Error(`"${tzdataVersion}" is not a tzdata release such as 2026f.`)
 	}
-	const [zone1970Tab, backward] = await Promise.all([
+	const [zoneTab, zone1970Tab, backward] = await Promise.all([
+		fetchText(tzdataUrl(tzdataVersion, "zone.tab")),
 		fetchText(tzdataUrl(tzdataVersion, "zone1970.tab")),
 		fetchText(tzdataUrl(tzdataVersion, "backward")),
 	])
 	return renderReferencePlacesModule(
 		tzdataVersion,
-		buildReferencePlaces("", zone1970Tab, backward),
+		buildReferencePlaces(zoneTab, zone1970Tab, backward),
 	)
 }
 
