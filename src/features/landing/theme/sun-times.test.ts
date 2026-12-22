@@ -68,3 +68,54 @@ describe("sunTimes", () => {
 		).toEqual({ kind: "polar-day" })
 	})
 })
+
+// Reference values: civil_twilight_end from api.sunrise-sunset.org (formatted=0), fetched on
+// 2026-12-22, the same source as above.
+describe("sunTimes, end of dusk", () => {
+	function endOfDusk(times: SunTimes) {
+		return times.kind === "sunrise-and-sunset" ? times.endOfDusk : undefined
+	}
+
+	it.each([
+		[
+			"Paris on 2026-06-21",
+			{ year: 2026, month: 6, day: 21 },
+			48.8566,
+			2.3522,
+			"2026-06-21T20:40:28Z",
+		],
+		[
+			"Sydney on 2026-12-21",
+			{ year: 2026, month: 12, day: 21 },
+			-33.8688,
+			151.2093,
+			"2026-12-21T09:34:24Z",
+		],
+		[
+			"Reykjavik on 2026-12-21",
+			{ year: 2026, month: 12, day: 21 },
+			64.1466,
+			-21.9426,
+			"2026-12-21T16:48:41Z",
+		],
+	])(
+		"gives the end of dusk in %s, within 2 minutes",
+		(_place, date, latitude, longitude, expected) => {
+			const end = endOfDusk(sunTimes(date, latitude, longitude))
+
+			expect(end?.kind).toBe("ends")
+			if (end?.kind !== "ends") {
+				return
+			}
+			expect(
+				Math.abs(end.at.getTime() - Date.parse(expected)),
+			).toBeLessThanOrEqual(TWO_MINUTES_IN_MS)
+		},
+	)
+
+	it("says dusk lasts until sunrise in Reykjavik on 2026-06-21, when the sun never goes 6° below the horizon", () => {
+		expect(
+			endOfDusk(sunTimes({ year: 2026, month: 6, day: 21 }, 64.1466, -21.9426)),
+		).toEqual({ kind: "lasts-until-sunrise" })
+	})
+})
