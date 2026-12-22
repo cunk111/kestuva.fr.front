@@ -1,9 +1,11 @@
 import {
+	BoxGeometry,
 	BufferAttribute,
 	BufferGeometry,
 	Color,
+	CylinderGeometry,
 	Matrix4,
-	type Object3D,
+	Object3D,
 	Vector3,
 } from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
@@ -90,4 +92,34 @@ export function alongSegment(from: Vector3, to: Vector3) {
 	return new Matrix4()
 		.makeBasis(side, direction, front)
 		.setPosition(from.clone().add(to).multiplyScalar(0.5))
+}
+
+const helper = new Object3D()
+
+export function box(
+	random: Random,
+	[width, height, depth]: [number, number, number],
+	color: string,
+	transform: (object: Object3D) => void,
+	part = 0.03,
+) {
+	const geometry = new BoxGeometry(width, height, depth)
+	return paint(place(geometry, transform, helper), color, { random, part })
+}
+
+export function pole(
+	random: Random,
+	from: Vector3,
+	to: Vector3,
+	radius: number,
+	color: string,
+) {
+	const geometry = new CylinderGeometry(
+		radius * 0.9,
+		radius,
+		from.distanceTo(to),
+		7,
+	)
+	geometry.applyMatrix4(alongSegment(from, to))
+	return paint(geometry, color, { random, part: 0.02, face: 0.012 })
 }
