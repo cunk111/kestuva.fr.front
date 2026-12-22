@@ -47,7 +47,7 @@ describe("SleepBubbles", () => {
 		const after = letters(container)
 		expect(after).toHaveLength(4)
 		expect(after[1]?.style.getPropertyValue("--sleep-bubble-start-scale")).toBe(
-			"1.05",
+			"1.35",
 		)
 		expect(after[1]?.style.animationDelay).toBe("0s")
 		expect(after[2]).toBe(third)
