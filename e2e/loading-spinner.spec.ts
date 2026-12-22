@@ -1,7 +1,6 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, type Locator, type Page, test } from "@playwright/test"
-
-// Until the Graphic Scene exists (001-T7), the spinner stays on screen.
+import { holdGraphicScene } from "./hold-graphic-scene"
 
 async function centreOf(locator: Locator) {
 	const box = await locator.boundingBox()
@@ -21,6 +20,7 @@ function viewportCentre(page: Page) {
 
 test.describe("Loading spinner", () => {
 	test.beforeEach(async ({ page }) => {
+		await holdGraphicScene(page)
 		await page.goto("/")
 	})
 
