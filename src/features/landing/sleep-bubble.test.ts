@@ -72,12 +72,25 @@ describe("rollSleepBubble", () => {
 		expect(Math.max(...speeds) - Math.min(...speeds)).toBeGreaterThan(0.05)
 	})
 
-	it("tilts each letter differently, within ±25°", () => {
-		const rotations = rolls.map((bubble) => bubble.rotationDegrees)
+	it("orients each letter along its direction, so it rises upright along its path", () => {
+		for (const bubble of rolls) {
+			// The letter's up (-90° on screen) is turned onto its direction.
+			expect(bubble.rotationDegrees).toBeCloseTo(bubble.directionDegrees + 90)
+		}
+	})
 
-		expect(Math.min(...rotations)).toBeGreaterThanOrEqual(-25)
-		expect(Math.max(...rotations)).toBeLessThanOrEqual(25)
-		expect(new Set(rotations).size).toBeGreaterThan(100)
+	it("moves bigger letters more slowly", () => {
+		const bySize = [...rolls].sort((a, b) => a.startScale - b.startScale)
+		const speeds = bySize.map(
+			(bubble) => bubble.distanceRem / bubble.lifeSeconds,
+		)
+
+		for (let index = 1; index < speeds.length; index += 1) {
+			expect(speeds[index]).toBeLessThanOrEqual(speeds[index - 1] ?? Number.NaN)
+		}
+		expect(speeds.at(0)).toBeGreaterThan(
+			speeds.at(-1) ?? Number.POSITIVE_INFINITY,
+		)
 	})
 
 	it("moves each letter away from the centre without leaving the spinner", () => {
