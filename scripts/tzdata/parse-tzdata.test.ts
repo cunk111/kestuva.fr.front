@@ -48,6 +48,15 @@ GB,GG,IM,JE\t+513030-0000731\tEurope/London
 AE,OM,RE,SC,TF\t+2518+05518\tAsia/Dubai\tCrozet
 `
 
+// zone.tab rows have the same columns, but one country code each, and their zone can be a link.
+const ZONE_TAB = `# tzdb timezone descriptions, for users who do not care about old timestamps
+#country-
+#code\tcoordinates\tTZ\t\t\tcomments
+FR\t+4852+00220\tEurope/Paris
+GB\t+513030-0000731\tEurope/London
+JE\t+491101-0020624\tEurope/Jersey
+`
+
 const BACKWARD = `# Links for backward compatibility
 Link\tEurope/London\t\tEurope/Jersey
 Link\tEurope/Jersey\t\tGB-Jersey-Old
@@ -58,16 +67,19 @@ Link\tEurope/Loop\t\tEurope/Loop
 `
 
 describe("buildReferencePlaces", () => {
-	const places = buildReferencePlaces(ZONE1970_TAB, BACKWARD)
+	const places = buildReferencePlaces(ZONE_TAB, ZONE1970_TAB, BACKWARD)
 
-	it("gives every zone of zone1970.tab its coordinates", () => {
+	it("takes coordinates from zone.tab first, even for a name backward links to another zone", () => {
+		expect(places["Europe/Jersey"]).toEqual(parseCoordinates("+491101-0020624"))
 		expect(places["Europe/Paris"]).toEqual(parseCoordinates("+4852+00220"))
+	})
+
+	it("falls back to zone1970.tab for a zone zone.tab does not list", () => {
 		expect(places["Asia/Dubai"]).toEqual(parseCoordinates("+2518+05518"))
 	})
 
-	it("gives a link the coordinates of its target, through chains of links", () => {
-		expect(places["Europe/Jersey"]).toEqual(places["Europe/London"])
-		expect(places["GB-Jersey-Old"]).toEqual(places["Europe/London"])
+	it("gives any other link the coordinates of its target, through chains of links", () => {
+		expect(places["GB-Jersey-Old"]).toEqual(places["Europe/Jersey"])
 	})
 
 	it("leaves out links to zones without coordinates, and loops", () => {

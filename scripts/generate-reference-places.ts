@@ -28,7 +28,7 @@ export async function generateReferencePlacesModule(
 	])
 	return renderReferencePlacesModule(
 		tzdataVersion,
-		buildReferencePlaces(zone1970Tab, backward),
+		buildReferencePlaces("", zone1970Tab, backward),
 	)
 }
 

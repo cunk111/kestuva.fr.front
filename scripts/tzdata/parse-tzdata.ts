@@ -79,6 +79,7 @@ function resolve(
 }
 
 export function buildReferencePlaces(
+	_zoneTab: string,
 	zone1970Tab: string,
 	backward: string,
 ): Record<string, Coordinates> {
