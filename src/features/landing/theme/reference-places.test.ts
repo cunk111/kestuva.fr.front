@@ -9,12 +9,27 @@ describe("REFERENCE_PLACES", () => {
 		expect(paris?.longitude).toBeCloseTo(2.35, 1)
 	})
 
-	it("gives an alias the coordinates of its canonical zone", () => {
-		expect(REFERENCE_PLACES["Europe/Jersey"]).toEqual(
-			REFERENCE_PLACES["Europe/London"],
+	it("gives Asia/Calcutta, an alias absent from zone.tab and zone1970.tab, the coordinates of Asia/Kolkata", () => {
+		expect(REFERENCE_PLACES["Asia/Calcutta"]).toEqual(
+			REFERENCE_PLACES["Asia/Kolkata"],
 		)
-		expect(REFERENCE_PLACES["Europe/London"]).toBeDefined()
+		expect(REFERENCE_PLACES["Asia/Kolkata"]).toBeDefined()
 	})
+
+	it.each([
+		["Arctic/Longyearbyen", "Europe/Berlin", 78.0, 16.0],
+		["Europe/Oslo", "Europe/Berlin", 59.92, 10.75],
+		["Europe/Jersey", "Europe/London", 49.18, -2.11],
+	])(
+		"gives %s its own coordinates, not those of %s",
+		(timeZone, other, latitude, longitude) => {
+			const place = REFERENCE_PLACES[timeZone]
+
+			expect(place).not.toEqual(REFERENCE_PLACES[other])
+			expect(place?.latitude).toBeCloseTo(latitude, 1)
+			expect(place?.longitude).toBeCloseTo(longitude, 1)
+		},
+	)
 
 	it.each(["Etc/GMT+2", "UTC", "Etc/UTC"])(
 		"has no reference place for %s, which is not a place",

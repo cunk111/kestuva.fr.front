@@ -5,21 +5,28 @@ import {
 } from "./generate-reference-places"
 
 describe("generateReferencePlacesModule", () => {
-	it("fetches zone1970.tab and backward for the given tzdata version", async () => {
+	it("fetches zone.tab, zone1970.tab and backward for the given tzdata version", async () => {
 		const requested: string[] = []
 		const source = await generateReferencePlacesModule("2026f", async (url) => {
 			requested.push(url)
-			return url.endsWith("zone1970.tab")
+			if (url.endsWith("/zone.tab")) {
+				return "MC\t+4342+00723\tEurope/Monaco\n"
+			}
+			return url.endsWith("/zone1970.tab")
 				? "FR,MC\t+4852+00220\tEurope/Paris\n"
 				: "Link\tEurope/Paris\t\tEurope/Monaco-Old\n"
 		})
 
 		expect(requested.sort()).toEqual([
 			"https://raw.githubusercontent.com/eggert/tz/2026f/backward",
+			"https://raw.githubusercontent.com/eggert/tz/2026f/zone.tab",
 			"https://raw.githubusercontent.com/eggert/tz/2026f/zone1970.tab",
 		])
 		expect(source).toContain('export const TZDATA_VERSION = "2026f"')
 		expect(source).toContain('"Europe/Monaco-Old"')
+		expect(source).toContain(
+			'"Europe/Monaco": { latitude: 43.7, longitude: 7.3833 },',
+		)
 	})
 
 	it("refuses a version that is not a tzdata release name", async () => {
