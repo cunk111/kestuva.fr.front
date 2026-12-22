@@ -69,6 +69,14 @@ describe("resolveTheme", () => {
 		).toBe("Day")
 	})
 
+	it("returns Night before the first sunrise after a polar night at Arctic/Longyearbyen", () => {
+		// 08:00 on 2026-02-15 (UTC+1). 2026-02-14 is the last day of polar night; on 2026-02-15 the sun
+		// rises at 11:21 local.
+		expect(
+			resolveTheme(new Date("2026-02-15T07:00:00Z"), "Arctic/Longyearbyen"),
+		).toBe("Night")
+	})
+
 	it("uses the local date: 05:00 in Tokyo on 2026-06-21 is still 2026-06-20 in UTC", () => {
 		// Sunrise 04:25 local. With the UTC date, this instant would fall after the sunset of 2026-06-20.
 		expect(resolveTheme(new Date("2026-06-20T20:00:00Z"), "Asia/Tokyo")).toBe(
