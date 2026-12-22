@@ -1,1 +1,27 @@
 @import "tailwindcss";
+
+@theme {
+	/* AC4.1: slow and smooth, so the wait feels serene rather than busy. */
+	--animate-spinner-turn: spinner-turn 2.4s linear infinite;
+	--animate-sleep-bubble: sleep-bubble 3s ease-in-out infinite;
+
+	@keyframes spinner-turn {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	@keyframes sleep-bubble {
+		0% {
+			opacity: 0;
+			transform: translate(-50%, -50%) scale(0.6);
+		}
+		25% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			transform: translate(calc(-50% + 1.5rem), calc(-50% - 4rem)) scale(1.3);
+		}
+	}
+}
