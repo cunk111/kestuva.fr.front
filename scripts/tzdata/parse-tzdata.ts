@@ -38,9 +38,10 @@ function dataLines(text: string): string[][] {
 		.map((line) => line.split("\t").filter((field) => field !== ""))
 }
 
-function parseZones(zone1970Tab: string): Map<string, Coordinates> {
+// zone.tab and zone1970.tab share their first three columns: country codes, coordinates, time zone.
+function parseZones(zoneTable: string): Map<string, Coordinates> {
 	const zones = new Map<string, Coordinates>()
-	for (const [, iso6709, timeZone] of dataLines(zone1970Tab)) {
+	for (const [, iso6709, timeZone] of dataLines(zoneTable)) {
 		const coordinates =
 			iso6709 === undefined ? undefined : parseCoordinates(iso6709)
 		if (timeZone !== undefined && coordinates !== undefined) {
@@ -79,11 +80,13 @@ function resolve(
 }
 
 export function buildReferencePlaces(
-	_zoneTab: string,
+	zoneTab: string,
 	zone1970Tab: string,
 	backward: string,
 ): Record<string, Coordinates> {
-	const zones = parseZones(zone1970Tab)
+	// zone.tab wins: zone1970.tab merges zones with the same clocks since 1970, and backward then
+	// links the merged ones to a city that can be far away (Longyearbyen to Berlin).
+	const zones = new Map([...parseZones(zone1970Tab), ...parseZones(zoneTab)])
 	const links = parseLinks(backward)
 	const names = [...new Set([...zones.keys(), ...links.keys()])].sort()
 
