@@ -26,11 +26,13 @@ const rolls = Array.from({ length: 200 }, (_, index) =>
 )
 
 describe("rollSleepBubble", () => {
-	it("keeps every direction on one shared arc of 25°", () => {
+	it("keeps every direction on one shared arc of 75°, centred 80° above the horizontal", () => {
 		const lowest = rollSleepBubble(constant(0)).directionDegrees
 		const highest = rollSleepBubble(constant(1)).directionDegrees
 
+		expect(SLEEP_BUBBLE_ARC_DEGREES).toBe(75)
 		expect(highest - lowest).toBeCloseTo(SLEEP_BUBBLE_ARC_DEGREES)
+		expect((lowest + highest) / 2).toBeCloseTo(-80)
 		for (const bubble of rolls) {
 			expect(bubble.directionDegrees).toBeGreaterThanOrEqual(lowest)
 			expect(bubble.directionDegrees).toBeLessThanOrEqual(highest)
@@ -58,6 +60,9 @@ describe("rollSleepBubble", () => {
 	it("varies the size at birth, so lives differ", () => {
 		const small = rollSleepBubble(constant(0))
 		const big = rollSleepBubble(constant(1))
+
+		expect(small.startScale).toBeCloseTo(0.55)
+		expect(big.startScale).toBeCloseTo(1.35)
 
 		expect(big.startScale).toBeGreaterThan(small.startScale)
 		expect(big.lifeSeconds).toBeGreaterThan(small.lifeSeconds)

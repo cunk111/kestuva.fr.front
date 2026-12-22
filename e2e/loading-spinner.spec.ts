@@ -87,8 +87,8 @@ test.describe("Loading spinner", () => {
 			)
 		const before = await styles()
 
-		// The last first-born letter starts after 2.25 s and lives at most 4.2 s.
-		await page.waitForTimeout(7_000)
+		// The last first-born letter starts after 2.25 s and lives at most 5.4 s: 7.65 s, plus a margin.
+		await page.waitForTimeout(8_500)
 		const after = await styles()
 
 		expect(after).toHaveLength(4)
