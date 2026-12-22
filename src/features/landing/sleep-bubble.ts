@@ -13,15 +13,17 @@ export const SLEEP_BUBBLE_ARC_DEGREES = 25
 
 // Screen coordinates (y points down): -68° is up and slightly to the right.
 const CENTRE_OF_ARC_DEGREES = -68
-const MAX_TILT_DEGREES = 25
 const MIN_START_SCALE = 0.55
 const START_SCALE_RANGE = 0.5
 // Life is proportional to size at birth: a scale of 1 lives 4 s.
 const LIFE_SECONDS_PER_SCALE = 4
 const MIN_GROWTH_PER_SECOND = 0.08
 const GROWTH_PER_SECOND_RANGE = 0.14
-// Constant speed, so longer lives travel further, still inside the 5rem ring.
-const SPEED_REM_PER_SECOND = 1.05
+// Speed is inversely proportional to size at birth, so bigger letters move more slowly. As life
+// is proportional to that size, every letter ends up travelling the same distance.
+const DISTANCE_REM = 4
+// A letter's up is -90° on screen: turning it by direction + 90° makes it rise upright along its path.
+const UPRIGHT_OFFSET_DEGREES = 90
 
 export function rollSleepBubble(random: () => number): SleepBubble {
 	const startScale = MIN_START_SCALE + random() * START_SCALE_RANGE
@@ -29,13 +31,12 @@ export function rollSleepBubble(random: () => number): SleepBubble {
 		MIN_GROWTH_PER_SECOND + random() * GROWTH_PER_SECOND_RANGE
 	const directionDegrees =
 		CENTRE_OF_ARC_DEGREES + (random() - 0.5) * SLEEP_BUBBLE_ARC_DEGREES
-	const rotationDegrees = (random() * 2 - 1) * MAX_TILT_DEGREES
 	const lifeSeconds = LIFE_SECONDS_PER_SCALE * startScale
 
 	return {
-		rotationDegrees,
+		rotationDegrees: directionDegrees + UPRIGHT_OFFSET_DEGREES,
 		directionDegrees,
-		distanceRem: SPEED_REM_PER_SECOND * lifeSeconds,
+		distanceRem: DISTANCE_REM,
 		startScale,
 		endScale: startScale + growthPerSecond * lifeSeconds,
 		lifeSeconds,
