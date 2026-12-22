@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Kestuv'Island",
-};
+	title: "Kestuv'Island",
+}
 
 export default function LandingPage() {
-  return <main />;
+	return <main />
 }
