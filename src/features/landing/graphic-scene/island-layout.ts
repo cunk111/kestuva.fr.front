@@ -25,6 +25,11 @@ export const PALM_TREES: readonly PalmTreePlace[] = [
 	{ x: 2.7, z: 0.35, height: 2.5, leanAngle: 0.5, lean: 0.75, seed: 37 },
 ]
 
+export const HAMMOCK = { between: [0, 0] }
+export const TREASURE_CHEST = { x: 0, z: 0, rotation: 0 }
+export const CAMPFIRE = { x: 0, z: 0 }
+export const HERMIT_CRABS: readonly (Place & { rotation: number })[] = []
+
 const OUTLINE_WAVES = [
 	{ lobes: 2, size: 0.075, shift: 0.5 },
 	{ lobes: 3, size: 0.05, shift: 2.1 },
