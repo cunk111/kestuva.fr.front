@@ -15,9 +15,11 @@
 		"generate:reference-places": "bun scripts/generate-reference-places.ts 2026f"
 	},
 	"dependencies": {
+		"@react-three/fiber": "9.8.2",
 		"next": "16.5.3",
 		"react": "19.3.1",
-		"react-dom": "19.3.1"
+		"react-dom": "19.3.1",
+		"three": "0.188.0"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "4.14.1",
@@ -29,6 +31,7 @@
 		"@types/node": "26.6.12",
 		"@types/react": "^19",
 		"@types/react-dom": "^19",
+		"@types/three": "0.188.0",
 		"@vitest/coverage-v8": "5.1.2",
 		"jsdom": "31.3.0",
 		"tailwindcss": "4.3.3",
