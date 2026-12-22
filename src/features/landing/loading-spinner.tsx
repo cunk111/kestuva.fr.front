@@ -1,7 +1,6 @@
-const LABEL_ID = "loading-spinner-label"
+import { SleepBubbles } from "./sleep-bubbles"
 
-// Staggered so that one letter rises after another, like breathing in sleep.
-const SLEEP_BUBBLE_DELAYS_IN_SECONDS = [0, 0.75, 1.5, 2.25]
+const LABEL_ID = "loading-spinner-label"
 
 export function LoadingSpinner() {
 	return (
@@ -19,15 +18,7 @@ export function LoadingSpinner() {
 				aria-hidden="true"
 				className="absolute inset-0 font-semibold text-sky-700 text-xl"
 			>
-				{SLEEP_BUBBLE_DELAYS_IN_SECONDS.map((delay) => (
-					<span
-						key={delay}
-						className="absolute top-1/2 left-1/2 animate-sleep-bubble opacity-0"
-						style={{ animationDelay: `${delay}s` }}
-					>
-						z
-					</span>
-				))}
+				<SleepBubbles />
 			</div>
 		</div>
 	)

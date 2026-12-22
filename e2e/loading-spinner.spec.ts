@@ -79,6 +79,42 @@ test.describe("Loading spinner", () => {
 		}
 	})
 
+	test("gives every z a new random life when it dies", async ({ page }) => {
+		const letters = page.getByTestId("spinner-sleep-bubbles").locator("span")
+		const styles = () =>
+			letters.evaluateAll((elements) =>
+				elements.map((element) => element.getAttribute("style")),
+			)
+		const before = await styles()
+
+		// The last first-born letter starts after 2.25 s and lives at most 4.2 s.
+		await page.waitForTimeout(7_000)
+		const after = await styles()
+
+		expect(after).toHaveLength(4)
+		for (const style of after) {
+			expect(before).not.toContain(style)
+		}
+		expect(new Set(after).size).toBe(4)
+	})
+
+	test("renders without console errors, so no hydration mismatch", async ({
+		page,
+	}) => {
+		const errors: string[] = []
+		page.on("console", (message) => {
+			if (message.type() === "error") {
+				errors.push(message.text())
+			}
+		})
+
+		await page.reload()
+		await expect(page.getByRole("status", { name: "Loading" })).toBeVisible()
+		await page.waitForTimeout(1_000)
+
+		expect(errors).toEqual([])
+	})
+
 	test("has no WCAG 2.2 AA violation detected by axe (AC5.1, spinner state)", async ({
 		page,
 	}) => {
