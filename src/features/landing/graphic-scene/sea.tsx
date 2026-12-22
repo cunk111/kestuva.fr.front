@@ -1,17 +1,20 @@
 import { useMemo } from "react"
-import { Color, Vector3 } from "three"
+import { BufferAttribute, BufferGeometry, Color, Vector3 } from "three"
 import { outlineRadius } from "./island-layout"
+import { buildSeaFacets } from "./sea-facets"
 import type { ThemeSettings } from "./theme-settings"
 
-const SEA_RADIUS = 420
 // The shader needs the outline of the island for the foam and the shallow water. It receives the
 // radius in this many directions and interpolates between them.
 const OUTLINE_SAMPLES = 64
 
 const vertexShader = /* glsl */ `
+	attribute vec3 facetCentre;
 	varying vec3 vPosition;
+	flat varying vec3 vFacetCentre;
 
 	void main() {
+		vFacetCentre = (modelMatrix * vec4(facetCentre, 1.0)).xyz;
 		vec4 world = modelMatrix * vec4(position, 1.0);
 		vPosition = world.xyz;
 		gl_Position = projectionMatrix * viewMatrix * world;
@@ -28,6 +31,7 @@ const fragmentShader = /* glsl */ `
 	uniform vec3 glintColor;
 	uniform vec3 glintDirection;
 	varying vec3 vPosition;
+	flat varying vec3 vFacetCentre;
 
 	const float TURN = 6.28318530718;
 
@@ -58,45 +62,37 @@ const fragmentShader = /* glsl */ `
 		);
 	}
 
-	// Long, low waves crossed by shorter ones.
-	float waves(vec2 p) {
-		vec2 q = mat2(0.86, -0.5, 0.5, 0.86) * p;
-		return noise(q * vec2(0.35, 0.75)) * 0.62
-			+ noise(p * vec2(0.8, 1.7) + 17.0) * 0.27
-			+ noise(q * vec2(2.1, 3.6) + 41.0) * 0.11;
-	}
-
 	void main() {
-		vec2 p = vPosition.xz;
-		vec3 toCamera = cameraPosition - vPosition;
+		// Everything but the foam depends on the facet, not on the pixel: one flat colour each.
+		vec2 centre = vFacetCentre.xz;
+		vec3 toCamera = cameraPosition - vFacetCentre;
 		float viewDistance = length(toCamera);
 		vec3 view = toCamera / viewDistance;
-		float fromShore = length(p) - outlineRadius(p);
+		float fromShore = length(centre) - outlineRadius(centre);
 
-		// Far waves are smaller than a pixel: flattening them avoids a flickering horizon.
-		float relief = 0.5 / (1.0 + viewDistance * 0.018);
-		float step = 0.06 + viewDistance * 0.0015;
-		float height = waves(p);
-		vec3 normal = normalize(vec3(
-			(height - waves(p + vec2(step, 0.0))) / step * relief,
-			1.0,
-			(height - waves(p + vec2(0.0, step))) / step * relief
-		));
+		// Measured from the drawn surface, so it stays right when the waves move.
+		vec3 normal = normalize(cross(dFdx(vPosition), dFdy(vPosition)));
+		normal *= sign(normal.y);
 
 		vec3 color = mix(deep, middle, exp(-max(fromShore - 1.5, 0.0) / 14.0));
 		color = mix(color, shallow, exp(-max(fromShore, 0.0) / 2.6));
-		color *= 0.93 + 0.16 * height;
+
+		// Facets turned towards the light are brighter than flat water, the others darker.
+		float light = dot(normal, glintDirection) / glintDirection.y - 1.0;
+		color *= 1.0 + clamp(light * 0.55 / (1.0 + viewDistance * 0.006), -0.32, 0.4);
+		color *= 0.97 + 0.06 * hash(centre * 7.0);
 
 		float fresnel = pow(1.0 - max(dot(normal, view), 0.0), 4.0);
 		color = mix(color, horizon, clamp(fresnel * 0.75, 0.0, 1.0));
 
-		// The sun's trail: bright patches with soft but clear edges, for the cartoon look.
+		// The sun's trail: the facets that send its light to the viewer.
 		float glint = max(dot(normal, normalize(view + glintDirection)), 0.0);
-		color = mix(color, glintColor, smoothstep(0.985, 0.997, glint) * 0.92);
+		color = mix(color, glintColor, smoothstep(0.982, 1.0, glint) * 0.85);
 
 		// Two lines of foam follow the shore, and water covers the wet sand where they start.
+		vec2 p = vPosition.xz;
 		float wobble = (noise(p * 1.6) - 0.5) * 0.26;
-		float line = fromShore + wobble;
+		float line = length(p) - outlineRadius(p) + wobble;
 		float nearLine = smoothstep(0.08, 0.15, line) * (1.0 - smoothstep(0.27, 0.36, line));
 		float farLine = smoothstep(0.62, 0.68, line) * (1.0 - smoothstep(0.72, 0.79, line));
 		farLine *= smoothstep(0.38, 0.6, noise(p * 0.9 + 7.0));
@@ -107,6 +103,30 @@ const fragmentShader = /* glsl */ `
 		#include <colorspace_fragment>
 	}
 `
+
+function buildSeaGeometry() {
+	const facets = buildSeaFacets()
+	const positions = facets.flatMap((facet) =>
+		facet.flatMap(({ x, y, z }) => [x, y, z]),
+	)
+	const centres = facets.flatMap(([a, b, c]) => {
+		const centre = [
+			(a.x + b.x + c.x) / 3,
+			(a.y + b.y + c.y) / 3,
+			(a.z + b.z + c.z) / 3,
+		]
+		return [...centre, ...centre, ...centre]
+	})
+	return new BufferGeometry()
+		.setAttribute(
+			"position",
+			new BufferAttribute(new Float32Array(positions), 3),
+		)
+		.setAttribute(
+			"facetCentre",
+			new BufferAttribute(new Float32Array(centres), 3),
+		)
+}
 
 export function Sea({ settings }: { settings: ThemeSettings }) {
 	const uniforms = useMemo(
@@ -128,9 +148,9 @@ export function Sea({ settings }: { settings: ThemeSettings }) {
 		}),
 		[settings],
 	)
+	const geometry = useMemo(buildSeaGeometry, [])
 	return (
-		<mesh rotation-x={-Math.PI / 2}>
-			<circleGeometry args={[SEA_RADIUS, 64]} />
+		<mesh geometry={geometry}>
 			<shaderMaterial
 				vertexShader={vertexShader}
 				fragmentShader={fragmentShader}
