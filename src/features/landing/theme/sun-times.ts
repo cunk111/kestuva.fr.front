@@ -20,6 +20,8 @@ export type SunTimes =
 
 // The sun's centre is 0.833° below the horizon at sunrise and sunset: refraction plus its radius.
 const SUNRISE_ZENITH_DEGREES = 90.833
+// Civil twilight ends with the sun's centre 6° below the horizon (D11).
+const END_OF_DUSK_ZENITH_DEGREES = 96
 const MINUTES_PER_DAY = 1440
 const MINUTES_PER_DEGREE_OF_HOUR_ANGLE = 4
 const JULIAN_DAY_OF_UNIX_EPOCH = 2_440_587.5
@@ -84,19 +86,25 @@ export function sunTimes(
 	const { declination, equationOfTimeMinutes } = solarPosition(julianDay)
 
 	const phi = toRadians(latitude)
-	const cosHourAngle =
-		Math.cos(toRadians(SUNRISE_ZENITH_DEGREES)) /
+	// The cosine of the hour angle at which the sun's centre reaches a zenith angle. Above 1, the
+	// sun stays lower all day; below -1, it stays higher all day.
+	const cosHourAngle = (zenithDegrees: number) =>
+		Math.cos(toRadians(zenithDegrees)) /
 			(Math.cos(phi) * Math.cos(declination)) -
 		Math.tan(phi) * Math.tan(declination)
-	if (cosHourAngle > 1) {
+	const minutesFromNoon = (cosine: number) =>
+		MINUTES_PER_DEGREE_OF_HOUR_ANGLE * toDegrees(Math.acos(cosine))
+
+	const sunriseCosine = cosHourAngle(SUNRISE_ZENITH_DEGREES)
+	if (sunriseCosine > 1) {
 		return { kind: "polar-night" }
 	}
-	if (cosHourAngle < -1) {
+	if (sunriseCosine < -1) {
 		return { kind: "polar-day" }
 	}
 
-	const halfDayMinutes =
-		MINUTES_PER_DEGREE_OF_HOUR_ANGLE * toDegrees(Math.acos(cosHourAngle))
+	const halfDayMinutes = minutesFromNoon(sunriseCosine)
+	const duskCosine = cosHourAngle(END_OF_DUSK_ZENITH_DEGREES)
 	const solarNoonMinutes = approximateNoonMinutes - equationOfTimeMinutes
 	const atMinutes = (minutes: number) =>
 		new Date(midnightUtc + minutes * 60_000)
@@ -105,6 +113,13 @@ export function sunTimes(
 		kind: "sunrise-and-sunset",
 		sunrise: atMinutes(solarNoonMinutes - halfDayMinutes),
 		sunset: atMinutes(solarNoonMinutes + halfDayMinutes),
-		endOfDusk: { kind: "lasts-until-sunrise" },
+		endOfDusk:
+			// Below -1, the sun stays higher than 6° below the horizon all night.
+			duskCosine < -1
+				? { kind: "lasts-until-sunrise" }
+				: {
+						kind: "ends",
+						at: atMinutes(solarNoonMinutes + minutesFromNoon(duskCosine)),
+					},
 	}
 }
