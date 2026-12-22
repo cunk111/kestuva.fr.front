@@ -1,7 +1,8 @@
 import { useMemo } from "react"
 import {
 	BackSide,
-	type BufferGeometry,
+	BufferAttribute,
+	BufferGeometry,
 	Color,
 	IcosahedronGeometry,
 	MathUtils,
@@ -11,8 +12,10 @@ import { assemble, between, createRandom, paint, place } from "./low-poly"
 import type { ThemeSettings } from "./theme-settings"
 
 const SKY_RADIUS = 450
+const STAR_DISTANCE = 430
 const CLOUD_DISTANCE = 190
 const CLOUDS = 9
+const STARS = 800
 
 const vertexShader = /* glsl */ `
 	varying vec3 vDirection;
@@ -86,6 +89,35 @@ function buildClouds() {
 	)
 }
 
+// Closer together near the horizon: the starting view shows only the lowest 4 degrees of the sky.
+function buildStars() {
+	const random = createRandom(83)
+	const positions = Array.from({ length: STARS }, () => {
+		const angle = random() * 2 * Math.PI
+		const isLow = random() < 0.4
+		const height = isLow
+			? between(random, 0.012, 0.12)
+			: between(random, 0.12, 1)
+		const across = Math.sqrt(1 - height ** 2)
+		return [Math.cos(angle) * across, height, Math.sin(angle) * across]
+	}).flat()
+	return new BufferGeometry()
+		.setAttribute(
+			"position",
+			new BufferAttribute(new Float32Array(positions), 3),
+		)
+		.scale(STAR_DISTANCE, STAR_DISTANCE, STAR_DISTANCE)
+}
+
+function Stars() {
+	const geometry = useMemo(buildStars, [])
+	return (
+		<points geometry={geometry}>
+			<pointsMaterial color="#eef3ff" size={2.4} sizeAttenuation={false} />
+		</points>
+	)
+}
+
 export function Sky({ settings }: { settings: ThemeSettings }) {
 	const uniforms = useMemo(
 		() => ({
@@ -110,6 +142,7 @@ export function Sky({ settings }: { settings: ThemeSettings }) {
 					side={BackSide}
 				/>
 			</mesh>
+			{settings.sky.hasStars && <Stars />}
 			<mesh geometry={clouds}>
 				<meshBasicMaterial vertexColors />
 			</mesh>
