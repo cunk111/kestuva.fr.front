@@ -1,5 +1,26 @@
 export const VERTICAL_FIELD_OF_VIEW_DEGREES = 35
 
-export function frameIsland(_: { islandRadius: number; aspect: number }) {
-	return { distance: 1 }
+// How much of the screen the island covers, at most: nearly the whole width of a phone (AC4.7),
+// and less than the height of a wide screen, which leaves room for the sea and the sky.
+const MAX_SHARE_OF_WIDTH = 0.92
+const MAX_SHARE_OF_HEIGHT = 0.8
+
+const HALF_HEIGHT_AT_DISTANCE_1 = Math.tan(
+	(VERTICAL_FIELD_OF_VIEW_DEGREES * Math.PI) / 360,
+)
+
+export function frameIsland({
+	islandRadius,
+	aspect,
+}: {
+	islandRadius: number
+	aspect: number
+}) {
+	const halfWidthAtDistance1 = HALF_HEIGHT_AT_DISTANCE_1 * aspect
+	return {
+		distance: Math.max(
+			islandRadius / (MAX_SHARE_OF_WIDTH * halfWidthAtDistance1),
+			islandRadius / (MAX_SHARE_OF_HEIGHT * HALF_HEIGHT_AT_DISTANCE_1),
+		),
+	}
 }
