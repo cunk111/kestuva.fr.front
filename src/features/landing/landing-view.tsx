@@ -6,6 +6,7 @@ import { LoadingSpinner } from "./loading-spinner"
 import { SCENE_DESCRIPTIONS } from "./scene-description"
 import { resolveTheme } from "./theme/resolve-theme"
 import type { Theme } from "./theme/theme"
+import { ThemeToggle } from "./theme-toggle"
 
 // Loaded on its own, in the browser only: three.js is heavy and needs WebGL. The spinner covers
 // the download (AC4.1).
@@ -30,6 +31,9 @@ export function LandingView() {
 
 	return (
 		<div className="relative h-dvh overflow-hidden bg-sky-50">
+			{theme !== undefined && (
+				<ThemeToggle theme={theme} onThemeChange={setTheme} />
+			)}
 			<div
 				className="absolute inset-0"
 				// Before the first picture is drawn, there is nothing to describe yet.
