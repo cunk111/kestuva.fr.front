@@ -7,7 +7,10 @@ describe("Landing page", () => {
 		expect(metadata.title).toBe("Kestuv'Island")
 	})
 
-	it("renders an empty main landmark", () => {
-		expect(renderToStaticMarkup(<LandingPage />)).toBe("<main></main>")
+	it("shows the loading spinner while the Graphic Scene is not ready (AC4.1)", () => {
+		const markup = renderToStaticMarkup(<LandingPage />)
+
+		expect(markup).toMatch(/^<main[^>]*>.*<\/main>$/)
+		expect(markup).toContain('role="status"')
 	})
 })
