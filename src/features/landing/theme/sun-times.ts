@@ -3,8 +3,18 @@
 
 export type CalendarDate = { year: number; month: number; day: number }
 
+// Dusk ends when the sun is 6° below the horizon (civil twilight, D11). In summer at high latitudes
+// it never goes that low, and dusk lasts until the next sunrise (AC2.10).
+export type EndOfDusk =
+	{ kind: "ends"; at: Date } | { kind: "lasts-until-sunrise" }
+
 export type SunTimes =
-	| { kind: "sunrise-and-sunset"; sunrise: Date; sunset: Date }
+	| {
+			kind: "sunrise-and-sunset"
+			sunrise: Date
+			sunset: Date
+			endOfDusk: EndOfDusk
+	  }
 	| { kind: "polar-day" }
 	| { kind: "polar-night" }
 
@@ -95,5 +105,6 @@ export function sunTimes(
 		kind: "sunrise-and-sunset",
 		sunrise: atMinutes(solarNoonMinutes - halfDayMinutes),
 		sunset: atMinutes(solarNoonMinutes + halfDayMinutes),
+		endOfDusk: { kind: "lasts-until-sunrise" },
 	}
 }
