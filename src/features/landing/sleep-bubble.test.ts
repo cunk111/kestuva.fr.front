@@ -72,10 +72,9 @@ describe("rollSleepBubble", () => {
 		expect(Math.max(...speeds) - Math.min(...speeds)).toBeGreaterThan(0.05)
 	})
 
-	it("orients each letter along its direction, so it rises upright along its path", () => {
+	it("keeps every letter upright, whatever its direction", () => {
 		for (const bubble of rolls) {
-			// The letter's up (-90° on screen) is turned onto its direction.
-			expect(bubble.rotationDegrees).toBeCloseTo(bubble.directionDegrees + 90)
+			expect(bubble).not.toHaveProperty("rotationDegrees")
 		}
 	})
 
@@ -136,7 +135,6 @@ describe("styleOf", () => {
 		const style = styleOf({
 			id: 0,
 			bubble: {
-				rotationDegrees: 10,
 				directionDegrees: -90,
 				distanceRem: 4,
 				startScale: 0.5,
@@ -146,7 +144,7 @@ describe("styleOf", () => {
 			delaySeconds: 0.75,
 		})
 
-		expect(style["--sleep-bubble-rotation"]).toBe("10deg")
+		expect(style).not.toHaveProperty("--sleep-bubble-rotation")
 		expect(Number.parseFloat(String(style["--sleep-bubble-dx"]))).toBeCloseTo(0)
 		expect(style["--sleep-bubble-dy"]).toBe("-4rem")
 		expect(style["--sleep-bubble-start-scale"]).toBe(0.5)
