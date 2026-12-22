@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { LandingView } from "./landing-view"
 
@@ -72,5 +72,20 @@ describe("LandingView", () => {
 		rerender(<LandingView />)
 
 		expect(canvas.dataset.theme).toBe("Night")
+	})
+
+	it("switches from Day to Dusk with the Theme toggle, and checks Dusk (AC3.2, AC3.3)", async () => {
+		openAt("2026-06-21T12:00:00+02:00", "Europe/Paris")
+		render(<LandingView />)
+		const canvas = await screen.findByTestId("scene")
+		act(() => scene.onReady())
+
+		fireEvent.click(screen.getByRole("radio", { name: "Dusk" }))
+
+		expect(canvas.dataset.theme).toBe("Dusk")
+		expect(screen.queryByRole("img", { name: /at dusk/i })).not.toBeNull()
+		expect(
+			screen.getByRole("radio", { name: "Dusk", checked: true }),
+		).not.toBeNull()
 	})
 })
