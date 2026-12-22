@@ -3,6 +3,9 @@
 
 export type Place = { x: number; z: number }
 
+// "rotation" turns an object around the vertical axis. At 0, it faces the starting view.
+export type TurnedPlace = Place & { rotation: number }
+
 export type PalmTreePlace = Place & {
 	height: number
 	// Where the trunk leans, as an angle around the vertical axis, and how far its top goes.
@@ -13,7 +16,7 @@ export type PalmTreePlace = Place & {
 
 export const ISLAND_RADIUS = 5
 
-export const HUT: Place & { rotation: number } = {
+export const HUT: TurnedPlace = {
 	x: -0.35,
 	z: -0.75,
 	rotation: -0.36,
@@ -25,10 +28,18 @@ export const PALM_TREES: readonly PalmTreePlace[] = [
 	{ x: 2.7, z: 0.35, height: 2.5, leanAngle: 0.5, lean: 0.75, seed: 37 },
 ]
 
-export const HAMMOCK = { between: [0, 0] }
-export const TREASURE_CHEST = { x: 0, z: 0, rotation: 0 }
-export const CAMPFIRE = { x: 0, z: 0 }
-export const HERMIT_CRABS: readonly (Place & { rotation: number })[] = []
+// The hammock hangs between two of the palm trees above, given by their position in the list.
+export const HAMMOCK = { between: [0, 2], height: 1.3 } as const
+
+export const TREASURE_CHEST: TurnedPlace = { x: -2.35, z: 1.05, rotation: 0.5 }
+
+export const CAMPFIRE: Place = { x: 0.95, z: 2.15 }
+
+export const HERMIT_CRABS: readonly (TurnedPlace & { seed: number })[] = [
+	{ x: -0.75, z: 2.6, rotation: 0.7, seed: 7 },
+	{ x: 2.75, z: 1.75, rotation: -0.9, seed: 14 },
+	{ x: 0.2, z: -3, rotation: 2.6, seed: 21 },
+]
 
 const OUTLINE_WAVES = [
 	{ lobes: 2, size: 0.075, shift: 0.5 },

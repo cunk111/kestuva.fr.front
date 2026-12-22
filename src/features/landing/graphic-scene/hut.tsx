@@ -9,12 +9,13 @@ import {
 } from "three"
 import { groundHeight, HUT } from "./island-layout"
 import {
-	alongSegment,
 	assemble,
 	between,
+	box,
 	createRandom,
 	paint,
 	place,
+	pole,
 	type Random,
 } from "./low-poly"
 
@@ -38,34 +39,6 @@ const FLAG = "#2b2930"
 const BONE = "#f3ead6"
 
 const helper = new Object3D()
-
-function box(
-	random: Random,
-	[width, height, depth]: [number, number, number],
-	color: string,
-	transform: (object: Object3D) => void,
-	part = 0.03,
-) {
-	const geometry = new BoxGeometry(width, height, depth)
-	return paint(place(geometry, transform, helper), color, { random, part })
-}
-
-function pole(
-	random: Random,
-	from: Vector3,
-	to: Vector3,
-	radius: number,
-	color = DARK_WOOD,
-) {
-	const geometry = new CylinderGeometry(
-		radius * 0.9,
-		radius,
-		from.distanceTo(to),
-		7,
-	)
-	geometry.applyMatrix4(alongSegment(from, to))
-	return paint(geometry, color, { random, part: 0.02, face: 0.012 })
-}
 
 function floor(random: Random) {
 	const length = DEPTH + PORCH_DEPTH
@@ -92,6 +65,7 @@ function floor(random: Random) {
 					new Vector3(side * (WIDTH / 2), -0.4, z),
 					new Vector3(side * (WIDTH / 2), FLOOR_HEIGHT - 0.03, z),
 					0.09,
+					DARK_WOOD,
 				),
 			),
 		),
@@ -153,6 +127,7 @@ function walls(random: Random) {
 					end * (DEPTH / 2 + 0.02),
 				),
 				0.085,
+				DARK_WOOD,
 			),
 		),
 	)
@@ -228,6 +203,7 @@ function porch(random: Random) {
 				new Vector3(side * x, FLOOR_HEIGHT, z),
 				new Vector3(side * (x - 0.03), top, z),
 				0.065,
+				DARK_WOOD,
 			),
 		),
 		pole(
@@ -235,6 +211,7 @@ function porch(random: Random) {
 			new Vector3(-x - 0.22, top, z),
 			new Vector3(x + 0.22, top + 0.02, z),
 			0.055,
+			DARK_WOOD,
 		),
 	]
 }
@@ -385,7 +362,7 @@ function flag(random: Random) {
 		)
 		return [bone(0.5), bone(-0.5), skull]
 	})
-	return [pole(random, base, top, 0.035), ...cloth, ...emblem]
+	return [pole(random, base, top, 0.035, DARK_WOOD), ...cloth, ...emblem]
 }
 
 function buildHut() {

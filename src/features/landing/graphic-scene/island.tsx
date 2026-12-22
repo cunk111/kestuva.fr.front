@@ -1,14 +1,19 @@
 import { useMemo } from "react"
 import { BufferAttribute, BufferGeometry, Color } from "three"
+import { Campfire } from "./campfire"
+import { Hammock } from "./hammock"
+import { HermitCrab } from "./hermit-crab"
 import { Hut } from "./hut"
 import {
 	groundHeight,
+	HERMIT_CRABS,
 	outlineRadius,
 	PALM_TREES,
 	type Place,
 } from "./island-layout"
 import { createRandom } from "./low-poly"
 import { PalmTree } from "./palm-tree"
+import { TreasureChest } from "./treasure-chest"
 
 const DRY_SAND = new Color("#f0e0ba")
 const SLOPE_SAND = new Color("#dcc18a")
@@ -110,8 +115,14 @@ export function Island() {
 		<>
 			<Beach />
 			<Hut />
+			<Hammock />
+			<TreasureChest />
+			<Campfire />
 			{PALM_TREES.map((tree) => (
 				<PalmTree key={tree.seed} tree={tree} />
+			))}
+			{HERMIT_CRABS.map((crab) => (
+				<HermitCrab key={crab.seed} crab={crab} />
 			))}
 		</>
 	)

@@ -133,15 +133,30 @@ function crown(random: Random, top: Vector3, height: number) {
 	return [...leaves, ...coconuts]
 }
 
-function buildPalmTree({ height, leanAngle, lean, seed }: PalmTreePlace) {
-	const random = createRandom(seed)
+function trunkCurve({ height, leanAngle, lean }: PalmTreePlace) {
 	const x = Math.cos(leanAngle) * lean
 	const z = Math.sin(leanAngle) * lean
-	const curve = new QuadraticBezierCurve3(
+	return new QuadraticBezierCurve3(
 		new Vector3(0, -0.15, 0),
 		new Vector3(x * 0.15, height * 0.55, z * 0.15),
 		new Vector3(x, height, z),
 	)
+}
+
+const TRUNK_SAMPLES = 40
+
+// Where the trunk of a tree passes at a given height above its foot, in the scene.
+export function pointOnTrunk(tree: PalmTreePlace, heightAboveFoot: number) {
+	const points = trunkCurve(tree).getPoints(TRUNK_SAMPLES)
+	const point =
+		points.find(({ y }) => y >= heightAboveFoot) ?? new Vector3(0, 0, 0)
+	return point.add(new Vector3(tree.x, groundHeight(tree), tree.z))
+}
+
+function buildPalmTree(tree: PalmTreePlace) {
+	const { height, seed } = tree
+	const random = createRandom(seed)
+	const curve = trunkCurve(tree)
 	return assemble([
 		...trunk(random, curve, height),
 		...crown(random, curve.getPoint(1), height),

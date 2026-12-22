@@ -15,7 +15,7 @@ const GraphicScene = dynamic(
 )
 
 const DESCRIPTION =
-	"A small pirate island by day: a wooden hut with a thatched roof and a black flag, and a few palm trees on a sandy beach, surrounded by a turquoise sea."
+	"A small pirate island by day: a wooden hut with a thatched roof and a black flag, a few palm trees, a hammock hung between two of them, an open treasure chest full of gold, an unlit campfire and hermit crabs on a sandy beach, surrounded by a turquoise sea."
 
 export function LandingView() {
 	const [isReady, setIsReady] = useState(false)
