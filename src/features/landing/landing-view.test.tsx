@@ -6,14 +6,27 @@ import { LandingView } from "./landing-view"
 // jsdom has no WebGL: a stand-in replaces the scene and lets the test say when it is ready.
 const scene = vi.hoisted(() => ({ onReady: () => {} }))
 vi.mock("./graphic-scene/graphic-scene", () => ({
-	GraphicScene: ({ onReady }: { onReady: () => void }) => {
-		scene.onReady = onReady
-		return <canvas data-testid="scene" />
+	GraphicScene: (props: { theme?: string; onReady: () => void }) => {
+		scene.onReady = props.onReady
+		return <canvas data-testid="scene" data-theme={props.theme} />
 	},
 }))
 
+function openAt(now: string, timeZone: string) {
+	vi.useFakeTimers({ toFake: ["Date"], now: new Date(now) })
+	const options = new Intl.DateTimeFormat().resolvedOptions()
+	vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+		...options,
+		timeZone,
+	})
+}
+
 describe("LandingView", () => {
-	afterEach(cleanup)
+	afterEach(() => {
+		cleanup()
+		vi.useRealTimers()
+		vi.restoreAllMocks()
+	})
 
 	it("shows only the spinner until the Graphic Scene is ready (AC4.1)", async () => {
 		render(<LandingView />)
@@ -31,5 +44,33 @@ describe("LandingView", () => {
 
 		expect(screen.queryByRole("status")).toBeNull()
 		expect(screen.queryByRole("img", { name: /island/i })).not.toBeNull()
+	})
+
+	it.each([
+		{ theme: "Day", now: "2026-06-21T12:00:00+02:00", says: /by day/i },
+		{ theme: "Dusk", now: "2026-06-21T22:10:00+02:00", says: /at dusk/i },
+		{ theme: "Night", now: "2026-06-21T23:30:00+02:00", says: /at night/i },
+	])(
+		"opens in the $theme Theme and says so (AC2.1, AC2.2, AC2.9, AC5.4)",
+		async ({ theme, now, says }) => {
+			openAt(now, "Europe/Paris")
+			render(<LandingView />)
+			const canvas = await screen.findByTestId("scene")
+			act(() => scene.onReady())
+
+			expect(canvas.dataset.theme).toBe(theme)
+			expect(screen.queryByRole("img", { name: says })).not.toBeNull()
+		},
+	)
+
+	it("keeps its Theme when the sun rises while it is open (AC2.5)", async () => {
+		openAt("2026-06-21T23:30:00+02:00", "Europe/Paris")
+		const { rerender } = render(<LandingView />)
+		const canvas = await screen.findByTestId("scene")
+
+		vi.setSystemTime(new Date("2026-06-22T12:00:00+02:00"))
+		rerender(<LandingView />)
+
+		expect(canvas.dataset.theme).toBe("Night")
 	})
 })

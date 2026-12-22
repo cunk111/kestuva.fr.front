@@ -1,5 +1,7 @@
+import type { Theme } from "../theme/theme"
+
 // What a Theme changes in the Graphic Scene (D13). Scene components read these settings and never
-// ask which Theme is active. Dusk and Night arrive with 001-T8.
+// ask which Theme is active.
 
 type Direction = readonly [x: number, y: number, z: number]
 
@@ -18,6 +20,8 @@ export type ThemeSettings = {
 		// fall outside the starting view.
 		glintDirection: Direction
 	}
+	isCampfireLit: boolean
+	isSomeoneAsleep: boolean
 }
 
 export const DAY_SETTINGS: ThemeSettings = {
@@ -37,4 +41,12 @@ export const DAY_SETTINGS: ThemeSettings = {
 		glint: "#fff8e2",
 		glintDirection: [-0.36, 0.38, -0.85],
 	},
+	isCampfireLit: false,
+	isSomeoneAsleep: false,
+}
+
+export const THEME_SETTINGS: Readonly<Record<Theme, ThemeSettings>> = {
+	Day: DAY_SETTINGS,
+	Dusk: DAY_SETTINGS,
+	Night: DAY_SETTINGS,
 }
