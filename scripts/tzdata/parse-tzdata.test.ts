@@ -42,7 +42,8 @@ describe("parseCoordinates", () => {
 const ZONE1970_TAB = `# tzdb timezone descriptions
 #codes\tcoordinates\tTZ\tcomments
 XX\tnowhere\tEtc/Broken
-YY\nFR,MC\t+4852+00220\tEurope/Paris
+YY
+FR,MC\t+4852+00220\tEurope/Paris
 GB,GG,IM,JE\t+513030-0000731\tEurope/London
 AE,OM,RE,SC,TF\t+2518+05518\tAsia/Dubai\tCrozet
 `
