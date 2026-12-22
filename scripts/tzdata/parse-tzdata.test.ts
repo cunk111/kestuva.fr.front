@@ -27,17 +27,22 @@ describe("parseCoordinates", () => {
 		expect(buenosAires?.longitude).toBeCloseTo(-(58 + 27 / 60), 4)
 	})
 
-	it.each(["", "4852+00220", "+48+002", "+4852+0022", "north"])(
-		"rejects %j",
-		(text) => {
-			expect(parseCoordinates(text)).toBeUndefined()
-		},
-	)
+	it.each([
+		"",
+		"4852+00220",
+		"+48+002",
+		"+4852+0022",
+		"+4852+0022030",
+		"north",
+	])("rejects %j", (text) => {
+		expect(parseCoordinates(text)).toBeUndefined()
+	})
 })
 
 const ZONE1970_TAB = `# tzdb timezone descriptions
 #codes\tcoordinates\tTZ\tcomments
-FR,MC\t+4852+00220\tEurope/Paris
+XX\tnowhere\tEtc/Broken
+YY\nFR,MC\t+4852+00220\tEurope/Paris
 GB,GG,IM,JE\t+513030-0000731\tEurope/London
 AE,OM,RE,SC,TF\t+2518+05518\tAsia/Dubai\tCrozet
 `
@@ -67,6 +72,7 @@ describe("buildReferencePlaces", () => {
 	it("leaves out links to zones without coordinates, and loops", () => {
 		expect(places).not.toHaveProperty("UTC")
 		expect(places).not.toHaveProperty("Europe/Loop")
+		expect(places).not.toHaveProperty("Etc/Broken")
 	})
 
 	it("lists time zones in alphabetical order, for stable diffs", () => {

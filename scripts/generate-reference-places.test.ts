@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { generateReferencePlacesModule } from "./generate-reference-places"
+import {
+	generateReferencePlacesModule,
+	httpFetchText,
+} from "./generate-reference-places"
 
 describe("generateReferencePlacesModule", () => {
 	it("fetches zone1970.tab and backward for the given tzdata version", async () => {
@@ -23,5 +26,25 @@ describe("generateReferencePlacesModule", () => {
 		await expect(
 			generateReferencePlacesModule("main", async () => ""),
 		).rejects.toThrow('"main" is not a tzdata release such as 2026f.')
+	})
+})
+
+describe("httpFetchText", () => {
+	it("returns the body of a successful response", async () => {
+		const fetchText = httpFetchText(async () => new Response("FR,MC"))
+
+		await expect(fetchText("https://example.test/zone1970.tab")).resolves.toBe(
+			"FR,MC",
+		)
+	})
+
+	it("fails on an unsuccessful response, naming the URL and status", async () => {
+		const fetchText = httpFetchText(
+			async () => new Response("Not Found", { status: 404 }),
+		)
+
+		await expect(fetchText("https://example.test/missing")).rejects.toThrow(
+			"GET https://example.test/missing answered 404.",
+		)
 	})
 })
