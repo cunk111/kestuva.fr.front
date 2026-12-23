@@ -41,6 +41,17 @@ export const HERMIT_CRABS: readonly (TurnedPlace & { seed: number })[] = [
 	{ x: 0.2, z: -3, rotation: 2.6, seed: 21 },
 ]
 
+export const ROCKS: readonly (TurnedPlace & {
+	size: number
+	seed: number
+})[] = []
+
+// The foot of the volcano is a circle; its top stands this high above the sea.
+export const VOLCANO = { x: 0, z: 0, radius: 3, topHeight: 7 } as const
+
+// The sand gets a hollow here, for the water of the lake.
+export const LAKE = { x: 0, z: 0, radius: 1.5 } as const
+
 const OUTLINE_WAVES = [
 	{ lobes: 2, size: 0.075, shift: 0.5 },
 	{ lobes: 3, size: 0.05, shift: 2.1 },

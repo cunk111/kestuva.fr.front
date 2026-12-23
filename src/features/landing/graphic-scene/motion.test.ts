@@ -3,9 +3,12 @@ import {
 	CAMPFIRE,
 	HERMIT_CRABS,
 	HUT,
+	LAKE,
 	outlineRadius,
 	PALM_TREES,
+	ROCKS,
 	TREASURE_CHEST,
+	VOLCANO,
 } from "./island-layout"
 import { advanceTime, flickerAt, hermitCrabAt, sleepBubbleAt } from "./motion"
 
@@ -82,7 +85,10 @@ describe("hermit crabs", () => {
 			{ ...HUT, size: 1.3 },
 			{ ...TREASURE_CHEST, size: 0.5 },
 			{ ...CAMPFIRE, size: 0.5 },
+			{ ...VOLCANO, size: VOLCANO.radius },
+			{ ...LAKE, size: LAKE.radius },
 			...PALM_TREES.map((tree) => ({ ...tree, size: 0.25 })),
+			...ROCKS,
 		]
 		for (const time of FIVE_MINUTES) {
 			const crabs = HERMIT_CRABS.map((crab) => hermitCrabAt(crab, time))

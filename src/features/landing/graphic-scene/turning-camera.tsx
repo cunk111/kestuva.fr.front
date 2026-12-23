@@ -12,7 +12,7 @@ import {
 } from "../view-angle"
 import { cameraAim } from "./camera-aim"
 import { frameIsland } from "./camera-framing"
-import { ISLAND_RADIUS } from "./island-layout"
+import { ISLAND_RADIUS, VOLCANO } from "./island-layout"
 
 // Moves the camera on a sphere around the island: its distance never changes (AC6.3, AC4.1).
 export function TurningCamera({
@@ -53,6 +53,7 @@ export function TurningCamera({
 
 	const { distance, shareOfHeight } = frameIsland({
 		islandRadius: ISLAND_RADIUS,
+		topHeight: VOLCANO.topHeight,
 		aspect: size.width / size.height,
 	})
 	const islandRadiusInPixels = (shareOfHeight * size.height) / 2
