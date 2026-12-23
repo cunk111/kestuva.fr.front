@@ -136,3 +136,6 @@ function lakeDepth({ x, z }: Place) {
 export function groundHeight(place: Place) {
 	return domeHeight(place) - lakeDepth(place)
 }
+
+// How high the water of the lake stands above the sea.
+export const LAKE_LEVEL = 0

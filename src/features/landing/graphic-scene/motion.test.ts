@@ -12,7 +12,9 @@ import {
 } from "./island-layout"
 import {
 	advanceTime,
+	FOAM_FACETS,
 	flickerAt,
+	foamAt,
 	hermitCrabAt,
 	LAVA_BUBBLES,
 	lavaBubbleAt,
@@ -190,6 +192,41 @@ describe("lava bubbles", () => {
 			)
 			expect(bursts.length).toBeGreaterThan(0)
 			expect(bursts.length).toBeLessThanOrEqual((5 * 60) / 4)
+		}
+	})
+})
+
+describe("foam of the waterfall", () => {
+	const facets = Array.from({ length: FOAM_FACETS }, (_, index) =>
+		FIVE_MINUTES.map((time) => foamAt(index, time)),
+	)
+
+	it("brightens and fades, each facet at its own pace (AC2.2)", () => {
+		for (const facet of facets) {
+			expect(Math.max(...facet)).toBeGreaterThan(0.95)
+			expect(Math.min(...facet)).toBeLessThan(0.05)
+		}
+		const now = new Set(facets.map((facet) => facet[100]?.toFixed(3)))
+		expect(now.size).toBeGreaterThan(FOAM_FACETS / 2)
+	})
+
+	it("never goes out all at once, nor lights up all at once", () => {
+		const mean = FIVE_MINUTES.map(
+			(_, index) =>
+				facets.reduce((sum, facet) => sum + (facet[index] ?? 0), 0) /
+				FOAM_FACETS,
+		)
+		expect(Math.min(...mean)).toBeGreaterThan(0.15)
+		expect(Math.max(...mean)).toBeLessThan(0.75)
+	})
+
+	it("sparkles softly: a facet lights up at most once every two seconds (WCAG 2.3.1)", () => {
+		for (const facet of facets) {
+			const times = facet.filter(
+				(bright, index) => bright > 0.5 && (facet[index - 1] ?? 1) <= 0.5,
+			)
+			expect(times.length).toBeGreaterThan(0)
+			expect(times.length).toBeLessThanOrEqual((5 * 60) / 2)
 		}
 	})
 })

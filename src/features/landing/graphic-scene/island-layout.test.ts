@@ -7,12 +7,14 @@ import {
 	HUT,
 	ISLAND_RADIUS,
 	LAKE,
+	LAKE_LEVEL,
 	outlineRadius,
 	PALM_TREES,
 	type Place,
 	ROCKS,
 	TREASURE_CHEST,
 	VOLCANO,
+	WATERFALL,
 } from "./island-layout"
 
 const ANGLES = Array.from({ length: 360 }, (_, degrees) => {
@@ -142,5 +144,32 @@ describe("island layout", () => {
 
 		expect(groundHeight(LAKE)).toBeLessThan(shore - 0.2)
 		expect(groundHeight(LAKE)).toBeGreaterThan(0.1)
+	})
+
+	it("runs the waterfall down the left flank of the volcano, as seen from the front of the hut, into the lake (AC2.1)", () => {
+		const { from, to } = WATERFALL
+
+		expect(from.x).toBeLessThan(VOLCANO.x)
+		expect(distance(from, VOLCANO)).toBeGreaterThan(1.7)
+		expect(distance(from, VOLCANO)).toBeLessThan(VOLCANO.radius)
+		expect(to.x).toBeLessThan(from.x)
+		expect(distance(to, LAKE)).toBeLessThan(LAKE.radius * 0.8)
+	})
+
+	it("puts the lake between the volcano and the hut (AC2.1)", () => {
+		const across = { x: HUT.x - VOLCANO.x, z: HUT.z - VOLCANO.z }
+		const share =
+			((LAKE.x - VOLCANO.x) * across.x + (LAKE.z - VOLCANO.z) * across.z) /
+			distance(HUT, VOLCANO) ** 2
+
+		expect(share).toBeGreaterThan(0.2)
+		expect(share).toBeLessThan(0.8)
+	})
+
+	it("keeps the water of the lake inside its shore, above the bottom of its hollow", () => {
+		const shore = Math.min(...aroundOf(LAKE).map(groundHeight))
+
+		expect(LAKE_LEVEL).toBeLessThan(shore)
+		expect(LAKE_LEVEL).toBeGreaterThan(groundHeight(LAKE) + 0.15)
 	})
 })
