@@ -8,11 +8,16 @@ const SKY: Readonly<Record<Theme, string>> = {
 	Night: "at night, under the stars",
 }
 
+const HUT = "a wooden hut with a thatched roof and a black flag"
+const LAKE_AND_DOCK =
+	"a waterfall that runs down its side into a small lake edged with bushes, a wooden dock that reaches out over the sea"
+const BEACH =
+	"palm trees, a hammock hung between two of them, an open treasure chest full of gold"
+
 const ISLAND: Readonly<Record<Theme, string>> = {
-	Day: "a wooden hut with a thatched roof and a black flag, a few palm trees, a hammock hung between two of them, an open treasure chest full of gold, an unlit campfire and hermit crabs on a sandy beach, surrounded by a turquoise sea.",
-	Dusk: "a wooden hut with a thatched roof and a black flag, a few palm trees, a hammock hung between two of them, an open treasure chest full of gold, a burning campfire that lights the sand and hermit crabs on the beach, surrounded by a purple sea with orange reflections.",
-	Night:
-		'a wooden hut with a thatched roof and a black flag, "zzzz" rising from its window, a few palm trees, a hammock hung between two of them, an open treasure chest full of gold, an unlit campfire and hermit crabs on a sandy beach, surrounded by a dark blue sea.',
+	Day: `a volcano with bubbling lava and a little smoke at its top, ${LAKE_AND_DOCK}, ${HUT}, ${BEACH}, an unlit campfire and hermit crabs on a sandy beach, surrounded by a turquoise sea.`,
+	Dusk: `a volcano with glowing, bubbling lava and a little smoke at its top, ${LAKE_AND_DOCK}, ${HUT}, ${BEACH}, a burning campfire that lights the sand and hermit crabs on the beach, surrounded by a purple sea with orange reflections.`,
+	Night: `a volcano with glowing, bubbling lava and a little smoke at its top, ${LAKE_AND_DOCK}, ${HUT}, "zzzz" rising from its window, ${BEACH}, an unlit campfire and hermit crabs on a sandy beach, surrounded by a dark blue sea.`,
 }
 
 // What a screen reader announces for the Graphic Scene (AC5.4), without the sun or the moon.
