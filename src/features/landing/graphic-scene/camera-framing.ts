@@ -17,11 +17,12 @@ export function frameIsland({
 	aspect: number
 }) {
 	const halfWidthAtDistance1 = HALF_HEIGHT_AT_DISTANCE_1 * aspect
+	const distance = Math.max(
+		islandRadius / (MAX_SHARE_OF_WIDTH * halfWidthAtDistance1),
+		islandRadius / (MAX_SHARE_OF_HEIGHT * HALF_HEIGHT_AT_DISTANCE_1),
+	)
 	return {
-		distance: Math.max(
-			islandRadius / (MAX_SHARE_OF_WIDTH * halfWidthAtDistance1),
-			islandRadius / (MAX_SHARE_OF_HEIGHT * HALF_HEIGHT_AT_DISTANCE_1),
-		),
-		shareOfHeight: 0,
+		distance,
+		shareOfHeight: islandRadius / (distance * HALF_HEIGHT_AT_DISTANCE_1),
 	}
 }
