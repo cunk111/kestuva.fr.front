@@ -33,14 +33,11 @@ const SUNRISE_ZENITH_DEGREES = 90.833
 // Civil twilight ends with the sun's centre 6° below the horizon (D11).
 const END_OF_DUSK_ZENITH_DEGREES = 96
 
-export function sunTimes(
-	date: CalendarDate,
-	latitude: number,
-	longitude: number,
-): SunTimes {
+// The sun's declination and the solar noon of a calendar date, in minutes after its UTC midnight.
+function noonOf(date: CalendarDate, longitude: number) {
 	const midnightUtc = Date.UTC(date.year, date.month - 1, date.day)
-	// Local solar noon of that calendar date, in minutes after its UTC midnight. Evaluating the
-	// sun's position at that instant, rather than at UTC midnight, keeps far longitudes accurate.
+	// Evaluating the sun's position at the approximate local noon, rather than at UTC midnight,
+	// keeps far longitudes accurate.
 	const approximateNoonMinutes =
 		720 - MINUTES_PER_DEGREE_OF_HOUR_ANGLE * longitude
 	const julianDay =
@@ -48,6 +45,26 @@ export function sunTimes(
 		JULIAN_DAY_OF_UNIX_EPOCH +
 		approximateNoonMinutes / MINUTES_PER_DAY
 	const { declination, equationOfTimeMinutes } = solarPosition(julianDay)
+	return {
+		midnightUtc,
+		declination,
+		solarNoonMinutes: approximateNoonMinutes - equationOfTimeMinutes,
+	}
+}
+
+// When the sun is highest on that calendar date, even on a polar day or a polar night, when there
+// is no sunrise or sunset to frame it.
+export function solarNoon(date: CalendarDate, longitude: number): Date {
+	const { midnightUtc, solarNoonMinutes } = noonOf(date, longitude)
+	return new Date(midnightUtc + solarNoonMinutes * 60_000)
+}
+
+export function sunTimes(
+	date: CalendarDate,
+	latitude: number,
+	longitude: number,
+): SunTimes {
+	const { midnightUtc, declination, solarNoonMinutes } = noonOf(date, longitude)
 
 	const phi = toRadians(latitude)
 	// The cosine of the hour angle at which the sun's centre reaches a zenith angle. Above 1, the
@@ -69,7 +86,6 @@ export function sunTimes(
 
 	const halfDayMinutes = minutesFromNoon(sunriseCosine)
 	const duskCosine = cosHourAngle(END_OF_DUSK_ZENITH_DEGREES)
-	const solarNoonMinutes = approximateNoonMinutes - equationOfTimeMinutes
 	const atMinutes = (minutes: number) =>
 		new Date(midnightUtc + minutes * 60_000)
 
@@ -86,8 +102,4 @@ export function sunTimes(
 						at: atMinutes(solarNoonMinutes + minutesFromNoon(duskCosine)),
 					},
 	}
-}
-
-export function solarNoon(_date: CalendarDate, _longitude: number): Date {
-	return new Date(Number.NaN)
 }
