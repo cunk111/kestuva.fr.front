@@ -24,6 +24,13 @@ async function isMoving(page: Page) {
 	return !before.equals(after)
 }
 
+// The scene draws nothing more once paused, but a slow CI runner still shows for a moment the
+// pictures drawn before the click. An animation that did not stop would never pass: no two
+// pictures of it, a second apart, are the same.
+async function expectToStop(page: Page) {
+	await expect.poll(() => isMoving(page), { timeout: 10_000 }).toBe(false)
+}
+
 test.describe("Animation and Pause toggle", () => {
 	for (const theme of THEMES) {
 		test(`moves, stops and moves again in ${theme} (AC1.3, AC5.6, AC5.7)`, async ({
@@ -35,12 +42,11 @@ test.describe("Animation and Pause toggle", () => {
 
 			await pauseToggle(page).click()
 			await expect(pauseToggle(page)).toHaveAttribute("aria-pressed", "true")
-			// The colours of the button fade for a moment after the click.
-			await page.waitForTimeout(500)
-			expect(await isMoving(page)).toBe(false)
+			await expectToStop(page)
 
 			await pauseToggle(page).click()
 			await expect(pauseToggle(page)).toHaveAttribute("aria-pressed", "false")
+			// The colours of the button fade for a moment after the click.
 			await page.waitForTimeout(500)
 			expect(await isMoving(page)).toBe(true)
 		})
@@ -50,14 +56,13 @@ test.describe("Animation and Pause toggle", () => {
 		await open(page)
 		await themeToggle(page).getByRole("radio", { name: "Day" }).click()
 		await pauseToggle(page).click()
-		await page.waitForTimeout(500)
+		await expectToStop(page)
 		const day = await page.screenshot()
 
 		await themeToggle(page).getByRole("radio", { name: "Night" }).click()
-		await page.waitForTimeout(500)
+		await expectToStop(page)
 
 		expect(day.equals(await page.screenshot())).toBe(false)
-		expect(await isMoving(page)).toBe(false)
 	})
 
 	test("is next to the Theme toggle, near the top right corner (AC5.9)", async ({
