@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
 	CAMPFIRE,
+	DOCK,
 	groundHeight,
 	HAMMOCK,
 	HERMIT_CRABS,
@@ -177,5 +178,33 @@ describe("island layout", () => {
 		expect(distance(LAKE, VOLCANO)).toBeLessThan(
 			LAKE.radius + VOLCANO.radius - 0.7,
 		)
+	})
+
+	it("puts a dock to the left of the hut, from the sand to the sea, long enough for a small seaplane (AC3.1)", () => {
+		const at = (along: number): Place => ({
+			x: DOCK.x + Math.sin(DOCK.rotation) * along,
+			z: DOCK.z + Math.cos(DOCK.rotation) * along,
+		})
+
+		expect(DOCK.x).toBeLessThan(HUT.x - 2)
+		expect(shareOfTheWayToTheSea(at(0))).toBeLessThan(0.85)
+		// Towards the viewer, with at least 3 units over the water.
+		expect(at(DOCK.length).z).toBeGreaterThan(HUT.z)
+		expect(shareOfTheWayToTheSea(at(DOCK.length - 3))).toBeGreaterThan(1)
+
+		const objects = [
+			{ ...HUT, size: 1.3 },
+			{ ...LAKE, size: LAKE.radius },
+			{ ...TREASURE_CHEST, size: 0.5 },
+			...PALM_TREES.map((tree) => ({ ...tree, size: 0.25 })),
+			...ROCKS,
+		]
+		for (const object of objects) {
+			for (let along = 0; along <= DOCK.length; along += 0.2) {
+				expect(distance(object, at(along))).toBeGreaterThan(
+					object.size + DOCK.width / 2,
+				)
+			}
+		}
 	})
 })
