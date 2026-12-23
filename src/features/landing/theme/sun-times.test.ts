@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { type SunTimes, sunTimes } from "./sun-times"
+import { type SunTimes, solarNoon, sunTimes } from "./sun-times"
 
 const TWO_MINUTES_IN_MS = 2 * 60 * 1000
 
@@ -117,5 +117,50 @@ describe("sunTimes, end of dusk", () => {
 		expect(
 			endOfDusk(sunTimes({ year: 2026, month: 6, day: 21 }, 64.1466, -21.9426)),
 		).toEqual({ kind: "lasts-until-sunrise" })
+	})
+})
+
+// Solar noon falls halfway between sunrise and sunset. Reference values: the sunrise and sunset of
+// api.sunrise-sunset.org used above.
+describe("solarNoon", () => {
+	it.each([
+		[
+			"in Paris on 2026-06-21",
+			{ year: 2026, month: 6, day: 21 },
+			2.3522,
+			"2026-06-21T03:46:55Z",
+			"2026-06-21T19:57:54Z",
+		],
+		[
+			"at the equator on 2026-03-20",
+			{ year: 2026, month: 3, day: 20 },
+			0,
+			"2026-03-20T06:04:03Z",
+			"2026-03-20T18:10:51Z",
+		],
+		[
+			"in Tokyo on 2026-06-21, still 2026-06-21 in UTC",
+			{ year: 2026, month: 6, day: 21 },
+			139.6503,
+			"2026-06-20T19:25:49Z",
+			"2026-06-21T10:00:27Z",
+		],
+	])(
+		"falls halfway between sunrise and sunset %s, within 2 minutes",
+		(_place, date, longitude, sunrise, sunset) => {
+			const halfway = (Date.parse(sunrise) + Date.parse(sunset)) / 2
+
+			expect(
+				Math.abs(solarNoon(date, longitude).getTime() - halfway),
+			).toBeLessThanOrEqual(TWO_MINUTES_IN_MS)
+		},
+	)
+
+	it("exists on a polar day in Longyearbyen, when sunTimes has no sunrise or sunset", () => {
+		const noon = solarNoon({ year: 2026, month: 6, day: 21 }, 15.6267)
+
+		// 15.6° east: about an hour before noon in UTC.
+		expect(noon.getTime()).toBeGreaterThan(Date.parse("2026-06-21T10:30:00Z"))
+		expect(noon.getTime()).toBeLessThan(Date.parse("2026-06-21T11:30:00Z"))
 	})
 })
