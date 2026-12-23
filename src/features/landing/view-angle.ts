@@ -4,11 +4,18 @@ export type View = {
 	angle: number
 	// What remains to turn after a press on a Rotation control.
 	stepLeft: number
+	// Whether a picture of this step has already been drawn.
+	isGliding: boolean
 	// Until the Visitor turns the view themselves, it turns slowly on its own (AC6.7, AC6.11).
 	isLeftAlone: boolean
 }
 
-export const STARTING_VIEW: View = { angle: 0, stepLeft: 0, isLeftAlone: true }
+export const STARTING_VIEW: View = {
+	angle: 0,
+	stepLeft: 0,
+	isGliding: false,
+	isLeftAlone: true,
+}
 
 const FULL_TURN = 2 * Math.PI
 const STEP = FULL_TURN / 8
@@ -18,6 +25,8 @@ const SLOW_TURN_PER_SECOND = FULL_TURN / 120
 // A step slows down as it nears its end: this is the time it takes to do about two thirds of it.
 const GLIDE_SECONDS = 0.15
 const END_OF_STEP = 0.0005
+// While paused, no picture is drawn before a step, so the time since the last one means nothing.
+const FIRST_GLIDE_SECONDS = 1 / 60
 
 // A picture that comes late, after the tab was hidden for example, must not make the view jump.
 const LONGEST_ELAPSED = 0.1
@@ -38,6 +47,7 @@ export function dragView(
 	return {
 		angle: wrap(view.angle - pixels / islandRadiusInPixels),
 		stepLeft: 0,
+		isGliding: false,
 		isLeftAlone: false,
 	}
 }
@@ -46,6 +56,7 @@ export function stepView(view: View, steps: number): View {
 	return {
 		angle: view.angle,
 		stepLeft: view.stepLeft + steps * STEP,
+		isGliding: view.isGliding,
 		isLeftAlone: false,
 	}
 }
@@ -56,8 +67,11 @@ export function advanceView(
 	elapsed: number,
 	isPaused: boolean,
 ): View {
-	const seconds = Math.min(elapsed, LONGEST_ELAPSED)
 	if (view.stepLeft !== 0) {
+		// The real time, even on a device that draws few pictures: a step must not drag on there.
+		const seconds = view.isGliding
+			? elapsed
+			: Math.min(elapsed, FIRST_GLIDE_SECONDS)
 		const isEnding = Math.abs(view.stepLeft) < END_OF_STEP
 		const turn = isEnding
 			? view.stepLeft
@@ -66,9 +80,11 @@ export function advanceView(
 			...view,
 			angle: wrap(view.angle + turn),
 			stepLeft: view.stepLeft - turn,
+			isGliding: !isEnding,
 		}
 	}
 	if (view.isLeftAlone && !isPaused) {
+		const seconds = Math.min(elapsed, LONGEST_ELAPSED)
 		return { ...view, angle: wrap(view.angle + SLOW_TURN_PER_SECOND * seconds) }
 	}
 	return view
