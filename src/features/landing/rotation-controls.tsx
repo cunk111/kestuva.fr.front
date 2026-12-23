@@ -13,6 +13,7 @@ type RotationControlsProps = {
 }
 
 // The same as dragging the Graphic Scene sideways, for those who cannot drag (WCAG 2.5.7).
+// The focus line is inside the button, as on the Pause toggle.
 export function RotationControls({ onTurn }: RotationControlsProps) {
 	return (
 		<div className="flex gap-2">
@@ -21,7 +22,7 @@ export function RotationControls({ onTurn }: RotationControlsProps) {
 					key={name}
 					aria-label={name}
 					onClick={() => onTurn(steps)}
-					className="size-10 rounded-xl bg-white p-0 text-slate-900 shadow-md hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-900"
+					className="size-10 rounded-xl bg-white p-0 text-slate-900 shadow-md hover:bg-slate-100 focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-slate-900 focus-visible:outline-solid focus-visible:-outline-offset-4"
 				>
 					<svg
 						viewBox="0 0 16 16"
