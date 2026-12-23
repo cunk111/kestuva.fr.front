@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { STARTING_VIEW } from "../view-angle"
 import { groundHeight, VOLCANO } from "./island-layout"
-import { buildVolcanoFacets, CRATER_RADIUS, LAVA_HEIGHT } from "./volcano-shape"
+import {
+	buildVolcanoFacets,
+	CRATER_RADIUS,
+	LAVA_HEIGHT,
+	slopeDistance,
+} from "./volcano-shape"
 
 const facets = buildVolcanoFacets()
 const points = facets.flat()
@@ -60,5 +65,18 @@ describe("volcano", () => {
 
 		expect(LAVA_HEIGHT).toBeLessThan(rim)
 		expect(hidden).toBeLessThan(CRATER_RADIUS)
+	})
+
+	it("knows how far its slope is, in every direction and at every height", () => {
+		const corner = outside
+			.flat()
+			.find(({ y }) => y > 2 && y < VOLCANO.topHeight / 2)
+		if (corner === undefined) {
+			throw new Error("The volcano has no point halfway up.")
+		}
+
+		const angle = Math.atan2(corner.z, corner.x)
+		expect(slopeDistance(angle, corner.y)).toBeCloseTo(fromAxis(corner), 3)
+		expect(slopeDistance(1, 5)).toBeLessThan(slopeDistance(1, 1))
 	})
 })

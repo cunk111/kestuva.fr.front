@@ -72,3 +72,8 @@ export function buildVolcanoFacets(): Facet[] {
 		})
 	})
 }
+
+// How far the slope is from the axis of the volcano, in the direction of an angle, at a height.
+export function slopeDistance(_angle: number, _height: number) {
+	return 0
+}

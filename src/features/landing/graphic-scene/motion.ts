@@ -108,3 +108,10 @@ export function lavaBubbleAt(index: number, time: number): LavaBubble {
 		burst,
 	}
 }
+
+export const FOAM_FACETS = 26
+
+// How bright a facet of the foam is at the foot of the waterfall, from 0 (gone) to 1.
+export function foamAt(_index: number, _time: number) {
+	return 0
+}
