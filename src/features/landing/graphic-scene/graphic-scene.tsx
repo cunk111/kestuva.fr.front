@@ -3,6 +3,7 @@
 import { Canvas, useFrame } from "@react-three/fiber"
 import { useRef } from "react"
 import { PCFShadowMap } from "three"
+import type { Cloud } from "../cloud-place"
 import { lightDirection, skyDirection } from "../starting-view"
 // The sky the scene shows, as opposed to the Sky component that draws it.
 import type { Sky as ResolvedSky } from "../theme/resolve-sky"
@@ -33,6 +34,7 @@ function FirstPicture({ onDrawn }: { onDrawn: () => void }) {
 export function GraphicScene({
 	theme,
 	sky,
+	cloud,
 	startingAngle,
 	isPaused,
 	steps,
@@ -42,6 +44,7 @@ export function GraphicScene({
 }: {
 	theme: Theme
 	sky: ResolvedSky
+	cloud: Cloud
 	// The angle the view opens at, which turns with the sun (plan 002, D1).
 	startingAngle: number
 	isPaused: boolean
@@ -73,7 +76,7 @@ export function GraphicScene({
 				onTiltLimitChange={onTiltLimitChange}
 			/>
 			<SceneTime isPaused={isPaused}>
-				<Sky settings={settings} sky={sky} direction={body} />
+				<Sky settings={settings} sky={sky} direction={body} cloud={cloud} />
 				<Lighting settings={settings} direction={light} />
 				<Sea settings={settings} startingAngle={startingAngle} body={body} />
 				<Island settings={settings} />
