@@ -63,3 +63,20 @@ export function sleepBubbleAt(life: number) {
 		opacity: Math.max(0, Math.min(1, life * 8, (1 - life) * 4)),
 	}
 }
+
+export const LAVA_BUBBLES = 7
+
+// A bubble of the lava. Distances are shares of the radius of the crater, from its middle.
+export type LavaBubble = {
+	x: number
+	z: number
+	size: number
+	// How far it stands out of the lava, from 0 (flat) to 1.
+	swell: number
+	// How far its last ring has spread since it burst, from 0 to 1.
+	burst: number
+}
+
+export function lavaBubbleAt(_index: number, _time: number): LavaBubble {
+	return { x: 0, z: 0, size: 0, swell: 0, burst: 0 }
+}

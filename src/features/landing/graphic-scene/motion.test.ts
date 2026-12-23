@@ -10,7 +10,14 @@ import {
 	TREASURE_CHEST,
 	VOLCANO,
 } from "./island-layout"
-import { advanceTime, flickerAt, hermitCrabAt, sleepBubbleAt } from "./motion"
+import {
+	advanceTime,
+	flickerAt,
+	hermitCrabAt,
+	LAVA_BUBBLES,
+	lavaBubbleAt,
+	sleepBubbleAt,
+} from "./motion"
 
 const FRAME = 1 / 60
 const FIVE_MINUTES = Array.from({ length: 5 * 60 * 10 }, (_, tenth) => {
@@ -140,5 +147,49 @@ describe('"zzzz"', () => {
 		expect(life.at(0)?.opacity).toBe(0)
 		expect(life.at(50)?.opacity).toBe(1)
 		expect(life.at(-1)?.opacity).toBe(0)
+	})
+})
+
+describe("lava bubbles", () => {
+	const bubbles = Array.from({ length: LAVA_BUBBLES }, (_, index) =>
+		FIVE_MINUTES.map((time) => lavaBubbleAt(index, time)),
+	)
+
+	it("swell and burst, again and again, each at its own time (AC1.3)", () => {
+		for (const bubble of bubbles) {
+			expect(Math.max(...bubble.map(({ swell }) => swell))).toBeGreaterThan(
+				0.95,
+			)
+			expect(Math.max(...bubble.map(({ burst }) => burst))).toBeGreaterThan(0.9)
+			expect(Math.min(...bubble.map(({ swell }) => swell))).toBeLessThan(0.05)
+		}
+		const swelling = FIVE_MINUTES.map(
+			(_, index) =>
+				bubbles.filter((bubble) => (bubble[index]?.swell ?? 0) > 0.1).length,
+		)
+		expect(Math.min(...swelling)).toBeGreaterThanOrEqual(1)
+	})
+
+	it("stay inside the crater", () => {
+		for (const { x, z, size } of bubbles.flat()) {
+			expect(Math.hypot(x, z) + size).toBeLessThan(1)
+		}
+	})
+
+	it("come back at another place", () => {
+		for (const bubble of bubbles) {
+			const places = new Set(bubble.map(({ x }) => x.toFixed(3)))
+			expect(places.size).toBeGreaterThan(10)
+		}
+	})
+
+	it("swell slowly, and burst at most once every four seconds, never as a flash (WCAG 2.3.1)", () => {
+		for (const bubble of bubbles) {
+			const bursts = bubble.filter(
+				({ burst }, index) => burst > 0 && bubble[index - 1]?.burst === 0,
+			)
+			expect(bursts.length).toBeGreaterThan(0)
+			expect(bursts.length).toBeLessThanOrEqual((5 * 60) / 4)
+		}
 	})
 })

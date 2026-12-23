@@ -44,6 +44,12 @@ describe("Theme settings", () => {
 		).toEqual(["Night"])
 	})
 
+	it("make the lava glow and light the volcano at Dusk and Night only (spec 003, AC1.4)", () => {
+		expect(
+			THEMES.filter((theme) => THEME_SETTINGS[theme].isLavaLighting),
+		).toEqual(["Dusk", "Night"])
+	})
+
 	it("darken the sky from Day to Dusk to Night", () => {
 		const [day = 0, dusk = 0, night = 0] = THEMES.map((theme) =>
 			lightness(THEME_SETTINGS[theme].sky.top),
