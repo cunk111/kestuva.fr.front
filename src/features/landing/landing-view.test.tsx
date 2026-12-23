@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { LandingView } from "./landing-view"
 
 // jsdom has no WebGL: a stand-in replaces the scene and lets the test say when it is ready.
-const scene = vi.hoisted(() => ({ onReady: () => {} }))
+const scene = vi.hoisted(() => ({ onReady: () => {}, fails: false }))
+// What the device can do is tested in scene-support.test.ts.
+const device = vi.hoisted(() => ({ canShowScene: true }))
+vi.mock("./scene-support", () => ({
+	canShowGraphicScene: () => device.canShowScene,
+}))
 vi.mock("./graphic-scene/graphic-scene", () => ({
 	GraphicScene: (props: {
 		theme?: string
@@ -12,6 +17,9 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		steps?: number
 		onReady: () => void
 	}) => {
+		if (scene.fails) {
+			throw new Error("The scene cannot start.")
+		}
 		scene.onReady = props.onReady
 		return (
 			<canvas
@@ -36,6 +44,8 @@ function openAt(now: string, timeZone: string) {
 describe("LandingView", () => {
 	afterEach(() => {
 		cleanup()
+		scene.fails = false
+		device.canShowScene = true
 		vi.useRealTimers()
 		vi.restoreAllMocks()
 	})
@@ -143,5 +153,42 @@ describe("LandingView", () => {
 
 		act(() => scene.onReady())
 		expect(controls()).toHaveLength(2)
+	})
+
+	it("shows the Fallback picture, without spinner, on a device that cannot show the scene (AC4.3, AC4.4, AC5.4)", async () => {
+		openAt("2026-06-21T23:30:00+02:00", "Europe/Paris")
+		device.canShowScene = false
+		render(<LandingView />)
+
+		const picture = screen.queryByRole("img", { name: /at night/i })
+		expect(picture?.getAttribute("src")).toBe("/fallback/night.webp")
+		expect(screen.queryByRole("status")).toBeNull()
+		expect(screen.queryByTestId("scene")).toBeNull()
+	})
+
+	it("shows the Fallback picture when the scene fails to start (AC4.3)", async () => {
+		// React reports the error of the scene to the console as well.
+		vi.spyOn(console, "error").mockImplementation(() => {})
+		openAt("2026-06-21T12:00:00+02:00", "Europe/Paris")
+		scene.fails = true
+		render(<LandingView />)
+
+		const picture = await screen
+			.findByRole("img", { name: /by day/i })
+			.catch(() => null)
+		expect(picture?.getAttribute("src")).toBe("/fallback/day.webp")
+		expect(screen.queryByRole("status")).toBeNull()
+	})
+
+	it("has a Theme toggle for the Fallback picture, and no other control (AC4.6, AC5.11, AC6.10)", () => {
+		openAt("2026-06-21T12:00:00+02:00", "Europe/Paris")
+		device.canShowScene = false
+		render(<LandingView />)
+
+		fireEvent.click(screen.getByRole("radio", { name: "Dusk" }))
+
+		const picture = screen.queryByRole("img", { name: /at dusk/i })
+		expect(picture?.getAttribute("src")).toBe("/fallback/dusk.webp")
+		expect(screen.queryAllByRole("button")).toHaveLength(0)
 	})
 })
