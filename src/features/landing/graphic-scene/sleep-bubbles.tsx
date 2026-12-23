@@ -1,19 +1,19 @@
-import { useFrame } from "@react-three/fiber"
 import { useMemo, useRef } from "react"
-import { ExtrudeGeometry, type Group, Shape } from "three"
+import {
+	ExtrudeGeometry,
+	type Mesh,
+	type MeshBasicMaterial,
+	Shape,
+} from "three"
 import { HUT_WINDOW } from "./hut"
 import { groundHeight, HUT } from "./island-layout"
+import { sleepBubbleAt } from "./motion"
+import { useMotion } from "./scene-time"
 
 const LETTER_COLOR = "#f4f1ff"
 
-// From the window, out from under the roof, then up: how far each letter is from the window, and
-// how big it has grown.
-const LETTERS = [
-	{ key: "first", right: 0.22, up: 0.12, out: 0.3, size: 0.2, tilt: 0.1 },
-	{ key: "second", right: 0.62, up: 0.62, out: 0.9, size: 0.29, tilt: -0.14 },
-	{ key: "third", right: 1.05, up: 1.2, out: 1.05, size: 0.4, tilt: 0.12 },
-	{ key: "fourth", right: 1.3, up: 1.95, out: 1.05, size: 0.52, tilt: -0.1 },
-]
+const LETTERS = [0, 1, 2, 3]
+const LIFE_SECONDS = 9
 
 // A "z" one unit high, centred on its middle.
 function buildLetter() {
@@ -34,46 +34,49 @@ function buildLetter() {
 	return new ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false })
 }
 
-function Letter({ size, tilt }: { size: number; tilt: number }) {
-	const group = useRef<Group>(null)
+function Letter({ index }: { index: number }) {
+	const letter = useRef<Mesh>(null)
+	const material = useRef<MeshBasicMaterial>(null)
 	const geometry = useMemo(buildLetter, [])
 
-	// Turned towards the viewer, or it would be unreadable from the side.
-	useFrame(({ camera }) => {
-		const { current } = group
-		if (current?.parent) {
-			current.parent.getWorldQuaternion(current.quaternion).invert()
-			current.quaternion.multiply(camera.quaternion)
+	useMotion((time, { camera }) => {
+		const { current } = letter
+		if (!current?.parent || !material.current) {
+			return
 		}
+		// Letters follow one another: each starts its life a quarter later than the one before it.
+		const life = (time / LIFE_SECONDS + (index + 0.5) / LETTERS.length) % 1
+		const { right, up, out, size, opacity } = sleepBubbleAt(life)
+		current.position.set(
+			HUT_WINDOW.x + right,
+			HUT_WINDOW.y + up,
+			HUT_WINDOW.z + out,
+		)
+		current.scale.setScalar(size)
+		material.current.opacity = opacity
+
+		// Turned towards the viewer, or it would be unreadable from the side.
+		current.parent.getWorldQuaternion(current.quaternion).invert()
+		current.quaternion.multiply(camera.quaternion)
+		current.rotateZ(Math.sin(life * 7 + index) * 0.16)
 	})
 
 	return (
-		<group ref={group}>
-			<mesh geometry={geometry} scale={size} rotation-z={tilt}>
-				<meshBasicMaterial color={LETTER_COLOR} />
-			</mesh>
-		</group>
+		<mesh ref={letter} geometry={geometry}>
+			<meshBasicMaterial ref={material} color={LETTER_COLOR} transparent />
+		</mesh>
 	)
 }
 
-// The "zzzz" of whoever sleeps in the hut. Still until 001-T10.
+// The "zzzz" of whoever sleeps in the hut.
 export function SleepBubbles() {
 	return (
 		<group
 			position={[HUT.x, groundHeight(HUT), HUT.z]}
 			rotation-y={HUT.rotation}
 		>
-			{LETTERS.map(({ key, right, up, out, size, tilt }) => (
-				<group
-					key={key}
-					position={[
-						HUT_WINDOW.x + right,
-						HUT_WINDOW.y + up,
-						HUT_WINDOW.z + out,
-					]}
-				>
-					<Letter size={size} tilt={tilt} />
-				</group>
+			{LETTERS.map((index) => (
+				<Letter key={index} index={index} />
 			))}
 		</group>
 	)

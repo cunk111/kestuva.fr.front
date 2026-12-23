@@ -1,6 +1,13 @@
-import { useMemo } from "react"
-import { BufferAttribute, BufferGeometry, Color, Vector3 } from "three"
+import { useMemo, useRef } from "react"
+import {
+	BufferAttribute,
+	BufferGeometry,
+	Color,
+	type ShaderMaterial,
+	Vector3,
+} from "three"
 import { outlineRadius } from "./island-layout"
+import { useMotion } from "./scene-time"
 import { buildSeaFacets } from "./sea-facets"
 import type { ThemeSettings } from "./theme-settings"
 
@@ -9,13 +16,19 @@ import type { ThemeSettings } from "./theme-settings"
 const OUTLINE_SAMPLES = 64
 
 const vertexShader = /* glsl */ `
+	uniform float time;
 	attribute vec3 facetCentre;
 	varying vec3 vPosition;
 	flat varying vec3 vFacetCentre;
 
 	void main() {
 		vFacetCentre = (modelMatrix * vec4(facetCentre, 1.0)).xyz;
-		vec4 world = modelMatrix * vec4(position, 1.0);
+		// Each point goes up and down between its height and the opposite. Waves cross the sea, and
+		// each point is a little ahead of them or behind, or they would look like a sheet of metal.
+		// The water along the shore has no height, so it stays flat.
+		float ahead = fract(sin(dot(position.xz, vec2(12.99, 78.23))) * 43758.55) * 2.5;
+		float swell = cos(time * 0.8 + dot(position.xz, vec2(0.35, 0.55)) + ahead);
+		vec4 world = modelMatrix * vec4(position.x, position.y * swell * 1.25, position.z, 1.0);
 		vPosition = world.xyz;
 		gl_Position = projectionMatrix * viewMatrix * world;
 	}
@@ -133,6 +146,7 @@ function buildSeaGeometry() {
 export function Sea({ settings }: { settings: ThemeSettings }) {
 	const uniforms = useMemo(
 		() => ({
+			time: { value: 0 },
 			outline: {
 				value: Array.from({ length: OUTLINE_SAMPLES }, (_, index) =>
 					outlineRadius((index / OUTLINE_SAMPLES) * 2 * Math.PI),
@@ -153,9 +167,17 @@ export function Sea({ settings }: { settings: ThemeSettings }) {
 		[settings],
 	)
 	const geometry = useMemo(buildSeaGeometry, [])
+	const material = useRef<ShaderMaterial>(null)
+	useMotion((time) => {
+		const uniform = material.current?.uniforms.time
+		if (uniform) {
+			uniform.value = time
+		}
+	})
 	return (
 		<mesh geometry={geometry}>
 			<shaderMaterial
+				ref={material}
 				vertexShader={vertexShader}
 				fragmentShader={fragmentShader}
 				uniforms={uniforms}
