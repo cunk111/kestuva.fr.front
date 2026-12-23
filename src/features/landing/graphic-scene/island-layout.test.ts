@@ -44,9 +44,9 @@ describe("island layout", () => {
 		expect(outlineRadius(2 * Math.PI)).toBeCloseTo(outlineRadius(0))
 	})
 
-	it("is about 1.6 times as broad as the island of spec 001 (AC1.1, plan 003 D2)", () => {
-		expect(ISLAND_RADIUS / 5).toBeGreaterThan(1.5)
-		expect(ISLAND_RADIUS / 5).toBeLessThan(1.7)
+	it("is about 1.8 times as broad as the island of spec 001 (AC1.1, plan 003 D2)", () => {
+		expect(ISLAND_RADIUS / 5).toBeGreaterThan(1.7)
+		expect(ISLAND_RADIUS / 5).toBeLessThan(1.9)
 	})
 
 	it("has 12 palm trees (AC3.3)", () => {
@@ -123,6 +123,12 @@ describe("island layout", () => {
 
 	it("has a volcano much broader than it is high", () => {
 		expect((VOLCANO.radius * 2) / VOLCANO.topHeight).toBeGreaterThan(1.2)
+	})
+
+	it("has a volcano that rises above the palm trees", () => {
+		const tops = PALM_TREES.map((tree) => groundHeight(tree) + tree.height)
+		// The leaves arch higher than the top of the trunk.
+		expect(VOLCANO.topHeight).toBeGreaterThan(Math.max(...tops) + 1)
 	})
 
 	it("keeps the rocks and the foot of the volcano out of the sea", () => {
