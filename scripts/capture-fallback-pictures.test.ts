@@ -1,19 +1,27 @@
 import { expect, it, vi } from "vitest"
 
 // The Vitest job has no browser: a stand-in notes what the script asks of it.
-const { steps, files, fakePage } = vi.hoisted(() => {
+const { steps, files, fakeContext } = vi.hoisted(() => {
 	const steps: string[] = []
 	const files = new Map<string, string>()
-	const fakePage = ({ viewport }: { viewport?: { width: number } } = {}) => {
-		let theme = "none"
+	type Options = { viewport?: { width: number }; timezoneId?: string }
+	const fakePage = ({ viewport, timezoneId }: Options) => {
+		let now = "no date"
+		const fixDate = (time: unknown) => {
+			if (typeof time === "number") {
+				now = new Date(time).toISOString()
+			}
+		}
 		return {
-			goto: async (url: string) => {
-				steps.push(`open ${url} ${viewport?.width}`)
+			addInitScript: async (_script: unknown, time: unknown) => {
+				fixDate(time)
 			},
-			getByRole: (role: string, { name }: { name: string | RegExp }) => ({
+			goto: async (url: string) => {
+				steps.push(`open ${url} ${viewport?.width} ${timezoneId} ${now}`)
+			},
+			getByRole: (_role: string, { name }: { name: string | RegExp }) => ({
 				click: async () => {
 					steps.push(`click ${name}`)
-					theme = role === "radio" ? String(name) : theme
 				},
 				waitFor: async () => {
 					steps.push("scene ready")
@@ -22,22 +30,37 @@ const { steps, files, fakePage } = vi.hoisted(() => {
 			waitForTimeout: async () => {},
 			screenshot: async ({ style }: { style: string }) => {
 				steps.push(style.includes("display: none") ? "bare shot" : "shot")
-				return Buffer.from(`${theme} ${viewport?.width}`)
+				return Buffer.from(`${timezoneId} ${now} ${viewport?.width}`)
 			},
-			// Stands for the conversion, which only a browser can do.
-			evaluate: async (_convert: unknown, { source }: { source: string }) =>
-				source.replace("image/png", "image/webp"),
+			// Stands for the conversion, which only a browser can do, and for fixing the date.
+			evaluate: async (_script: unknown, argument: unknown) => {
+				fixDate(argument)
+				return typeof argument === "object" &&
+					argument !== null &&
+					"source" in argument
+					? String(argument.source).replace("image/png", "image/webp")
+					: undefined
+			},
 			close: async () => {},
 		}
 	}
-	return { steps, files, fakePage }
+	const fakeContext = (options: Options = {}) => ({
+		newPage: async () => fakePage(options),
+		close: async () => {},
+	})
+	return { steps, files, fakeContext }
 })
 
 vi.mock("@playwright/test", () => ({
 	chromium: {
 		launch: async () => ({
+			newContext: async (options?: {
+				viewport: { width: number }
+				timezoneId: string
+			}) => fakeContext(options),
+			// What the script used before it needed a time zone for each page.
 			newPage: async (options?: { viewport: { width: number } }) =>
-				fakePage(options),
+				fakeContext(options).newPage(),
 			close: async () => {},
 		}),
 	},
@@ -49,24 +72,32 @@ vi.mock("node:fs/promises", () => ({
 	},
 }))
 
-it("writes each Theme for a wide and a tall screen, from the still starting view, without controls (AC4.5)", async () => {
+const DAY = "Europe/Paris 2027-03-20T13:00:00.000Z"
+const DUSK = "Europe/Paris 2027-03-20T18:10:00.000Z"
+const NIGHT = "Europe/Paris 2027-03-12T22:00:00.000Z"
+
+it("writes each Theme for a wide and a tall screen, opened at its moment in Paris, from the still starting view, without controls (AC4.5, plan 002 D15)", async () => {
 	vi.spyOn(console, "log").mockImplementation(() => {})
 
 	await import("./capture-fallback-pictures")
 
 	expect(Object.fromEntries(files)).toEqual({
-		"public/fallback/day.webp": "Day 2560",
-		"public/fallback/dusk.webp": "Dusk 2560",
-		"public/fallback/night.webp": "Night 2560",
-		"public/fallback/day-portrait.webp": "Day 1080",
-		"public/fallback/dusk-portrait.webp": "Dusk 1080",
-		"public/fallback/night-portrait.webp": "Night 1080",
+		"public/fallback/day.webp": `${DAY} 2560`,
+		"public/fallback/dusk.webp": `${DUSK} 2560`,
+		"public/fallback/night.webp": `${NIGHT} 2560`,
+		"public/fallback/day-portrait.webp": `${DAY} 1080`,
+		"public/fallback/dusk-portrait.webp": `${DUSK} 1080`,
+		"public/fallback/night-portrait.webp": `${NIGHT} 1080`,
 	})
-	expect(steps.slice(1, 5)).toEqual([
+	expect(steps.slice(0, 4)).toEqual([
+		`open http://localhost:3000 2560 ${DAY}`,
 		"click Pause animation",
 		"scene ready",
-		"click Day",
 		"bare shot",
 	])
 	expect(steps.filter((step) => step === "bare shot")).toHaveLength(6)
+	// The Theme toggle would put the Day sun at solar noon and keep the view of the first Theme.
+	expect(steps.filter((step) => /^click (Day|Dusk|Night)/.test(step))).toEqual(
+		[],
+	)
 })
