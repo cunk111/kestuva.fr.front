@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
 import { LoadingSpinner } from "./loading-spinner"
+import { PauseToggle } from "./pause-toggle"
 import { SCENE_DESCRIPTIONS } from "./scene-description"
 import { resolveTheme } from "./theme/resolve-theme"
 import type { Theme } from "./theme/theme"
@@ -22,6 +23,8 @@ export function LandingView() {
 	// Unknown until the page runs in the browser: the server does not know the Visitor's time zone.
 	const [theme, setTheme] = useState<Theme>()
 	const [isReady, setIsReady] = useState(false)
+	// Never stored: the scene moves again after a reload (AC5.10).
+	const [isPaused, setIsPaused] = useState(false)
 
 	// Once, on opening: the Theme does not follow the sun afterwards (AC2.5).
 	useEffect(() => {
@@ -34,8 +37,9 @@ export function LandingView() {
 			{theme !== undefined && (
 				// First in the page, so first in the keyboard order (AC5.2); above the spinner and the
 				// scene, so visible while the scene loads.
-				<div className="absolute top-3 right-3 z-10">
+				<div className="absolute top-3 right-3 z-10 flex items-center gap-2">
 					<ThemeToggle theme={theme} onThemeChange={setTheme} />
+					<PauseToggle isPaused={isPaused} onPausedChange={setIsPaused} />
 				</div>
 			)}
 			<div
@@ -46,7 +50,11 @@ export function LandingView() {
 					: { "aria-hidden": true })}
 			>
 				{theme !== undefined && (
-					<GraphicScene theme={theme} onReady={() => setIsReady(true)} />
+					<GraphicScene
+						theme={theme}
+						isPaused={isPaused}
+						onReady={() => setIsReady(true)}
+					/>
 				)}
 			</div>
 			{!isReady && (

@@ -1,6 +1,6 @@
-import { useMemo } from "react"
-import { IcosahedronGeometry, Object3D, Vector3 } from "three"
-import { groundHeight, type TurnedPlace } from "./island-layout"
+import { useMemo, useRef } from "react"
+import { IcosahedronGeometry, type Mesh, Object3D, Vector3 } from "three"
+import { groundHeight } from "./island-layout"
 import {
 	assemble,
 	createRandom,
@@ -9,6 +9,8 @@ import {
 	pole,
 	type Random,
 } from "./low-poly"
+import { type HermitCrabPlace, hermitCrabAt } from "./motion"
+import { useMotion } from "./scene-time"
 
 const SKIN = "#e8693f"
 const EYE = "#26222a"
@@ -126,16 +128,18 @@ function buildHermitCrab(seed: number) {
 	return assemble([...shell(random, colors), ...body(random)])
 }
 
-export function HermitCrab({ crab }: { crab: TurnedPlace & { seed: number } }) {
+export function HermitCrab({ crab }: { crab: HermitCrabPlace }) {
 	const geometry = useMemo(() => buildHermitCrab(crab.seed), [crab.seed])
+	const mesh = useRef<Mesh>(null)
+	useMotion((time) => {
+		const place = hermitCrabAt(crab, time)
+		// Rocks from side to side at each step.
+		const rocking = Math.sin(time * 7 + crab.seed) * 0.035
+		mesh.current?.position.set(place.x, groundHeight(place) - 0.03, place.z)
+		mesh.current?.rotation.set(0, place.rotation, rocking)
+	})
 	return (
-		<mesh
-			geometry={geometry}
-			position={[crab.x, groundHeight(crab) - 0.03, crab.z]}
-			rotation-y={crab.rotation}
-			castShadow
-			receiveShadow
-		>
+		<mesh ref={mesh} geometry={geometry} castShadow receiveShadow>
 			<meshLambertMaterial vertexColors flatShading />
 		</mesh>
 	)

@@ -8,6 +8,7 @@ import { frameIsland, VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
 import { Island } from "./island"
 import { ISLAND_RADIUS } from "./island-layout"
 import { Lighting } from "./lighting"
+import { SceneTime } from "./scene-time"
 import { Sea } from "./sea"
 import { Sky } from "./sky"
 import { THEME_SETTINGS } from "./theme-settings"
@@ -50,26 +51,30 @@ function FirstPicture({ onDrawn }: { onDrawn: () => void }) {
 
 export function GraphicScene({
 	theme,
+	isPaused,
 	onReady,
 }: {
 	theme: Theme
+	isPaused: boolean
 	onReady: () => void
 }) {
 	const settings = THEME_SETTINGS[theme]
 	return (
 		<Canvas
-			// Nothing moves yet: a picture is drawn only when something changes.
-			frameloop="demand"
+			// While paused, a picture is drawn only when something else changes, such as the Theme.
+			frameloop={isPaused ? "demand" : "always"}
 			dpr={[1, 2]}
 			flat
 			shadows={{ type: PCFShadowMap }}
 			camera={{ fov: VERTICAL_FIELD_OF_VIEW_DEGREES, near: 0.5, far: 1000 }}
 		>
 			<Camera />
-			<Sky settings={settings} />
-			<Lighting settings={settings} />
-			<Sea settings={settings} />
-			<Island settings={settings} />
+			<SceneTime isPaused={isPaused}>
+				<Sky settings={settings} />
+				<Lighting settings={settings} />
+				<Sea settings={settings} />
+				<Island settings={settings} />
+			</SceneTime>
 			<FirstPicture onDrawn={onReady} />
 		</Canvas>
 	)

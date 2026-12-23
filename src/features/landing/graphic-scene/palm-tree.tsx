@@ -1,10 +1,12 @@
-import { useMemo } from "react"
+import { useMemo, useRef } from "react"
 import {
 	BufferAttribute,
 	BufferGeometry,
 	CylinderGeometry,
 	DoubleSide,
+	type Group,
 	IcosahedronGeometry,
+	type Mesh,
 	Object3D,
 	QuadraticBezierCurve3,
 	Vector3,
@@ -19,6 +21,7 @@ import {
 	place,
 	type Random,
 } from "./low-poly"
+import { useMotion } from "./scene-time"
 
 const TRUNK_LIGHT = "#b8905f"
 const TRUNK_DARK = "#9a734a"
@@ -157,22 +160,44 @@ function buildPalmTree(tree: PalmTreePlace) {
 	const { height, seed } = tree
 	const random = createRandom(seed)
 	const curve = trunkCurve(tree)
-	return assemble([
-		...trunk(random, curve, height),
-		...crown(random, curve.getPoint(1), height),
-	])
+	return {
+		trunk: assemble(trunk(random, curve, height)),
+		// Built around the top of the trunk, the point it turns around in the wind.
+		crown: assemble(crown(random, new Vector3(0, 0, 0), height)),
+		top: curve.getPoint(1),
+	}
 }
 
 export function PalmTree({ tree }: { tree: PalmTreePlace }) {
-	const geometry = useMemo(() => buildPalmTree(tree), [tree])
+	const parts = useMemo(() => buildPalmTree(tree), [tree])
+	const wholeTree = useRef<Group>(null)
+	const leaves = useRef<Mesh>(null)
+	useMotion((time) => {
+		// Gusts pass from one tree to the next.
+		const wind = Math.sin(time * 0.9 - tree.x * 0.5)
+		const flutter = Math.sin(time * 2.1 + tree.seed)
+		// The hammock hangs from two trunks, so these barely lean: the leaves do most of the moving.
+		wholeTree.current?.rotation.set(0, 0, wind * 0.008)
+		leaves.current?.rotation.set(
+			flutter * 0.02,
+			flutter * 0.025,
+			wind * 0.05 - 0.02,
+		)
+	})
 	return (
-		<mesh
-			geometry={geometry}
-			position={[tree.x, groundHeight(tree), tree.z]}
-			castShadow
-			receiveShadow
-		>
-			<meshLambertMaterial vertexColors flatShading side={DoubleSide} />
-		</mesh>
+		<group ref={wholeTree} position={[tree.x, groundHeight(tree), tree.z]}>
+			<mesh geometry={parts.trunk} castShadow receiveShadow>
+				<meshLambertMaterial vertexColors flatShading side={DoubleSide} />
+			</mesh>
+			<mesh
+				ref={leaves}
+				geometry={parts.crown}
+				position={parts.top}
+				castShadow
+				receiveShadow
+			>
+				<meshLambertMaterial vertexColors flatShading side={DoubleSide} />
+			</mesh>
+		</group>
 	)
 }

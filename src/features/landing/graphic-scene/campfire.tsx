@@ -1,9 +1,11 @@
-import { useMemo } from "react"
+import { useMemo, useRef } from "react"
 import {
 	ConeGeometry,
 	CylinderGeometry,
 	DodecahedronGeometry,
+	type Mesh,
 	Object3D,
+	type PointLight,
 	Vector3,
 } from "three"
 import { CAMPFIRE, groundHeight } from "./island-layout"
@@ -16,6 +18,8 @@ import {
 	pole,
 	type Random,
 } from "./low-poly"
+import { flickerAt } from "./motion"
+import { useMotion } from "./scene-time"
 
 const STONE = "#9a9794"
 const ASH = "#57504b"
@@ -29,6 +33,7 @@ const FLAMES = [
 	{ color: "#ffe07a", count: 3, spread: 0.05, height: 0.9, radius: 0.1 },
 ]
 const FIRELIGHT = "#ff8b3d"
+const FIRELIGHT_INTENSITY = 11
 
 const STONES = 10
 const LOGS = 6
@@ -120,18 +125,34 @@ function buildFlames() {
 }
 
 // Flames give light, they do not receive any. Their light casts no shadow: a second shadow would
-// cost six more drawings of the island. Still until 001-T10.
+// cost six more drawings of the island.
 function Flames() {
 	const geometry = useMemo(buildFlames, [])
+	const flames = useRef<Mesh>(null)
+	const light = useRef<PointLight>(null)
+	useMotion((time) => {
+		const strength = flickerAt(time)
+		// The flames move more than their light changes.
+		flames.current?.scale.set(1, 1 + (strength - 1) * 3.5, 1)
+		flames.current?.rotation.set(
+			Math.sin(time * 2.7) * 0.04,
+			Math.sin(time * 1.1) * 0.25,
+			Math.sin(time * 3.4 + 1) * 0.04,
+		)
+		if (light.current) {
+			light.current.intensity = FIRELIGHT_INTENSITY * strength
+		}
+	})
 	return (
 		<>
-			<mesh geometry={geometry}>
+			<mesh ref={flames} geometry={geometry}>
 				<meshBasicMaterial vertexColors />
 			</mesh>
 			<pointLight
+				ref={light}
 				position={[0, 0.75, 0]}
 				color={FIRELIGHT}
-				intensity={11}
+				intensity={FIRELIGHT_INTENSITY}
 				distance={7}
 			/>
 		</>
