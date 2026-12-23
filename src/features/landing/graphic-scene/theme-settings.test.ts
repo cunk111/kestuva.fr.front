@@ -27,6 +27,28 @@ function isPinkish(color: string) {
 // The Dusk of spec 001, which AC3.1 of spec 002 makes more orange.
 const DUSK_OF_001 = { horizon: "#ffb27a", top: "#4a4a86", light: "#ff9a55" }
 
+// The seas of spec 002, which spec 003 makes darker at Night and rougher at Dusk and Night.
+const NIGHT_SEA_OF_002 = {
+	shallow: "#3f7d92",
+	middle: "#23527a",
+	deep: "#162f5a",
+	waveHeight: 1.8,
+}
+const DUSK_WAVE_HEIGHT_OF_002 = 1.9
+const DAY_SEA_OF_002 = {
+	shallow: "#8fdcc6",
+	middle: "#4fb9b3",
+	deep: "#2b8fa6",
+	foam: "#ffffff",
+	glint: "#fff8e2",
+	glintDirection: [-0.36, 0.38, -0.85],
+	glintWidth: 0.018,
+	contrast: 0.55,
+	waveHeight: 1.25,
+	glitter: 0,
+	glintFollowsSky: false,
+}
+
 const HIGH_SUN: Sky = { kind: "sun", azimuth: 180, height: 50, isLow: false }
 const LOW_SUN: Sky = { kind: "sun", azimuth: 60, height: 0, isLow: true }
 const MOON: Sky = { kind: "moon", phase: 0.5, litSide: "right" }
@@ -88,6 +110,29 @@ describe("Theme settings", () => {
 		expect(THEME_SETTINGS.Day.sea.waveHeight).toBe(1.25)
 		expect(THEME_SETTINGS.Dusk.sea.waveHeight).toBeGreaterThan(1.25)
 		expect(THEME_SETTINGS.Night.sea.waveHeight).toBeGreaterThan(1.25)
+	})
+
+	it("make the Night sea darker than in spec 002, near the island and far from it (spec 003, AC5.1)", () => {
+		const { sea } = THEME_SETTINGS.Night
+
+		for (const depth of ["shallow", "middle", "deep"] as const) {
+			expect(lightness(sea[depth])).toBeLessThan(
+				lightness(NIGHT_SEA_OF_002[depth]) * 0.85,
+			)
+		}
+	})
+
+	it("make the Dusk and Night seas rougher than in spec 002 (spec 003, AC5.2)", () => {
+		expect(THEME_SETTINGS.Dusk.sea.waveHeight).toBeGreaterThan(
+			DUSK_WAVE_HEIGHT_OF_002 * 1.1,
+		)
+		expect(THEME_SETTINGS.Night.sea.waveHeight).toBeGreaterThan(
+			NIGHT_SEA_OF_002.waveHeight * 1.1,
+		)
+	})
+
+	it("keep the Day sea of spec 002 (spec 003, AC5.2)", () => {
+		expect(THEME_SETTINGS.Day.sea).toEqual(DAY_SEA_OF_002)
 	})
 
 	it("make the Dusk and Night seas glitter with the sun or the moon, and not the Day sea (spec 002, AC3.2)", () => {
