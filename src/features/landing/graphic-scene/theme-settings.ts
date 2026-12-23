@@ -79,28 +79,28 @@ const DAY: ThemeSettings = {
 
 const DUSK: ThemeSettings = {
 	sky: {
-		top: "#4a4a86",
-		horizon: "#ffb27a",
-		cloud: "#ffc9a0",
-		cloudShade: "#a0709a",
+		top: "#5c4880",
+		horizon: "#ff9a52",
+		cloud: "#ffbe8a",
+		cloudShade: "#a86a8a",
 		hasStars: false,
 		disc: "#ffd98c",
 		discShade: "#ffd98c",
 	},
-	sun: { color: "#ff9a55", intensity: 2.3 },
+	sun: { color: "#ff9848", intensity: 2.3 },
 	ambient: { sky: "#a99ad6", ground: "#b98472", intensity: 1.35 },
 	sea: {
 		shallow: "#c99a94",
 		middle: "#7d6f9e",
 		deep: "#4b4d86",
 		foam: "#ffe3cc",
-		glint: "#ffb066",
+		glint: "#ffa04f",
 		glintDirection: [-0.3, 0.2, -0.93],
 		glintWidth: 0.038,
 		contrast: 0.26,
-		waveHeight: 1.25,
-		glitter: 0,
-		glintFollowsSky: false,
+		waveHeight: 1.9,
+		glitter: 0.7,
+		glintFollowsSky: true,
 	},
 	isCampfireLit: true,
 	isSomeoneAsleep: false,
@@ -127,12 +127,34 @@ const NIGHT: ThemeSettings = {
 		glintDirection: [-0.36, 0.38, -0.85],
 		glintWidth: 0.012,
 		contrast: 0.5,
-		waveHeight: 1.25,
-		glitter: 0,
-		glintFollowsSky: false,
+		waveHeight: 1.8,
+		glitter: 0.6,
+		glintFollowsSky: true,
 	},
 	isCampfireLit: false,
 	isSomeoneAsleep: true,
+}
+
+// The Day while the sun is low, just after sunrise or just before sunset (AC1.1).
+const LOW_SUN_DAY: ThemeSettings = {
+	...DAY,
+	sky: {
+		...DAY.sky,
+		top: "#7fa9d6",
+		horizon: "#f7d0d3",
+		cloud: "#fff0f0",
+		cloudShade: "#dcbcd0",
+	},
+	sun: { color: "#ffd6b8", intensity: 2.6 },
+	ambient: { ...DAY.ambient, sky: "#f0dce6" },
+	sea: {
+		...DAY.sea,
+		shallow: "#e6c2cb",
+		middle: "#a9adc8",
+		deep: "#6f8db0",
+		foam: "#fff4f4",
+		glint: "#ffe0d0",
+	},
 }
 
 export const THEME_SETTINGS: Readonly<Record<Theme, ThemeSettings>> = {
@@ -142,6 +164,8 @@ export const THEME_SETTINGS: Readonly<Record<Theme, ThemeSettings>> = {
 }
 
 // The settings of a Theme for the sky the page opened with.
-export function themeSettings(theme: Theme, _sky: Sky): ThemeSettings {
-	return THEME_SETTINGS[theme]
+export function themeSettings(theme: Theme, sky: Sky): ThemeSettings {
+	return theme === "Day" && sky.kind === "sun" && sky.isLow
+		? LOW_SUN_DAY
+		: THEME_SETTINGS[theme]
 }

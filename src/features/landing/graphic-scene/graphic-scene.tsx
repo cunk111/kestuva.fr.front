@@ -68,7 +68,7 @@ export function GraphicScene({
 			<SceneTime isPaused={isPaused}>
 				<Sky settings={settings} sky={sky} direction={body} />
 				<Lighting settings={settings} direction={light} />
-				<Sea settings={settings} startingAngle={startingAngle} />
+				<Sea settings={settings} startingAngle={startingAngle} body={body} />
 				<Island settings={settings} />
 			</SceneTime>
 			<FirstPicture onDrawn={onReady} />
