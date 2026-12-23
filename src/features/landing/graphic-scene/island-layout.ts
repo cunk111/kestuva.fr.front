@@ -45,10 +45,10 @@ export const DOCK = {
 
 // Across the water's edge, on the far side of the island.
 export const DERELICT_BOAT = {
-	x: 2.2,
-	z: -8.4,
-	rotation: 0.5,
-	length: 2.4,
+	x: 3.8,
+	z: -7.72,
+	rotation: 0.6,
+	length: 2.8,
 } as const
 
 export const PALM_TREES: readonly PalmTreePlace[] = [
