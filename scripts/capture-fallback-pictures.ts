@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises"
 import { type Browser, chromium, type Page } from "@playwright/test"
 import { fixDate } from "../e2e/fix-date"
+import { fixRandom } from "../e2e/fix-random"
 import { FALLBACK_CAPTURES, type FallbackCapture } from "./fallback-captures"
 
 // Takes the Fallback pictures from the real Graphic Scene (D6). Run it again whenever the look of
@@ -44,7 +45,7 @@ async function toWebP(page: Page, png: Buffer) {
 async function capture(
 	browser: Browser,
 	screen: (typeof SCREENS)[number],
-	{ theme, timeZone, instant }: FallbackCapture,
+	{ theme, timeZone, instant, seed }: FallbackCapture,
 ) {
 	const context = await browser.newContext({
 		viewport: { width: screen.width, height: screen.height },
@@ -53,6 +54,7 @@ async function capture(
 	})
 	const page = await context.newPage()
 	await fixDate(page, instant)
+	await fixRandom(page, seed)
 	await page.goto(SITE)
 	// Paused before its first picture, the scene stays at its starting view.
 	await page.getByRole("button", { name: "Pause animation" }).click()

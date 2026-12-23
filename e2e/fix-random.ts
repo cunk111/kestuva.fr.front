@@ -9,8 +9,8 @@ function replaceRandom(seed: number) {
 	}
 }
 
-// Gives the page the same random numbers at every opening, so the cloud is always the same. To be
-// called before the page is opened.
-export async function fixRandom(page: Page) {
-	await page.addInitScript(replaceRandom, 29)
+// Gives the page the same random numbers at every opening, so the cloud is always the same. Another
+// seed gives another cloud. To be called before the page is opened.
+export async function fixRandom(page: Page, seed = 29) {
+	await page.addInitScript(replaceRandom, seed)
 }
