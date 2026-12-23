@@ -46,6 +46,8 @@ export type ThemeSettings = {
 	}
 	isCampfireLit: boolean
 	isSomeoneAsleep: boolean
+	// Whether the lava glows and lights the top of the volcano (plan 003, D6).
+	isLavaLighting: boolean
 }
 
 const DAY: ThemeSettings = {
@@ -75,6 +77,7 @@ const DAY: ThemeSettings = {
 	},
 	isCampfireLit: false,
 	isSomeoneAsleep: false,
+	isLavaLighting: false,
 }
 
 const DUSK: ThemeSettings = {
@@ -104,6 +107,7 @@ const DUSK: ThemeSettings = {
 	},
 	isCampfireLit: true,
 	isSomeoneAsleep: false,
+	isLavaLighting: false,
 }
 
 const NIGHT: ThemeSettings = {
@@ -133,6 +137,7 @@ const NIGHT: ThemeSettings = {
 	},
 	isCampfireLit: false,
 	isSomeoneAsleep: true,
+	isLavaLighting: false,
 }
 
 // The Day while the sun is low, just after sunrise or just before sunset (AC1.1).
