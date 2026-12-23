@@ -77,6 +77,34 @@ export type LavaBubble = {
 	burst: number
 }
 
-export function lavaBubbleAt(_index: number, _time: number): LavaBubble {
-	return { x: 0, z: 0, size: 0, swell: 0, burst: 0 }
+// The bubble swells for most of its life, then flattens and leaves a ring that spreads.
+const SWELLING = 0.8
+const LARGEST_BUBBLE = 0.4
+
+// The same number between 0 and 1 for the same bubble and the same life, always.
+function scatter(index: number, life: number) {
+	const number = Math.sin(index * 127.1 + life * 311.7) * 43_758.5453
+	return number - Math.floor(number)
+}
+
+export function lavaBubbleAt(index: number, time: number): LavaBubble {
+	const secondsPerLife = 4.63 + index * 0.57
+	const lives = time / secondsPerLife + index * 0.37
+	const number = Math.floor(lives)
+	const life = lives - number
+
+	const largest = LARGEST_BUBBLE * (0.65 + 0.35 * scatter(index, number + 0.3))
+	// Each bubble keeps to its own side of the crater, so that they seldom meet.
+	const angle = ((index + scatter(index, number)) / LAVA_BUBBLES) * TURN
+	const distance = 0.57 * Math.sqrt(scatter(index, number + 0.6))
+
+	const growth = Math.min(life / SWELLING, 1)
+	const burst = Math.max((life - SWELLING) / (1 - SWELLING), 0)
+	return {
+		x: Math.cos(angle) * distance,
+		z: Math.sin(angle) * distance,
+		size: largest * (0.35 + 0.65 * growth),
+		swell: burst > 0 ? Math.max(1 - burst * 3, 0) : growth ** 0.8,
+		burst,
+	}
 }
