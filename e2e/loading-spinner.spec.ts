@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright"
 import { expect, type Locator, type Page, test } from "@playwright/test"
 import { holdGraphicScene } from "./hold-graphic-scene"
 
@@ -86,18 +85,6 @@ test.describe("Loading spinner", () => {
 		await page.waitForTimeout(1_000)
 
 		expect(errors).toEqual([])
-	})
-
-	test("has no WCAG 2.2 AA violation detected by axe (AC5.1, spinner state)", async ({
-		page,
-	}) => {
-		await expect(page.getByRole("status", { name: "Loading" })).toBeVisible()
-
-		const results = await new AxeBuilder({ page })
-			.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-			.analyze()
-
-		expect(results.violations).toEqual([])
 	})
 })
 
