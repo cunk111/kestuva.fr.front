@@ -6,6 +6,7 @@ import {
 	type ShaderMaterial,
 	Vector3,
 } from "three"
+import { turnToStartingView } from "../starting-view"
 import { outlineRadius } from "./island-layout"
 import { useMotion } from "./scene-time"
 import { buildSeaFacets } from "./sea-facets"
@@ -143,7 +144,13 @@ function buildSeaGeometry() {
 		)
 }
 
-export function Sea({ settings }: { settings: ThemeSettings }) {
+export function Sea({
+	settings,
+	startingAngle,
+}: {
+	settings: ThemeSettings
+	startingAngle: number
+}) {
 	const uniforms = useMemo(
 		() => ({
 			time: { value: 0 },
@@ -159,12 +166,14 @@ export function Sea({ settings }: { settings: ThemeSettings }) {
 			horizon: { value: new Color(settings.sky.horizon) },
 			glintColor: { value: new Color(settings.sea.glint) },
 			glintDirection: {
-				value: new Vector3(...settings.sea.glintDirection).normalize(),
+				value: new Vector3(
+					...turnToStartingView(settings.sea.glintDirection, startingAngle),
+				).normalize(),
 			},
 			glintWidth: { value: settings.sea.glintWidth },
 			contrast: { value: settings.sea.contrast },
 		}),
-		[settings],
+		[settings, startingAngle],
 	)
 	const geometry = useMemo(buildSeaGeometry, [])
 	const material = useRef<ShaderMaterial>(null)

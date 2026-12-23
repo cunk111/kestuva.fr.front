@@ -3,6 +3,9 @@
 import { Canvas, useFrame } from "@react-three/fiber"
 import { useRef } from "react"
 import { PCFShadowMap } from "three"
+import { lightDirection, skyDirection } from "../starting-view"
+// The sky the scene shows, as opposed to the Sky component that draws it.
+import type { Sky as ResolvedSky } from "../theme/resolve-sky"
 import type { Theme } from "../theme/theme"
 import { VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
 import { Island } from "./island"
@@ -28,16 +31,22 @@ function FirstPicture({ onDrawn }: { onDrawn: () => void }) {
 
 export function GraphicScene({
 	theme,
+	sky,
+	startingAngle,
 	isPaused,
 	steps,
 	onReady,
 }: {
 	theme: Theme
+	sky: ResolvedSky
+	// The angle the view opens at, which turns with the sun (plan 002, D1).
+	startingAngle: number
 	isPaused: boolean
 	steps: number
 	onReady: () => void
 }) {
 	const settings = THEME_SETTINGS[theme]
+	const light = lightDirection(skyDirection(theme, sky))
 	return (
 		<Canvas
 			// While paused, a picture is drawn only when something else changes, such as the Theme or
@@ -50,11 +59,15 @@ export function GraphicScene({
 			className="cursor-grab active:cursor-grabbing [&_canvas]:touch-pan-y [&_canvas]:touch-pinch-zoom"
 			camera={{ fov: VERTICAL_FIELD_OF_VIEW_DEGREES, near: 0.5, far: 1000 }}
 		>
-			<TurningCamera steps={steps} isPaused={isPaused} />
+			<TurningCamera
+				startingAngle={startingAngle}
+				steps={steps}
+				isPaused={isPaused}
+			/>
 			<SceneTime isPaused={isPaused}>
 				<Sky settings={settings} />
-				<Lighting settings={settings} />
-				<Sea settings={settings} />
+				<Lighting settings={settings} direction={light} />
+				<Sea settings={settings} startingAngle={startingAngle} />
 				<Island settings={settings} />
 			</SceneTime>
 			<FirstPicture onDrawn={onReady} />

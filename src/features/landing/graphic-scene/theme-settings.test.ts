@@ -30,11 +30,9 @@ describe("Theme settings", () => {
 		expect(night).toBeLessThan(dusk)
 	})
 
-	it("light the scene from above in every Theme", () => {
+	it("reflect light from above in every Theme", () => {
 		for (const theme of THEMES) {
-			const { sun, sea } = THEME_SETTINGS[theme]
-			expect(sun.direction[1]).toBeGreaterThan(0)
-			expect(sea.glintDirection[1]).toBeGreaterThan(0)
+			expect(THEME_SETTINGS[theme].sea.glintDirection[1]).toBeGreaterThan(0)
 		}
 	})
 })
