@@ -18,6 +18,9 @@ export const DUSK_SUN_HEIGHT = -1.5
 
 // Below this height, the sun of Day is low, and the sky and the sea turn pinkish (AC1.1).
 export const LOW_SUN_HEIGHT = 1
+// The Theme counts the sun as risen when its centre is 0.833° below the horizon, refraction
+// included, and sunTimes is a minute or so off: lower than this, as in a polar night, it is not.
+const LOWEST_RISEN_SUN_HEIGHT = -1
 
 // The calibration of D2, which is also the default position of D7.
 export const CALIBRATION_TIME_ZONE = "Europe/Paris"
@@ -63,11 +66,25 @@ function daySun(
 	place: ReferencePlace,
 	isChosenByHand: boolean,
 ): Sky {
-	const instant = isChosenByHand ? solarNoon(date, place.longitude) : now
-	const position = sunPosition(instant, place.latitude, place.longitude)
-	// Below the horizon there is nothing to show: a polar night, or the minutes around sunrise and
-	// sunset when refraction already counts the sun as risen.
-	return position.height < 0 ? sun(DEFAULT_SUN.Day) : sun(position)
+	if (isChosenByHand) {
+		const noon = sunPosition(
+			solarNoon(date, place.longitude),
+			place.latitude,
+			place.longitude,
+		)
+		return noon.height < 0 ? sun(DEFAULT_SUN.Day) : sun(noon)
+	}
+	const { azimuth, height } = sunPosition(now, place.latitude, place.longitude)
+	if (height < LOWEST_RISEN_SUN_HEIGHT) {
+		return sun(DEFAULT_SUN.Day)
+	}
+	// Just below the horizon, the sun stays on it, in its real direction (AC1.1).
+	return {
+		kind: "sun",
+		azimuth,
+		height: Math.max(height, 0),
+		isLow: height < LOW_SUN_HEIGHT,
+	}
 }
 
 // Without a sunset that day, on a polar day or a polar night, the default direction stands in.
