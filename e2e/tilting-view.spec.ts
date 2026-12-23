@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test"
 import { fixDate } from "./fix-date"
+import { fixRandom } from "./fix-random"
 
 // Software WebGL compiles the shaders slowly on a CI runner.
 const SCENE_TIMEOUT_MS = 30_000
@@ -17,6 +18,7 @@ const tiltView = (page: Page, way: "up" | "down") =>
 // turned or tilted.
 async function openAtNight(page: Page) {
 	await fixDate(page, "2026-06-21T23:30:00+02:00")
+	await fixRandom(page)
 	await page.goto("/")
 	await expect(scene(page)).toBeVisible({ timeout: SCENE_TIMEOUT_MS })
 }

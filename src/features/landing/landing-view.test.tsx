@@ -15,6 +15,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		theme?: string
 		isPaused?: boolean
 		steps?: number
+		cloud?: object
 		onReady: () => void
 	}) => {
 		if (scene.fails) {
@@ -27,6 +28,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 				data-theme={props.theme}
 				data-paused={props.isPaused}
 				data-steps={props.steps}
+				data-cloud={JSON.stringify(props.cloud)}
 			/>
 		)
 	},
@@ -109,6 +111,28 @@ describe("LandingView", () => {
 		expect(
 			screen.getByRole("radio", { name: "Dusk", checked: true }),
 		).not.toBeNull()
+	})
+
+	it("draws a cloud once, and keeps it when the Theme changes (spec 003, AC4.2)", async () => {
+		render(<LandingView />)
+		const canvas = await screen.findByTestId("scene")
+		act(() => scene.onReady())
+		const { cloud } = canvas.dataset
+		expect(cloud).toBeDefined()
+
+		for (const name of ["Dusk", "Night", "Day"]) {
+			fireEvent.click(screen.getByRole("radio", { name }))
+			expect(canvas.dataset.cloud).toBe(cloud)
+		}
+	})
+
+	it("draws another cloud at the next opening (spec 003, AC4.2)", async () => {
+		render(<LandingView />)
+		const { cloud } = (await screen.findByTestId("scene")).dataset
+		cleanup()
+
+		render(<LandingView />)
+		expect((await screen.findByTestId("scene")).dataset.cloud).not.toBe(cloud)
 	})
 
 	it("pauses the Graphic Scene with the Pause toggle, then starts it again (AC5.6, AC5.7)", async () => {

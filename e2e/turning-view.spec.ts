@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test"
 import { fixDate } from "./fix-date"
+import { fixRandom } from "./fix-random"
 
 // Software WebGL compiles the shaders slowly on a CI runner.
 const SCENE_TIMEOUT_MS = 30_000
@@ -18,6 +19,7 @@ const turnView = (page: Page, side: "left" | "right") =>
 // view that turns.
 async function openAtNight(page: Page) {
 	await fixDate(page, "2026-06-21T23:30:00+02:00")
+	await fixRandom(page)
 	await page.goto("/")
 	await expect(scene(page)).toBeVisible({ timeout: SCENE_TIMEOUT_MS })
 }
@@ -105,6 +107,7 @@ test.describe("Turning around the island", () => {
 	}) => {
 		// Noon in Paris: the Day starting view is turned away from the one of the calibration.
 		await fixDate(page, "2026-06-21T12:00:00+02:00")
+		await fixRandom(page)
 		await page.goto("/")
 		await expect(scene(page)).toBeVisible({ timeout: SCENE_TIMEOUT_MS })
 		await pause(page)
