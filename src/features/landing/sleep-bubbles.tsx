@@ -1,36 +1,44 @@
-"use client"
+import type { CSSProperties } from "react"
 
-import { useEffect, useRef, useState } from "react"
-import { BUBBLE_COUNT, firstBirths, rebirth, styleOf } from "./sleep-bubble"
+// The same "z" as above the hut at Night: buildLetter, in graphic-scene/sleep-bubbles.tsx.
+const LETTER = "M-.42-.5H.42V-.3L-.12 .3H.42V.5H-.42V.3L.12-.3H-.42Z"
 
-// The server and the first browser render must match, so randomness starts after hydration.
-const MIDDLE_OF_EVERY_RANGE = () => 0.5
+// Where each letter vanishes, from the centre of the spinner. Fixed, so that the server and the
+// browser draw the same thing.
+const PATHS = [
+	{ x: "2.3rem", y: "-4.3rem" },
+	{ x: "1.6rem", y: "-4.5rem" },
+	{ x: "2.7rem", y: "-4rem" },
+	{ x: "1.9rem", y: "-4.4rem" },
+]
 
-export function SleepBubbles() {
-	const nextId = useRef(BUBBLE_COUNT)
-	const [living, setLiving] = useState(() =>
-		firstBirths(MIDDLE_OF_EVERY_RANGE, 0),
-	)
+// Also in the animate-sleep-bubble class, in globals.css.
+const LIFE_SECONDS = 6
 
-	useEffect(() => {
-		setLiving(firstBirths(Math.random, nextId.current))
-		nextId.current += BUBBLE_COUNT
-	}, [])
-
-	function replace(deadId: number) {
-		const newId = nextId.current
-		nextId.current += 1
-		setLiving((current) => rebirth(current, deadId, newId, Math.random))
+function styleOf({ x, y }: (typeof PATHS)[number], index: number) {
+	const style: CSSProperties = {
+		"--sleep-bubble-x": x,
+		"--sleep-bubble-y": y,
+		// Negative, as if the letters had been rising for a while: all four are there at once. They
+		// follow one another a quarter of a life apart.
+		animationDelay: `${-((index + 0.5) / PATHS.length) * LIFE_SECONDS}s`,
 	}
+	return style
+}
 
-	return living.map((entry) => (
+// Only CSS moves the letters (D17): JavaScript is busy while the Graphic Scene starts.
+export function SleepBubbles() {
+	return PATHS.map((path, index) => (
+		// The animation is on the span, not on the svg: browsers move an svg from the page's main
+		// thread, the one that JavaScript keeps busy.
 		<span
-			key={entry.id}
-			className="absolute top-1/2 left-1/2 animate-sleep-bubble opacity-0"
-			style={styleOf(entry)}
-			onAnimationEnd={() => replace(entry.id)}
+			key={path.x}
+			className="absolute top-1/2 left-1/2 -mt-2 -ml-2 size-4 animate-sleep-bubble"
+			style={styleOf(path, index)}
 		>
-			z
+			<svg viewBox="-.5 -.5 1 1" fill="currentColor" aria-hidden="true">
+				<path d={LETTER} />
+			</svg>
 		</span>
 	))
 }
