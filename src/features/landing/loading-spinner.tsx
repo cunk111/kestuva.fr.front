@@ -16,7 +16,7 @@ export function LoadingSpinner() {
 			<div
 				data-testid="spinner-sleep-bubbles"
 				aria-hidden="true"
-				className="absolute inset-0 font-semibold text-sky-700 text-xl"
+				className="absolute inset-0 text-sky-700"
 			>
 				<SleepBubbles />
 			</div>

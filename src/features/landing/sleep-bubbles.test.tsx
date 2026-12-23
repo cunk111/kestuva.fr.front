@@ -8,11 +8,12 @@ describe("SleepBubbles", () => {
 
 	it("draws four letters, each on its own path and already at its own age", () => {
 		const { container } = render(<SleepBubbles />)
-		const letters = Array.from(container.querySelectorAll("svg"))
+		const letters = Array.from(container.querySelectorAll("span"))
 		const distinct = (read: (style: CSSStyleDeclaration) => string) =>
 			new Set(letters.map((letter) => read(letter.style))).size
 
 		expect(letters).toHaveLength(4)
+		expect(container.querySelectorAll("span > svg")).toHaveLength(4)
 		expect(distinct((style) => style.animationDelay)).toBe(4)
 		expect(
 			distinct(

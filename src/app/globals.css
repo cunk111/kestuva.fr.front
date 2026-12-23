@@ -7,8 +7,8 @@
 @theme {
 	/* AC4.1: slow and smooth, so the wait feels serene rather than busy. */
 	--animate-spinner-turn: spinner-turn 2.4s linear infinite;
-	/* Duration, delay and the --sleep-bubble-* values are set per letter, at random, by SleepBubbles. */
-	--animate-sleep-bubble: sleep-bubble 3s ease-out 1 both;
+	/* The path and the starting point of each letter are set by SleepBubbles. */
+	--animate-sleep-bubble: sleep-bubble 6s linear infinite;
 
 	@keyframes spinner-turn {
 		to {
@@ -16,21 +16,31 @@
 		}
 	}
 
+	/* The movement of the "zzzz" above the hut (sleepBubbleAt, in graphic-scene/motion.ts). */
 	@keyframes sleep-bubble {
 		0% {
 			opacity: 0;
-			transform: translate(-50%, -50%) scale(var(--sleep-bubble-start-scale));
+			translate: 0 0;
+			scale: 0.5;
+			rotate: 0deg;
 		}
-		20% {
+		12% {
+			opacity: 1;
+		}
+		22% {
+			rotate: 9deg;
+		}
+		67% {
+			rotate: -9deg;
+		}
+		75% {
 			opacity: 1;
 		}
 		100% {
 			opacity: 0;
-			transform: translate(
-					calc(-50% + var(--sleep-bubble-dx)),
-					calc(-50% + var(--sleep-bubble-dy))
-				)
-				scale(var(--sleep-bubble-end-scale));
+			translate: var(--sleep-bubble-x) var(--sleep-bubble-y);
+			scale: 1.6;
+			rotate: 6deg;
 		}
 	}
 }
