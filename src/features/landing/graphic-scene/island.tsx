@@ -25,6 +25,7 @@ import { SleepBubbles } from "./sleep-bubbles"
 import type { ThemeSettings } from "./theme-settings"
 import { TreasureChest } from "./treasure-chest"
 import { Volcano } from "./volcano"
+import { VolcanoSmoke } from "./volcano-smoke"
 import { Waterfall } from "./waterfall"
 
 const DRY_SAND = new Color("#f0e0ba")
@@ -129,6 +130,7 @@ export function Island({ settings }: { settings: ThemeSettings }) {
 		<>
 			<Beach />
 			<Volcano isLavaLighting={settings.isLavaLighting} />
+			<VolcanoSmoke color={settings.smoke} />
 			<Cave />
 			<Waterfall colors={settings.lake} />
 			<Lake colors={settings.lake} isLavaLighting={settings.isLavaLighting} />

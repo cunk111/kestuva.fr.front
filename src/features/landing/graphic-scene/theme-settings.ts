@@ -46,6 +46,8 @@ export type ThemeSettings = {
 	}
 	// The fresh water of the waterfall and the lake: a milky turquoise by Day (plan 003, D7).
 	lake: { shallow: string; deep: string; foam: string }
+	// The smoke of the volcano (plan 003, D15).
+	smoke: string
 	isCampfireLit: boolean
 	isSomeoneAsleep: boolean
 	// Whether the lava glows and lights the top of the volcano (plan 003, D6).
@@ -78,6 +80,7 @@ const DAY: ThemeSettings = {
 		glintFollowsSky: false,
 	},
 	lake: { shallow: "#93dbe4", deep: "#35a3c6", foam: "#ffffff" },
+	smoke: "#f6f3ee",
 	isCampfireLit: false,
 	isSomeoneAsleep: false,
 	isLavaLighting: false,
@@ -109,6 +112,7 @@ const DUSK: ThemeSettings = {
 		glintFollowsSky: true,
 	},
 	lake: { shallow: "#c3a9b8", deep: "#5d78ae", foam: "#ffe9da" },
+	smoke: "#e8b9a4",
 	isCampfireLit: true,
 	isSomeoneAsleep: false,
 	isLavaLighting: true,
@@ -140,6 +144,7 @@ const NIGHT: ThemeSettings = {
 		glintFollowsSky: true,
 	},
 	lake: { shallow: "#4d93b3", deep: "#1f5c8c", foam: "#aac5e8" },
+	smoke: "#8792b4",
 	isCampfireLit: false,
 	isSomeoneAsleep: true,
 	isLavaLighting: true,
