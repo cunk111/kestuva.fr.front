@@ -172,4 +172,10 @@ describe("island layout", () => {
 		expect(LAKE_LEVEL).toBeLessThan(shore)
 		expect(LAKE_LEVEL).toBeGreaterThan(groundHeight(LAKE) + 0.15)
 	})
+
+	it("joins the lake to the foot of the volcano, with no sand between them", () => {
+		expect(distance(LAKE, VOLCANO)).toBeLessThan(
+			LAKE.radius + VOLCANO.radius - 0.7,
+		)
+	})
 })
