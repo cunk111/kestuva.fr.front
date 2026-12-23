@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest"
+import { STARTING_VIEW } from "../view-angle"
+import { frameIsland } from "./camera-framing"
 import {
 	CAMPFIRE,
 	HERMIT_CRABS,
 	HUT,
+	ISLAND_RADIUS,
 	LAKE,
 	outlineRadius,
 	PALM_TREES,
@@ -19,7 +22,9 @@ import {
 	LAVA_BUBBLES,
 	lavaBubbleAt,
 	sleepBubbleAt,
+	smokePuffAt,
 } from "./motion"
+import { CRATER_RADIUS, LAVA_HEIGHT } from "./volcano-shape"
 
 const FRAME = 1 / 60
 const FIVE_MINUTES = Array.from({ length: 5 * 60 * 10 }, (_, tenth) => {
@@ -227,6 +232,53 @@ describe("foam of the waterfall", () => {
 			)
 			expect(times.length).toBeGreaterThan(0)
 			expect(times.length).toBeLessThanOrEqual((5 * 60) / 2)
+		}
+	})
+})
+
+describe("smoke of the volcano", () => {
+	const life = Array.from({ length: 101 }, (_, percent) =>
+		smokePuffAt(percent / 100),
+	)
+
+	it("rises, drifts and grows all along its life (AC1.5)", () => {
+		for (const [index, now] of life.slice(1).entries()) {
+			const before = life[index]
+			expect(now.up).toBeGreaterThan(before?.up ?? 0)
+			expect(now.drift).toBeGreaterThan(before?.drift ?? 0)
+			expect(now.size).toBeGreaterThan(before?.size ?? 0)
+		}
+	})
+
+	it("appears and vanishes little by little, and is never thick", () => {
+		expect(life.at(0)?.opacity).toBe(0)
+		expect(life.at(-1)?.opacity).toBe(0)
+		const thickest = Math.max(...life.map(({ opacity }) => opacity))
+		expect(thickest).toBeGreaterThan(0.3)
+		expect(thickest).toBeLessThan(0.75)
+		for (const [index, { opacity }] of life.slice(1).entries()) {
+			expect(Math.abs(opacity - (life[index]?.opacity ?? 0))).toBeLessThan(0.07)
+		}
+	})
+
+	it("starts inside the crater", () => {
+		expect(life.at(0)?.size).toBeGreaterThan(0)
+		expect(life.at(0)?.size).toBeLessThan(CRATER_RADIUS)
+		expect(life.at(0)?.up).toBeLessThan(VOLCANO.topHeight - LAVA_HEIGHT)
+	})
+
+	it("vanishes before it reaches the sky in the starting view, on every screen (AC1.5)", () => {
+		const highest =
+			LAVA_HEIGHT + Math.max(...life.map(({ up, size }) => up + size))
+		expect(highest).toBeGreaterThan(VOLCANO.topHeight + 1.5)
+		// The sky begins at the height of the camera.
+		for (const aspect of [0.4, 0.75, 1, 1.78, 3]) {
+			const { distance } = frameIsland({
+				islandRadius: ISLAND_RADIUS,
+				topHeight: VOLCANO.topHeight,
+				aspect,
+			})
+			expect(highest).toBeLessThan(distance * Math.sin(STARTING_VIEW.height))
 		}
 	})
 })
