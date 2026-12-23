@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
+import { fixDate } from "./fix-date"
 
 // Software WebGL compiles the shaders slowly on a CI runner.
 const SCENE_TIMEOUT_MS = 30_000
@@ -57,6 +58,19 @@ test.describe("Animation and Pause toggle", () => {
 			expect(await isMoving(page)).toBe(true)
 		})
 	}
+
+	test("freezes the glitter of the Night sea when paused (spec 002, AC3.2)", async ({
+		page,
+	}) => {
+		await fixDate(page, "2026-06-21T23:30:00+02:00")
+		await open(page)
+		await pauseToggle(page).click()
+		await expectToStop(page)
+
+		const before = await page.screenshot()
+		await page.waitForTimeout(1_000)
+		expect(before.equals(await page.screenshot())).toBe(true)
+	})
 
 	test("still changes the Theme while paused", async ({ page }) => {
 		await open(page)
