@@ -73,14 +73,14 @@ describe("dragView", () => {
 })
 
 describe("advanceView", () => {
-	it("turns by about 2 degrees per second when left alone (AC6.7)", () => {
-		expect(settle(STARTING_VIEW, false).angle).toBeCloseTo(6 * DEGREE, 6)
+	it("turns all the way round in 2 minutes when left alone (AC6.7)", () => {
+		expect(settle(STARTING_VIEW, false).angle).toBeCloseTo(9 * DEGREE, 6)
 	})
 
 	it("does not turn on its own while paused, and does again after (AC6.12)", () => {
 		const paused = settle(STARTING_VIEW)
 		expect(paused.angle).toBe(STARTING_VIEW.angle)
-		expect(settle(paused, false).angle).toBeCloseTo(6 * DEGREE, 6)
+		expect(settle(paused, false).angle).toBeCloseTo(9 * DEGREE, 6)
 	})
 
 	it.each([
@@ -94,7 +94,7 @@ describe("advanceView", () => {
 
 	it("keeps turning on its own after a press that does not move", () => {
 		const view = dragView(STARTING_VIEW, 0, 200)
-		expect(settle(view, false).angle).toBeCloseTo(6 * DEGREE, 6)
+		expect(settle(view, false).angle).toBeCloseTo(9 * DEGREE, 6)
 	})
 
 	it("does not jump after a long time without a picture", () => {
