@@ -87,3 +87,7 @@ export function sunTimes(
 					},
 	}
 }
+
+export function solarNoon(_date: CalendarDate, _longitude: number): Date {
+	return new Date(Number.NaN)
+}
