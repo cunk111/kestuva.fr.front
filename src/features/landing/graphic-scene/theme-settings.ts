@@ -44,6 +44,8 @@ export type ThemeSettings = {
 		// glintDirection, of which only the height is then kept (plan 002, D14).
 		glintFollowsSky: boolean
 	}
+	// The fresh water of the waterfall and the lake: a milky turquoise by Day (plan 003, D7).
+	lake: { shallow: string; deep: string; foam: string }
 	isCampfireLit: boolean
 	isSomeoneAsleep: boolean
 	// Whether the lava glows and lights the top of the volcano (plan 003, D6).
@@ -75,6 +77,7 @@ const DAY: ThemeSettings = {
 		glitter: 0,
 		glintFollowsSky: false,
 	},
+	lake: { shallow: "#93dbe4", deep: "#35a3c6", foam: "#ffffff" },
 	isCampfireLit: false,
 	isSomeoneAsleep: false,
 	isLavaLighting: false,
@@ -105,6 +108,7 @@ const DUSK: ThemeSettings = {
 		glitter: 0.7,
 		glintFollowsSky: true,
 	},
+	lake: { shallow: "#c3a9b8", deep: "#5d78ae", foam: "#ffe9da" },
 	isCampfireLit: true,
 	isSomeoneAsleep: false,
 	isLavaLighting: true,
@@ -135,6 +139,7 @@ const NIGHT: ThemeSettings = {
 		glitter: 0.6,
 		glintFollowsSky: true,
 	},
+	lake: { shallow: "#4d93b3", deep: "#1f5c8c", foam: "#aac5e8" },
 	isCampfireLit: false,
 	isSomeoneAsleep: true,
 	isLavaLighting: true,
@@ -160,6 +165,7 @@ const LOW_SUN_DAY: ThemeSettings = {
 		foam: "#fff4f4",
 		glint: "#ffe0d0",
 	},
+	lake: { shallow: "#d5e3e4", deep: "#63b2cd", foam: "#fff6f4" },
 }
 
 export const THEME_SETTINGS: Readonly<Record<Theme, ThemeSettings>> = {
