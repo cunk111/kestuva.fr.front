@@ -43,6 +43,29 @@ test.describe("Theme on opening, in Paris", () => {
 		await expect(scene(page)).not.toHaveAccessibleName(/zzzz/i)
 	})
 
+	test("shows the moon at 23:30, with its phase (spec 002, AC2.1, AC2.3)", async ({
+		page,
+	}) => {
+		await openAt(page, "2026-06-21T23:30:00+02:00")
+
+		await expect(scene(page)).toHaveAccessibleName(/moon/i)
+	})
+
+	test("shows a sliver of the sun on the sea just after sunset, and no moon (spec 002, AC1.3, AC2.2)", async ({
+		page,
+	}) => {
+		await openAt(page, "2026-06-21T22:10:00+02:00")
+
+		await expect(scene(page)).toHaveAccessibleName(/sliver of the sun/i)
+		await expect(scene(page)).not.toHaveAccessibleName(/moon/i)
+	})
+
+	test("shows no moon at noon (spec 002, AC2.2)", async ({ page }) => {
+		await openAt(page, "2026-06-21T12:00:00+02:00")
+
+		await expect(scene(page)).not.toHaveAccessibleName(/moon/i)
+	})
+
 	test("does not change when the clock passes sunrise (AC2.5)", async ({
 		page,
 	}) => {

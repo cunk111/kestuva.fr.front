@@ -1,4 +1,4 @@
-import { SCENE_DESCRIPTIONS } from "./scene-description"
+import { describeScene } from "./scene-description"
 import type { Theme } from "./theme/theme"
 
 // Taken from the Graphic Scene by scripts/capture-fallback-pictures.ts.
@@ -19,7 +19,7 @@ export function FallbackPicture({ theme }: { theme: Theme }) {
 			/>
 			<img
 				src={`${file}.webp`}
-				alt={SCENE_DESCRIPTIONS[theme]}
+				alt={describeScene(theme)}
 				className="absolute inset-0 size-full object-cover"
 			/>
 		</picture>

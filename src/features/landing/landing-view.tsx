@@ -7,7 +7,7 @@ import { LoadingSpinner } from "./loading-spinner"
 import { PauseToggle } from "./pause-toggle"
 import { RotationControls } from "./rotation-controls"
 import { SceneBoundary } from "./scene-boundary"
-import { SCENE_DESCRIPTIONS } from "./scene-description"
+import { describeScene } from "./scene-description"
 import { canShowGraphicScene } from "./scene-support"
 import { startingAngle as startingAngleOf } from "./starting-view"
 import { resolveSky, type Sky } from "./theme/resolve-sky"
@@ -89,7 +89,7 @@ export function LandingView() {
 						className="absolute inset-0"
 						// Before the first picture is drawn, there is nothing to describe yet.
 						{...(isReady && theme !== undefined
-							? { role: "img", "aria-label": SCENE_DESCRIPTIONS[theme] }
+							? { role: "img", "aria-label": describeScene(theme, sky) }
 							: { "aria-hidden": true })}
 					>
 						{theme !== undefined && sky !== undefined && (
