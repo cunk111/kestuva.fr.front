@@ -14,30 +14,30 @@ export type PalmTreePlace = Place & {
 	seed: number
 }
 
-export const ISLAND_RADIUS = 8
+export const ISLAND_RADIUS = 9
 
-export const HUT: TurnedPlace = { x: 0.35, z: 1.95, rotation: -0.36 }
+export const HUT: TurnedPlace = { x: 0.1, z: 3, rotation: -0.36 }
 
-export const TREASURE_CHEST: TurnedPlace = { x: -1.65, z: 3.75, rotation: 0.5 }
+export const TREASURE_CHEST: TurnedPlace = { x: -1.9, z: 4.8, rotation: 0.5 }
 
-export const CAMPFIRE: Place = { x: 1.65, z: 4.6 }
+export const CAMPFIRE: Place = { x: 1.4, z: 5.5 }
 
 // The foot of the volcano is a circle; its top stands this high above the sea.
-export const VOLCANO = { x: 1.8, z: -2.6, radius: 3.2, topHeight: 5.2 } as const
+export const VOLCANO = { x: 1.8, z: -2.75, radius: 4.3, topHeight: 7 } as const
 
 // The sand gets a hollow here, for the water of the lake.
-export const LAKE = { x: -2.55, z: -0.85, radius: 1.45 } as const
+export const LAKE = { x: -3.4, z: -0.4, radius: 1.5 } as const
 
 // Down the left flank of the volcano, from the edge of its crater to the lake.
 export const WATERFALL: { from: Place; to: Place } = {
-	from: { x: 0.9, z: -2.2 },
-	to: { x: -1.5, z: -1.2 },
+	from: { x: 0.9, z: -2.4 },
+	to: { x: -2.3, z: -0.9 },
 }
 
 // From the sand to the left of the hut, out over the sea towards the viewer.
 export const DOCK = {
-	x: -4.1,
-	z: 3.3,
+	x: -4.7,
+	z: 3.9,
 	rotation: -0.35,
 	length: 5.6,
 	width: 0.9,
@@ -45,37 +45,37 @@ export const DOCK = {
 
 // Across the water's edge, on the far side of the island.
 export const DERELICT_BOAT = {
-	x: 2,
-	z: -7.3,
+	x: 2.2,
+	z: -8.4,
 	rotation: 0.5,
 	length: 2.4,
 } as const
 
 export const PALM_TREES: readonly PalmTreePlace[] = [
 	// Around the hut. The first two hold the hammock.
-	{ x: 2.75, z: 1, height: 3.9, leanAngle: -0.35, lean: 1, seed: 11 },
-	{ x: 3.65, z: 3.1, height: 2.7, leanAngle: 0.5, lean: 0.75, seed: 37 },
-	{ x: -3.6, z: 1.9, height: 3.6, leanAngle: 2.75, lean: 0.95, seed: 23 },
+	{ x: 2.9, z: 2.05, height: 3.9, leanAngle: -0.35, lean: 1, seed: 11 },
+	{ x: 3.75, z: 4.1, height: 2.7, leanAngle: 0.5, lean: 0.75, seed: 37 },
+	{ x: -4.1, z: 2.3, height: 3.6, leanAngle: 2.75, lean: 0.95, seed: 23 },
 	// To the right of the volcano.
-	{ x: 5.25, z: -0.4, height: 4.6, leanAngle: 0.1, lean: 1.2, seed: 41 },
-	{ x: 4.9, z: 1.3, height: 3.3, leanAngle: 0.7, lean: 0.9, seed: 59 },
-	{ x: 4.4, z: -4.95, height: 3.9, leanAngle: -0.6, lean: 0.8, seed: 67 },
+	{ x: 5.55, z: 0.65, height: 4.6, leanAngle: 0.1, lean: 1.2, seed: 41 },
+	{ x: 5.35, z: 2.05, height: 3.3, leanAngle: 0.7, lean: 0.9, seed: 59 },
+	{ x: 6, z: -0.8, height: 3.9, leanAngle: -0.9, lean: 0.8, seed: 67 },
 	// Behind the lake, to the left of the volcano.
-	{ x: -1.95, z: -3.4, height: 4.8, leanAngle: 3.6, lean: 1.1, seed: 71 },
-	{ x: -3.4, z: -3.2, height: 3.5, leanAngle: 3.1, lean: 1, seed: 79 },
-	{ x: -2.45, z: -4.5, height: 4, leanAngle: 4.4, lean: 0.9, seed: 97 },
+	{ x: -2.9, z: -3.3, height: 4.8, leanAngle: 3.6, lean: 1.1, seed: 71 },
+	{ x: -4.2, z: -3.2, height: 3.5, leanAngle: 3.1, lean: 1, seed: 79 },
+	{ x: -3.1, z: -4.7, height: 4, leanAngle: 4.4, lean: 0.9, seed: 97 },
 	// Along the left shore.
-	{ x: -5.2, z: -0.7, height: 4.2, leanAngle: 3.3, lean: 1.1, seed: 101 },
-	{ x: -5, z: 0.9, height: 3, leanAngle: 2.8, lean: 0.9, seed: 107 },
-	{ x: -4.5, z: -2, height: 3.1, leanAngle: 3.5, lean: 0.8, seed: 113 },
+	{ x: -6, z: -0.6, height: 4.2, leanAngle: 3.3, lean: 1.1, seed: 101 },
+	{ x: -5.8, z: 1.1, height: 3, leanAngle: 2.8, lean: 0.9, seed: 107 },
+	{ x: -5.3, z: -1.9, height: 3.1, leanAngle: 3.5, lean: 0.8, seed: 113 },
 ]
 
 // The hammock hangs between two of the palm trees above, given by their position in the list.
 export const HAMMOCK = { between: [0, 1], height: 1.3 } as const
 
 export const HERMIT_CRABS: readonly (TurnedPlace & { seed: number })[] = [
-	{ x: -0.1, z: 5, rotation: 0.7, seed: 7 },
-	{ x: 3.3, z: 4.1, rotation: -0.9, seed: 14 },
+	{ x: -0.4, z: 6, rotation: 0.7, seed: 7 },
+	{ x: 3.2, z: 5.2, rotation: -0.9, seed: 14 },
 ]
 
 // "size" is half the width of the rock.
@@ -83,10 +83,10 @@ export const ROCKS: readonly (TurnedPlace & {
 	size: number
 	seed: number
 })[] = [
-	{ x: 4.7, z: 4, rotation: 0.4, size: 0.5, seed: 5 },
-	{ x: -5.55, z: 2.1, rotation: 1.9, size: 0.6, seed: 13 },
-	{ x: 4.2, z: 0.35, rotation: 2.6, size: 0.55, seed: 19 },
-	{ x: -1.15, z: -5.3, rotation: 5.1, size: 0.65, seed: 31 },
+	{ x: 4.8, z: 4.9, rotation: 0.4, size: 0.5, seed: 5 },
+	{ x: -6.3, z: 2.4, rotation: 1.9, size: 0.6, seed: 13 },
+	{ x: 4.4, z: 1.5, rotation: 2.6, size: 0.55, seed: 19 },
+	{ x: -1.8, z: -6.25, rotation: 5.1, size: 0.65, seed: 31 },
 ]
 
 const OUTLINE_WAVES = [
