@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { STARTING_VIEW } from "../view-angle"
-import { groundHeight, VOLCANO } from "./island-layout"
+import { groundHeight, VOLCANO, WATERFALL } from "./island-layout"
 import {
 	buildVolcanoFacets,
 	CRATER_RADIUS,
@@ -78,5 +78,17 @@ describe("volcano", () => {
 		const angle = Math.atan2(corner.z, corner.x)
 		expect(slopeDistance(angle, corner.y)).toBeCloseTo(fromAxis(corner), 3)
 		expect(slopeDistance(1, 5)).toBeLessThan(slopeDistance(1, 1))
+	})
+
+	it("has a groove where the water runs, as if the waterfall had dug it", () => {
+		const angle = Math.atan2(
+			WATERFALL.to.z - VOLCANO.z,
+			WATERFALL.to.x - VOLCANO.x,
+		)
+		for (const height of [1, 2, 3, 4]) {
+			const bottom = slopeDistance(angle, height)
+			expect(slopeDistance(angle - 0.27, height)).toBeGreaterThan(bottom + 0.2)
+			expect(slopeDistance(angle + 0.27, height)).toBeGreaterThan(bottom + 0.2)
+		}
 	})
 })
