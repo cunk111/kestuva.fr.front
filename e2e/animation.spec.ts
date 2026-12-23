@@ -3,6 +3,10 @@ import { expect, type Page, test } from "@playwright/test"
 // Software WebGL compiles the shaders slowly on a CI runner.
 const SCENE_TIMEOUT_MS = 30_000
 
+// Software WebGL draws a small picture more than twice as fast as a full screen. On a slow CI
+// runner, these tests came close to their time limit or went past it.
+const SMALL_SCREEN = { width: 640, height: 400 }
+
 const THEMES = ["Day", "Dusk", "Night"] as const
 
 const scene = (page: Page) => page.getByRole("img", { name: /island/i })
@@ -32,6 +36,8 @@ async function expectToStop(page: Page) {
 }
 
 test.describe("Animation and Pause toggle", () => {
+	test.use({ viewport: SMALL_SCREEN })
+
 	for (const theme of THEMES) {
 		test(`moves, stops and moves again in ${theme} (AC1.3, AC5.6, AC5.7)`, async ({
 			page,
