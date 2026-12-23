@@ -62,40 +62,13 @@ test.describe("Loading spinner", () => {
 		page,
 	}) => {
 		const bubbles = page.getByTestId("spinner-sleep-bubbles")
-		await expect(bubbles).toHaveText("zzzz")
 		await expect(bubbles).toHaveAttribute("aria-hidden", "true")
 
 		const ring = await centreOf(page.getByTestId("spinner-ring"))
 		const origin = await centreOf(bubbles)
 		expect(Math.abs(origin.x - ring.x)).toBeLessThanOrEqual(2)
 
-		const letters = bubbles.locator("span")
-		await expect(letters).toHaveCount(4)
-		for (const letter of await letters.all()) {
-			const name = await letter.evaluate(
-				(element) => getComputedStyle(element).animationName,
-			)
-			expect(name).not.toBe("none")
-		}
-	})
-
-	test("gives every z a new random life when it dies", async ({ page }) => {
-		const letters = page.getByTestId("spinner-sleep-bubbles").locator("span")
-		const styles = () =>
-			letters.evaluateAll((elements) =>
-				elements.map((element) => element.getAttribute("style")),
-			)
-		const before = await styles()
-
-		// The last first-born letter starts after 2.25 s and lives at most 5.4 s: 7.65 s, plus a margin.
-		await page.waitForTimeout(8_500)
-		const after = await styles()
-
-		expect(after).toHaveLength(4)
-		for (const style of after) {
-			expect(before).not.toContain(style)
-		}
-		expect(new Set(after).size).toBe(4)
+		await expect(bubbles.locator("svg")).toHaveCount(4)
 	})
 
 	test("renders without console errors, so no hydration mismatch", async ({
@@ -125,5 +98,48 @@ test.describe("Loading spinner", () => {
 			.analyze()
 
 		expect(results.violations).toEqual([])
+	})
+})
+
+// The scene keeps JavaScript busy while it starts, so the letters must not need it.
+test.describe("Loading spinner without JavaScript", () => {
+	test.use({ javaScriptEnabled: false })
+
+	test("goes on for ever, its letters rising one after another (AC4.1)", async ({
+		page,
+	}) => {
+		await page.goto("/")
+		await page.waitForTimeout(10_000)
+
+		const letters = await page
+			.getByTestId("spinner-sleep-bubbles")
+			.evaluate((bubbles) =>
+				Array.from(bubbles.children, (letter) => {
+					const [animation] = letter.getAnimations()
+					return {
+						state: animation?.playState,
+						livesSpent: animation?.effect?.getComputedTiming().currentIteration,
+						progress: animation?.effect?.getComputedTiming().progress ?? 0,
+						height:
+							bubbles.getBoundingClientRect().bottom -
+							letter.getBoundingClientRect().bottom,
+					}
+				}),
+			)
+
+		expect(letters).toHaveLength(4)
+		for (const { state, livesSpent } of letters) {
+			expect(state).toBe("running")
+			expect(livesSpent).toBeGreaterThanOrEqual(1)
+		}
+		// Older letters are higher, and no two are at the same point of their life.
+		const byAge = letters.toSorted((a, b) => a.progress - b.progress)
+		for (const [index, letter] of byAge.entries()) {
+			const younger = byAge[index - 1]
+			if (younger !== undefined) {
+				expect(letter.progress - younger.progress).toBeCloseTo(0.25, 1)
+				expect(letter.height).toBeGreaterThan(younger.height)
+			}
+		}
 	})
 })
