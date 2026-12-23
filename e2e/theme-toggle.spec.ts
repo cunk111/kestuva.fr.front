@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
+import { fixDate } from "./fix-date"
 
 // Software WebGL compiles the shaders slowly on a CI runner.
 const SCENE_TIMEOUT_MS = 30_000
@@ -19,7 +20,7 @@ const DESCRIPTIONS = {
 } as const
 
 async function openAt(page: Page, now: string) {
-	await page.clock.setFixedTime(new Date(now))
+	await fixDate(page, now)
 	await page.goto("/")
 	await expect(scene(page)).toBeVisible({ timeout: SCENE_TIMEOUT_MS })
 }

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
+import { fixDate } from "./fix-date"
 
 // Software WebGL compiles the shaders slowly on a CI runner.
 const SCENE_TIMEOUT_MS = 30_000
@@ -6,7 +7,7 @@ const SCENE_TIMEOUT_MS = 30_000
 const scene = (page: Page) => page.getByRole("img", { name: /island/i })
 
 async function openAt(page: Page, now: string) {
-	await page.clock.setFixedTime(new Date(now))
+	await fixDate(page, now)
 	await page.goto("/")
 	await expect(scene(page)).toBeVisible({ timeout: SCENE_TIMEOUT_MS })
 }
@@ -47,7 +48,7 @@ test.describe("Theme on opening, in Paris", () => {
 	}) => {
 		await openAt(page, "2026-06-21T23:30:00+02:00")
 
-		await page.clock.setFixedTime(new Date("2026-06-22T12:00:00+02:00"))
+		await fixDate(page, "2026-06-22T12:00:00+02:00")
 		// Any change would come from a timer or from the page regaining the focus.
 		await page.evaluate(() => {
 			window.dispatchEvent(new Event("focus"))
