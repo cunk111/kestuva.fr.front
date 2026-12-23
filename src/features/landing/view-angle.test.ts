@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { advanceView, dragView, STARTING_VIEW, stepView } from "./view-angle"
+import {
+	advanceView,
+	dragTilt,
+	dragView,
+	STARTING_VIEW,
+	stepView,
+	tiltLimit,
+	tiltView,
+} from "./view-angle"
 
 const DEGREE = Math.PI / 180
 const FULL_TURN = 2 * Math.PI
@@ -116,5 +124,117 @@ describe("advanceView", () => {
 
 	it("does not jump after a long time without a picture", () => {
 		expect(advanceView(STARTING_VIEW, 60, false).angle).toBeLessThan(DEGREE)
+	})
+})
+
+describe("tiltView", () => {
+	it("tilts up by 10 degrees for one step, from 19.5 to 29.5 (AC4.3, AC4.7)", () => {
+		expect(STARTING_VIEW.height).toBeCloseTo(19.5 * DEGREE, 9)
+		expect(settle(tiltView(STARTING_VIEW, 1)).height).toBeCloseTo(
+			29.5 * DEGREE,
+			6,
+		)
+		expect(settle(tiltView(STARTING_VIEW, -1)).height).toBeCloseTo(
+			9.5 * DEGREE,
+			6,
+		)
+	})
+
+	it("never goes above 89 degrees or below 5, however many steps are taken (AC4.2)", () => {
+		let up = STARTING_VIEW
+		let down = STARTING_VIEW
+		for (let step = 0; step < 12; step += 1) {
+			up = settle(tiltView(up, 1))
+			down = settle(tiltView(down, -1))
+			expect(up.height).toBeLessThanOrEqual(89 * DEGREE + 1e-9)
+			expect(down.height).toBeGreaterThanOrEqual(5 * DEGREE - 1e-9)
+		}
+		expect(up.height).toBeCloseTo(89 * DEGREE, 6)
+		expect(down.height).toBeCloseTo(5 * DEGREE, 6)
+		expect(settle(tiltView(STARTING_VIEW, 20)).height).toBeCloseTo(
+			89 * DEGREE,
+			6,
+		)
+	})
+
+	it("glides to its new height instead of jumping", () => {
+		const { height } = advanceView(tiltView(STARTING_VIEW, 1), 1 / 60, true)
+		expect(height).toBeGreaterThan(19.5 * DEGREE)
+		expect(height).toBeLessThan(25 * DEGREE)
+	})
+
+	it("goes on while paused (AC4.6)", () => {
+		expect(settle(tiltView(STARTING_VIEW, 1), true).height).toBeCloseTo(
+			29.5 * DEGREE,
+			6,
+		)
+	})
+
+	it("does not end the slow turn, which goes on during the tilt (AC4.9)", () => {
+		const tilted = settle(tiltView(STARTING_VIEW, 1), false)
+		expect(tilted.angle).toBeCloseTo(9 * DEGREE, 6)
+		expect(settle(tilted, false).angle).toBeCloseTo(18 * DEGREE, 6)
+	})
+
+	it("turns and tilts at the same time", () => {
+		const view = settle(tiltView(stepView(STARTING_VIEW, 1), 1))
+		expect(view.angle).toBeCloseTo(45 * DEGREE, 6)
+		expect(view.height).toBeCloseTo(29.5 * DEGREE, 6)
+	})
+
+	it("keeps its height when the view turns", () => {
+		const tilted = settle(tiltView(STARTING_VIEW, 1))
+		expect(settle(stepView(tilted, 1)).height).toBeCloseTo(29.5 * DEGREE, 6)
+		expect(dragView(tilted, 30, 200).height).toBeCloseTo(29.5 * DEGREE, 6)
+	})
+})
+
+describe("dragTilt", () => {
+	it("follows the pointer: a drag down raises the view (AC4.1)", () => {
+		const view = dragTilt(STARTING_VIEW, 50, 200)
+		expect(view.height).toBeCloseTo(19.5 * DEGREE + 0.25, 6)
+		expect(view.angle).toBe(STARTING_VIEW.angle)
+		expect(dragTilt(STARTING_VIEW, -50, 200).height).toBeCloseTo(
+			19.5 * DEGREE - 0.25,
+			6,
+		)
+	})
+
+	it("stops at 5 and 89 degrees (AC4.2)", () => {
+		expect(dragTilt(STARTING_VIEW, 10_000, 200).height).toBeCloseTo(
+			89 * DEGREE,
+			9,
+		)
+		expect(dragTilt(STARTING_VIEW, -10_000, 200).height).toBeCloseTo(
+			5 * DEGREE,
+			9,
+		)
+	})
+
+	it("does not end the slow turn (AC4.9)", () => {
+		const view = dragTilt(STARTING_VIEW, 50, 200)
+		expect(settle(view, false).angle).toBeCloseTo(9 * DEGREE, 6)
+	})
+
+	it("takes over from a tilt step that has not ended", () => {
+		const view = dragTilt(tiltView(STARTING_VIEW, 1), 50, 200)
+		expect(settle(view).height).toBeCloseTo(19.5 * DEGREE + 0.25, 6)
+	})
+})
+
+describe("tiltLimit", () => {
+	it("is none at the starting height", () => {
+		expect(tiltLimit(STARTING_VIEW)).toBeUndefined()
+	})
+
+	it("is the limit the view is gliding to, before it gets there (D13)", () => {
+		expect(tiltLimit(tiltView(STARTING_VIEW, 7))).toBe("highest")
+		expect(tiltLimit(tiltView(STARTING_VIEW, -2))).toBe("lowest")
+		expect(tiltLimit(tiltView(STARTING_VIEW, -1))).toBeUndefined()
+	})
+
+	it("is the limit a drag stops at", () => {
+		expect(tiltLimit(dragTilt(STARTING_VIEW, 10_000, 200))).toBe("highest")
+		expect(tiltLimit(dragTilt(STARTING_VIEW, -10_000, 200))).toBe("lowest")
 	})
 })
