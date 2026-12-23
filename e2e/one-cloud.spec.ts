@@ -22,7 +22,7 @@ function stopTime() {
 // Long enough for the view to finish turning or tilting.
 async function letTheViewMove(page: Page) {
 	await page.evaluate(async () => {
-		for (let picture = 0; picture < 14; picture += 1) {
+		for (let picture = 0; picture < 20; picture += 1) {
 			window.dispatchEvent(new Event("move-time"))
 			await new Promise((resolve) => requestAnimationFrame(resolve))
 		}
@@ -51,8 +51,9 @@ async function openAndLookAround(page: Page) {
 			.click({ clickCount: 3 })
 		await letTheViewMove(page)
 		const picture = await page.screenshot({
-			// The controls hide a part of the sky.
-			style: "button, [role=radiogroup] { visibility: hidden !important }",
+			// The controls hide a part of the sky. "visibility" would let them fade out, and the picture would
+			// catch them at a random moment.
+			style: "button, [role=radiogroup] { display: none !important }",
 		})
 		sky.update(picture)
 	}
