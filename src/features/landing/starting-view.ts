@@ -32,7 +32,7 @@ export const MOON_HEIGHT = 1.5
 export const LOWEST_LIGHT_HEIGHT = 15
 
 // A direction from its angle as seen from the starting view of 001 and its height, in degrees.
-function directionAt(angle: number, height: number): Direction {
+export function directionAt(angle: number, height: number): Direction {
 	const across = Math.cos(height * DEGREE)
 	return [
 		across * Math.sin(angle * DEGREE),

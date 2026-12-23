@@ -1,4 +1,5 @@
-import { useMemo } from "react"
+import { useFrame } from "@react-three/fiber"
+import { useMemo, useRef } from "react"
 import {
 	BackSide,
 	BufferAttribute,
@@ -6,9 +7,11 @@ import {
 	Color,
 	IcosahedronGeometry,
 	MathUtils,
+	type Mesh,
 	Object3D,
 	Vector3,
 } from "three"
+import type { Cloud } from "../cloud-place"
 import { type Direction, skyDirection } from "../starting-view"
 import type { Sky as ResolvedSky } from "../theme/resolve-sky"
 import { assemble, between, createRandom, paint, place } from "./low-poly"
@@ -17,7 +20,12 @@ import type { ThemeSettings } from "./theme-settings"
 const SKY_RADIUS = 450
 const STAR_DISTANCE = 430
 const CLOUD_DISTANCE = 190
-const CLOUDS = 9
+const PUFFS = 5
+// For a cloud whose middle puff has a radius of 1: from the middle of one puff to the next, how much
+// smaller each puff is than its neighbour, and how far the cloud then reaches on each side.
+const PUFF_SPACING = 0.95
+const PUFF_SHRINK = 0.24
+const CLOUD_HALF_WIDTH = 2 * PUFF_SPACING + 1 - 2 * PUFF_SHRINK
 const STARS = 800
 // Seen from the island, in radians: about 4.5 and 2.8 times the real ones, so that they read as
 // cartoon. With its centre 1.5° below the horizon at Dusk, the sun shows a sliver of about 1°.
@@ -91,11 +99,11 @@ const fragmentShader = /* glsl */ `
 	}
 `
 
-// Clouds carry their own shading, pale on top and tinted below: the light of the island, warmed by
+// The cloud carries its own shading, pale on top and tinted below: the light of the island, warmed by
 // its sand, would turn them brown.
-function shadeCloud(clouds: BufferGeometry, top: string, shade: string) {
-	const normals = clouds.getAttribute("normal")
-	const colors = clouds.getAttribute("color")
+function shadeCloud(cloud: BufferGeometry, top: string, shade: string) {
+	const normals = cloud.getAttribute("normal")
+	const colors = cloud.getAttribute("color")
 	const color = new Color()
 	const topColor = new Color(top)
 	const shadeColor = new Color(shade)
@@ -104,40 +112,37 @@ function shadeCloud(clouds: BufferGeometry, top: string, shade: string) {
 		color.lerpColors(shadeColor, topColor, facingUp)
 		colors.setXYZ(vertex, color.r, color.g, color.b)
 	}
-	return clouds
+	return cloud
 }
 
-function buildClouds() {
+// Five puffs side by side, around their middle.
+function buildCloud(width: number) {
 	const random = createRandom(29)
 	const helper = new Object3D()
+	const halfWidth = CLOUD_DISTANCE * Math.tan(MathUtils.degToRad(width / 2))
+	const size = halfWidth / CLOUD_HALF_WIDTH
 	return assemble(
-		Array.from({ length: CLOUDS }, (_, cloud) => {
-			const angle = ((cloud + between(random, 0.1, 0.9)) / CLOUDS) * 2 * Math.PI
-			const height = between(random, 13, 40)
-			const size = between(random, 4.5, 8)
-			const puffs = 5
-			return Array.from({ length: puffs }, (_, puff) => {
-				const offset = puff - (puffs - 1) / 2
-				const radius = size * (1 - Math.abs(offset) * 0.24)
-				return paint(
-					place(
-						new IcosahedronGeometry(radius, 2),
-						(object) => {
-							const turn = angle + (offset * size * 0.95) / CLOUD_DISTANCE
-							object.position.set(
-								Math.cos(turn) * CLOUD_DISTANCE,
-								height + radius * 0.3,
-								Math.sin(turn) * CLOUD_DISTANCE,
-							)
-							object.scale.y = 0.62
-						},
-						helper,
-					),
-					"#ffffff",
-					{ random },
-				)
-			})
-		}).flat(),
+		Array.from({ length: PUFFS }, (_, puff) => {
+			const offset = puff - (PUFFS - 1) / 2
+			const radius = size * (1 - Math.abs(offset) * PUFF_SHRINK)
+			return paint(
+				place(
+					new IcosahedronGeometry(radius, 2),
+					(object) => {
+						// The small puffs at the ends sit a little lower than the one in the middle.
+						object.position.set(
+							offset * size * PUFF_SPACING,
+							(radius - size) * 0.3,
+							0,
+						)
+						object.scale.y = 0.62
+					},
+					helper,
+				),
+				"#ffffff",
+				{ random },
+			)
+		}),
 	)
 }
 
@@ -176,15 +181,53 @@ function Stars() {
 	)
 }
 
+function OneCloud({
+	settings,
+	cloud: { direction, width },
+}: {
+	settings: ThemeSettings
+	cloud: Cloud
+}) {
+	const mesh = useRef<Mesh>(null)
+	const geometry = useMemo(
+		() =>
+			shadeCloud(
+				buildCloud(width),
+				settings.sky.cloud,
+				settings.sky.cloudShade,
+			),
+		[settings, width],
+	)
+	const [x, y, z] = direction
+	// Like the sun and the moon, the cloud follows the camera, so it is seen in the same direction
+	// from every side of the island. At a fixed place it would shift by more than 10° against them
+	// as the view turns, and could cover them (AC4.3). TurningCamera has already moved the camera:
+	// it comes first in the scene.
+	useFrame(({ camera }) => {
+		mesh.current?.position
+			.set(x, y, z)
+			.multiplyScalar(CLOUD_DISTANCE)
+			.add(camera.position)
+	})
+	return (
+		// Its flat side towards the camera.
+		<mesh ref={mesh} geometry={geometry} rotation-y={Math.atan2(-x, -z)}>
+			<meshBasicMaterial vertexColors />
+		</mesh>
+	)
+}
+
 export function Sky({
 	settings,
 	sky,
 	direction,
+	cloud,
 }: {
 	settings: ThemeSettings
 	// What the sky holds, and where: the sun, or the moon at Night (plan 002, D10, D11).
 	sky: ResolvedSky
 	direction: Direction
+	cloud: Cloud
 }) {
 	const uniforms = useMemo(() => {
 		const body = new Vector3(...direction).normalize()
@@ -204,11 +247,6 @@ export function Sky({
 			moonSide: { value: isMoon && sky.litSide === "left" ? -1 : 1 },
 		}
 	}, [settings, sky, direction])
-	const clouds = useMemo(
-		() =>
-			shadeCloud(buildClouds(), settings.sky.cloud, settings.sky.cloudShade),
-		[settings],
-	)
 	return (
 		<>
 			<mesh>
@@ -221,9 +259,7 @@ export function Sky({
 				/>
 			</mesh>
 			{settings.sky.hasStars && <Stars />}
-			<mesh geometry={clouds}>
-				<meshBasicMaterial vertexColors />
-			</mesh>
+			<OneCloud settings={settings} cloud={cloud} />
 		</>
 	)
 }

@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
+import { type Cloud, placeCloud } from "./cloud-place"
 import { FallbackPicture } from "./fallback-picture"
 import { LoadingSpinner } from "./loading-spinner"
 import { PauseToggle } from "./pause-toggle"
@@ -9,7 +10,7 @@ import { RotationControls } from "./rotation-controls"
 import { SceneBoundary } from "./scene-boundary"
 import { describeScene } from "./scene-description"
 import { canShowGraphicScene } from "./scene-support"
-import { startingAngle as startingAngleOf } from "./starting-view"
+import { skyDirection, startingAngle as startingAngleOf } from "./starting-view"
 import { resolveSky, type Sky } from "./theme/resolve-sky"
 import { resolveTheme } from "./theme/resolve-theme"
 import type { Theme } from "./theme/theme"
@@ -27,12 +28,25 @@ const GraphicScene = dynamic(
 	{ ssr: false },
 )
 
+// Away from the moon and the Dusk sun, whatever the Theme: the Theme toggle can show either
+// (plan 003, D10).
+function drawCloud(now: Date, timeZone: string) {
+	return placeCloud(
+		Math.random,
+		(["Dusk", "Night"] as const).map((theme) =>
+			skyDirection(theme, resolveSky(now, timeZone, theme, false)),
+		),
+	)
+}
+
 export function LandingView() {
 	// Unknown until the page runs in the browser: the server does not know the Visitor's time zone.
 	const [theme, setTheme] = useState<Theme>()
 	// When the page opened, and where: the sky never follows the time afterwards (AC1.5).
 	const [opening, setOpening] = useState<{ now: Date; timeZone: string }>()
 	const [sky, setSky] = useState<Sky>()
+	// Drawn once, when the page opens, and never stored: the next opening has another one.
+	const [cloud, setCloud] = useState<Cloud>()
 	// Decided with the Theme the page opens with, and kept when it changes (plan 002, D8).
 	const [startingAngle, setStartingAngle] = useState(0)
 	// Decided at the same time as the Theme, then only if the scene fails to start.
@@ -55,6 +69,7 @@ export function LandingView() {
 		setOpening({ now, timeZone })
 		setTheme(openingTheme)
 		setSky(openingSky)
+		setCloud(drawCloud(now, timeZone))
 		setStartingAngle(startingAngleOf(openingTheme, openingSky))
 		setShowsPicture(!canShowGraphicScene())
 	}, [])
@@ -104,20 +119,23 @@ export function LandingView() {
 							? { role: "img", "aria-label": describeScene(theme, sky) }
 							: { "aria-hidden": true })}
 					>
-						{theme !== undefined && sky !== undefined && (
-							<SceneBoundary onFail={() => setShowsPicture(true)}>
-								<GraphicScene
-									theme={theme}
-									sky={sky}
-									startingAngle={startingAngle}
-									isPaused={isPaused}
-									steps={steps}
-									tilts={tilts}
-									onTiltLimitChange={setTiltLimit}
-									onReady={() => setIsReady(true)}
-								/>
-							</SceneBoundary>
-						)}
+						{theme !== undefined &&
+							sky !== undefined &&
+							cloud !== undefined && (
+								<SceneBoundary onFail={() => setShowsPicture(true)}>
+									<GraphicScene
+										theme={theme}
+										sky={sky}
+										cloud={cloud}
+										startingAngle={startingAngle}
+										isPaused={isPaused}
+										steps={steps}
+										tilts={tilts}
+										onTiltLimitChange={setTiltLimit}
+										onReady={() => setIsReady(true)}
+									/>
+								</SceneBoundary>
+							)}
 					</div>
 					{!isReady && (
 						// Under reduced motion there is no scene to wait for, so no spinner either, even for the
