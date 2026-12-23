@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
 	CAMPFIRE,
+	DERELICT_BOAT,
 	DOCK,
 	groundHeight,
 	HAMMOCK,
@@ -206,5 +207,38 @@ describe("island layout", () => {
 				)
 			}
 		}
+	})
+
+	it("leaves the derelict boat half on the sand, on the far side of the island, hidden from the front of the hut (AC3.2)", () => {
+		const { x, z, rotation, length } = DERELICT_BOAT
+		const fromShore = (along: number) => {
+			const place = {
+				x: x + Math.sin(rotation) * along,
+				z: z + Math.cos(rotation) * along,
+			}
+			return (
+				Math.hypot(place.x, place.z) -
+				outlineRadius(Math.atan2(place.z, place.x))
+			)
+		}
+		const ends = [fromShore(-length / 2), fromShore(length / 2)]
+
+		expect(Math.abs(fromShore(0))).toBeLessThan(0.2)
+		expect(Math.min(...ends)).toBeLessThan(-0.6)
+		expect(Math.max(...ends)).toBeGreaterThan(0.6)
+		for (const side of [-1, 0, 1]) {
+			const place = {
+				x: x + (Math.sin(rotation) * side * length) / 2,
+				z: z + (Math.cos(rotation) * side * length) / 2,
+			}
+			expect(distance(place, VOLCANO)).toBeGreaterThan(VOLCANO.radius + 0.3)
+		}
+
+		// As seen from the front of the hut: how far behind the volcano, and how far to its side.
+		const front = { x: Math.sin(HUT.rotation), z: Math.cos(HUT.rotation) }
+		const behind = (VOLCANO.x - x) * front.x + (VOLCANO.z - z) * front.z
+		const aside = (x - VOLCANO.x) * front.z - (z - VOLCANO.z) * front.x
+		expect(behind).toBeGreaterThan(VOLCANO.radius)
+		expect(Math.abs(aside) + length / 2).toBeLessThan(VOLCANO.radius * 0.7)
 	})
 })
