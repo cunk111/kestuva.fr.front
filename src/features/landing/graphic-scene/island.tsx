@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { BufferAttribute, BufferGeometry, Color } from "three"
 import { Campfire } from "./campfire"
+import { Cave } from "./cave"
 import { Hammock } from "./hammock"
 import { HermitCrab } from "./hermit-crab"
 import { Hut } from "./hut"
@@ -12,6 +13,7 @@ import {
 	type Place,
 	ROCKS,
 } from "./island-layout"
+import { Lake } from "./lake"
 import { createRandom } from "./low-poly"
 import { PalmTree } from "./palm-tree"
 import { Rock } from "./rock"
@@ -19,6 +21,7 @@ import { SleepBubbles } from "./sleep-bubbles"
 import type { ThemeSettings } from "./theme-settings"
 import { TreasureChest } from "./treasure-chest"
 import { Volcano } from "./volcano"
+import { Waterfall } from "./waterfall"
 
 const DRY_SAND = new Color("#f0e0ba")
 const SLOPE_SAND = new Color("#dcc18a")
@@ -122,6 +125,9 @@ export function Island({ settings }: { settings: ThemeSettings }) {
 		<>
 			<Beach />
 			<Volcano isLavaLighting={settings.isLavaLighting} />
+			<Cave />
+			<Waterfall colors={settings.lake} />
+			<Lake colors={settings.lake} isLavaLighting={settings.isLavaLighting} />
 			<Hut />
 			{settings.isSomeoneAsleep && <SleepBubbles />}
 			<Hammock />

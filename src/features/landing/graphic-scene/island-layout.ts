@@ -26,12 +26,12 @@ export const CAMPFIRE: Place = { x: 1.4, z: 5.5 }
 export const VOLCANO = { x: 1.8, z: -2.75, radius: 4.3, topHeight: 7 } as const
 
 // The sand gets a hollow here, for the water of the lake.
-export const LAKE = { x: -3.4, z: -0.4, radius: 1.5 } as const
+export const LAKE = { x: -2.35, z: 0.08, radius: 2.4 } as const
 
-// Down the left flank of the volcano, from the edge of its crater to the lake.
+// Down the left flank of the volcano, from a cave below its rim to the lake.
 export const WATERFALL: { from: Place; to: Place } = {
-	from: { x: 0.9, z: -2.4 },
-	to: { x: -2.3, z: -0.9 },
+	from: { x: 0.32, z: -1.74 },
+	to: { x: -1.38, z: -0.57 },
 }
 
 // From the sand to the left of the hut, out over the sea towards the viewer.
@@ -138,4 +138,5 @@ export function groundHeight(place: Place) {
 }
 
 // How high the water of the lake stands above the sea.
-export const LAKE_LEVEL = 0
+export const LAKE_LEVEL =
+	domeHeight({ x: LAKE.x - LAKE.radius, z: LAKE.z }) - 0.14

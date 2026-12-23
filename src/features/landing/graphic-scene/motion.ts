@@ -112,6 +112,9 @@ export function lavaBubbleAt(index: number, time: number): LavaBubble {
 export const FOAM_FACETS = 26
 
 // How bright a facet of the foam is at the foot of the waterfall, from 0 (gone) to 1.
-export function foamAt(_index: number, _time: number) {
-	return 0
+export function foamAt(index: number, time: number) {
+	const secondsPerSparkle = 2.3 + (index % 7) * 0.31
+	const wave = Math.sin((time / secondsPerSparkle + index * 0.618) * TURN)
+	const level = (wave + 1) / 2
+	return level * level * (3 - 2 * level)
 }

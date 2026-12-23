@@ -20,8 +20,8 @@ import {
 	LAVA_HEIGHT,
 } from "./volcano-shape"
 
-const ROCK_AT_FOOT = new Color("#96593a")
-const ROCK_AT_TOP = new Color("#56291d")
+export const ROCK_AT_FOOT = new Color("#96593a")
+export const ROCK_AT_TOP = new Color("#56291d")
 
 const LAVA_LIGHT = "#ff7a2e"
 const LAVA_LIGHT_INTENSITY = 16
