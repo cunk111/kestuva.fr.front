@@ -12,8 +12,8 @@ export const STARTING_VIEW: View = { angle: 0, stepLeft: 0, isLeftAlone: true }
 
 const FULL_TURN = 2 * Math.PI
 const STEP = FULL_TURN / 8
-// Tom adjusts this speed by eye: a full turn in 3 minutes.
-const SLOW_TURN_PER_SECOND = FULL_TURN / 180
+// Tom adjusts this speed by eye: a full turn in 2 minutes.
+const SLOW_TURN_PER_SECOND = FULL_TURN / 120
 
 // A step slows down as it nears its end: this is the time it takes to do about two thirds of it.
 const GLIDE_SECONDS = 0.15
