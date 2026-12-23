@@ -14,43 +14,80 @@ export type PalmTreePlace = Place & {
 	seed: number
 }
 
-export const ISLAND_RADIUS = 5
+export const ISLAND_RADIUS = 8
 
-export const HUT: TurnedPlace = {
-	x: -0.35,
-	z: -0.75,
-	rotation: -0.36,
+export const HUT: TurnedPlace = { x: 0.35, z: 1.95, rotation: -0.36 }
+
+export const TREASURE_CHEST: TurnedPlace = { x: -1.65, z: 3.75, rotation: 0.5 }
+
+export const CAMPFIRE: Place = { x: 1.65, z: 4.6 }
+
+// The foot of the volcano is a circle; its top stands this high above the sea.
+export const VOLCANO = { x: 1.7, z: -2.3, radius: 2.6, topHeight: 7 } as const
+
+// The sand gets a hollow here, for the water of the lake.
+export const LAKE = { x: -2, z: -0.8, radius: 1.45 } as const
+
+// Down the left flank of the volcano, from the edge of its crater to the lake.
+export const WATERFALL: { from: Place; to: Place } = {
+	from: { x: 1, z: -2.1 },
+	to: { x: -1.1, z: -1.2 },
 }
 
+// From the sand to the left of the hut, out over the sea towards the viewer.
+export const DOCK = {
+	x: -4.1,
+	z: 3.3,
+	rotation: -0.35,
+	length: 5.6,
+	width: 0.9,
+} as const
+
+// Across the water's edge, on the far side of the island.
+export const DERELICT_BOAT = {
+	x: 1.9,
+	z: -6,
+	rotation: 0.5,
+	length: 2.4,
+} as const
+
 export const PALM_TREES: readonly PalmTreePlace[] = [
-	{ x: 1.7, z: -1.75, height: 4.7, leanAngle: -0.35, lean: 1.15, seed: 11 },
-	{ x: -2.7, z: -1.3, height: 3.6, leanAngle: 2.75, lean: 0.95, seed: 23 },
-	{ x: 2.7, z: 0.35, height: 2.5, leanAngle: 0.5, lean: 0.75, seed: 37 },
+	// Around the hut. The first two hold the hammock.
+	{ x: 2.75, z: 1, height: 3.9, leanAngle: -0.35, lean: 1, seed: 11 },
+	{ x: 3.65, z: 3.1, height: 2.7, leanAngle: 0.5, lean: 0.75, seed: 37 },
+	{ x: -3.6, z: 1.9, height: 3.6, leanAngle: 2.75, lean: 0.95, seed: 23 },
+	// To the right of the volcano.
+	{ x: 5.6, z: -0.7, height: 4.6, leanAngle: 0.1, lean: 1.2, seed: 41 },
+	{ x: 5.2, z: 1.2, height: 3.3, leanAngle: 0.7, lean: 0.9, seed: 59 },
+	{ x: 5, z: -2.6, height: 3.9, leanAngle: -0.6, lean: 0.8, seed: 67 },
+	// Behind the lake, to the left of the volcano.
+	{ x: -1.8, z: -3.6, height: 4.8, leanAngle: 3.6, lean: 1.1, seed: 71 },
+	{ x: -3.4, z: -3.7, height: 3.5, leanAngle: 3.1, lean: 1, seed: 79 },
+	{ x: -2.2, z: -5.2, height: 4, leanAngle: 4.4, lean: 0.9, seed: 97 },
+	// Along the left shore.
+	{ x: -5.1, z: -1.1, height: 4.2, leanAngle: 3.3, lean: 1.1, seed: 101 },
+	{ x: -5, z: 0.9, height: 3, leanAngle: 2.8, lean: 0.9, seed: 107 },
+	{ x: -4.6, z: -2.4, height: 3.1, leanAngle: 3.5, lean: 0.8, seed: 113 },
 ]
 
 // The hammock hangs between two of the palm trees above, given by their position in the list.
-export const HAMMOCK = { between: [0, 2], height: 1.3 } as const
-
-export const TREASURE_CHEST: TurnedPlace = { x: -2.35, z: 1.05, rotation: 0.5 }
-
-export const CAMPFIRE: Place = { x: 0.95, z: 2.15 }
+export const HAMMOCK = { between: [0, 1], height: 1.3 } as const
 
 export const HERMIT_CRABS: readonly (TurnedPlace & { seed: number })[] = [
-	{ x: -0.75, z: 2.6, rotation: 0.7, seed: 7 },
-	{ x: 2.75, z: 1.75, rotation: -0.9, seed: 14 },
-	{ x: 0.2, z: -3, rotation: 2.6, seed: 21 },
+	{ x: -0.1, z: 5, rotation: 0.7, seed: 7 },
+	{ x: 3.3, z: 4.1, rotation: -0.9, seed: 14 },
 ]
 
+// "size" is half the width of the rock.
 export const ROCKS: readonly (TurnedPlace & {
 	size: number
 	seed: number
-})[] = []
-
-// The foot of the volcano is a circle; its top stands this high above the sea.
-export const VOLCANO = { x: 0, z: 0, radius: 3, topHeight: 7 } as const
-
-// The sand gets a hollow here, for the water of the lake.
-export const LAKE = { x: 0, z: 0, radius: 1.5 } as const
+})[] = [
+	{ x: 4.7, z: 4, rotation: 0.4, size: 0.5, seed: 5 },
+	{ x: -5.55, z: 2.1, rotation: 1.9, size: 0.6, seed: 13 },
+	{ x: 4.3, z: -0.1, rotation: 2.6, size: 0.55, seed: 19 },
+	{ x: -0.6, z: -5.5, rotation: 5.1, size: 0.65, seed: 31 },
+]
 
 const OUTLINE_WAVES = [
 	{ lobes: 2, size: 0.075, shift: 0.5 },
@@ -74,10 +111,13 @@ export function outlineRadius(angle: number) {
 const BEACH_HEIGHT = 0.5
 const TOP_OF_ISLAND_HEIGHT = 0.8
 const EDGE_OF_BEACH = 0.88
+const LAKE_DEPTH = 0.45
+// The bottom of the lake is flat up to this share of its radius, then rises to the shore.
+const LAKE_BOTTOM = 0.55
 
-// Height of the sand. The top is a gentle dome; past the edge, the beach drops into the water,
-// which it meets exactly on the outline.
-export function groundHeight({ x, z }: Place) {
+// Height of the sand without the hollow of the lake. The top is a gentle dome; past the edge, the
+// beach drops into the water, which it meets exactly on the outline.
+function domeHeight({ x, z }: Place) {
 	const share = Math.hypot(x, z) / outlineRadius(Math.atan2(z, x))
 	if (share <= EDGE_OF_BEACH) {
 		const dome = 1 - (share / EDGE_OF_BEACH) ** 2
@@ -85,4 +125,14 @@ export function groundHeight({ x, z }: Place) {
 	}
 	const drop = (share - EDGE_OF_BEACH) / (1 - EDGE_OF_BEACH)
 	return BEACH_HEIGHT * (1 - drop ** 1.6)
+}
+
+function lakeDepth({ x, z }: Place) {
+	const share = Math.hypot(x - LAKE.x, z - LAKE.z) / LAKE.radius
+	const rise = Math.min(Math.max((1 - share) / (1 - LAKE_BOTTOM), 0), 1)
+	return LAKE_DEPTH * rise * rise * (3 - 2 * rise)
+}
+
+export function groundHeight(place: Place) {
+	return domeHeight(place) - lakeDepth(place)
 }
