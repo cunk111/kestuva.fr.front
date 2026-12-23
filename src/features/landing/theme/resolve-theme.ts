@@ -4,7 +4,7 @@ import type { Theme } from "./theme"
 
 const MS_PER_DAY = 86_400_000
 
-function localDate(now: Date, timeZone: string): CalendarDate {
+export function localDate(now: Date, timeZone: string): CalendarDate {
 	const parts = new Intl.DateTimeFormat("en-US", {
 		timeZone,
 		year: "numeric",
