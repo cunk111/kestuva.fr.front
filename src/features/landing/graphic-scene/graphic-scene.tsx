@@ -13,7 +13,7 @@ import { Lighting } from "./lighting"
 import { SceneTime } from "./scene-time"
 import { Sea } from "./sea"
 import { Sky } from "./sky"
-import { THEME_SETTINGS } from "./theme-settings"
+import { themeSettings } from "./theme-settings"
 import { TurningCamera } from "./turning-camera"
 
 // Tells when the first picture has been drawn. A frame callback runs just before its picture, so
@@ -45,7 +45,7 @@ export function GraphicScene({
 	steps: number
 	onReady: () => void
 }) {
-	const settings = THEME_SETTINGS[theme]
+	const settings = themeSettings(theme, sky)
 	const body = skyDirection(theme, sky)
 	const light = lightDirection(body)
 	return (

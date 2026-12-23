@@ -1,12 +1,35 @@
 import { Color } from "three"
 import { describe, expect, it } from "vitest"
+import type { Sky } from "../theme/resolve-sky"
 import type { Theme } from "../theme/theme"
-import { THEME_SETTINGS } from "./theme-settings"
+import { THEME_SETTINGS, themeSettings } from "./theme-settings"
 
 const THEMES: readonly Theme[] = ["Day", "Dusk", "Night"]
 
 const lightness = (color: string) =>
 	new Color(color).getHSL({ h: 0, s: 0, l: 0 }).l
+
+const hue = (color: string) =>
+	new Color(color).getHSL({ h: 0, s: 0, l: 0 }).h * 360
+
+// How far a colour is from grey: the gap between its strongest and its weakest channel.
+function chroma(color: string) {
+	const { r, g, b } = new Color(color)
+	return Math.max(r, g, b) - Math.min(r, g, b)
+}
+
+// Pink: more red than blue, and more blue than green.
+function isPinkish(color: string) {
+	const { r, g, b } = new Color(color)
+	return r > b && b > g
+}
+
+// The Dusk of spec 001, which AC3.1 of spec 002 makes more orange.
+const DUSK_OF_001 = { horizon: "#ffb27a", top: "#4a4a86", light: "#ff9a55" }
+
+const HIGH_SUN: Sky = { kind: "sun", azimuth: 180, height: 50, isLow: false }
+const LOW_SUN: Sky = { kind: "sun", azimuth: 60, height: 0, isLow: true }
+const MOON: Sky = { kind: "moon", phase: 0.5, litSide: "right" }
 
 describe("Theme settings", () => {
 	it("light the campfire at Dusk only (AC2.6, AC2.7, AC2.11)", () => {
@@ -34,5 +57,62 @@ describe("Theme settings", () => {
 		for (const theme of THEMES) {
 			expect(THEME_SETTINGS[theme].sea.glintDirection[1]).toBeGreaterThan(0)
 		}
+	})
+
+	it("make the Dusk horizon and light more orange than in spec 001 (spec 002, AC3.1)", () => {
+		const { sky, sun } = THEME_SETTINGS.Dusk
+
+		for (const [color, before] of [
+			[sky.horizon, DUSK_OF_001.horizon],
+			[sun.color, DUSK_OF_001.light],
+		] as const) {
+			expect(hue(color)).toBeGreaterThan(15)
+			expect(hue(color)).toBeLessThan(35)
+			expect(chroma(color)).toBeGreaterThan(chroma(before))
+		}
+	})
+
+	it("warm the top of the Dusk sky (spec 002, AC3.1)", () => {
+		expect(new Color(THEME_SETTINGS.Dusk.sky.top).r).toBeGreaterThan(
+			new Color(DUSK_OF_001.top).r,
+		)
+	})
+
+	it("make the Dusk and Night seas rougher than the Day sea, which keeps the waves of spec 001 (spec 002, AC3.2)", () => {
+		expect(THEME_SETTINGS.Day.sea.waveHeight).toBe(1.25)
+		expect(THEME_SETTINGS.Dusk.sea.waveHeight).toBeGreaterThan(1.25)
+		expect(THEME_SETTINGS.Night.sea.waveHeight).toBeGreaterThan(1.25)
+	})
+
+	it("make the Dusk and Night seas glitter with the sun or the moon, and not the Day sea (spec 002, AC3.2)", () => {
+		expect(THEME_SETTINGS.Day.sea.glitter).toBe(0)
+		expect(THEME_SETTINGS.Day.sea.glintFollowsSky).toBe(false)
+		for (const theme of ["Dusk", "Night"] as const) {
+			expect(THEME_SETTINGS[theme].sea.glitter).toBeGreaterThan(0)
+			expect(THEME_SETTINGS[theme].sea.glintFollowsSky).toBe(true)
+		}
+	})
+
+	it("turn the Day sky and sea pinkish while the sun is low (spec 002, AC1.1)", () => {
+		const { sky, sea } = themeSettings("Day", LOW_SUN)
+
+		expect(isPinkish(sky.horizon)).toBe(true)
+		expect(isPinkish(sea.shallow)).toBe(true)
+		expect(isPinkish(THEME_SETTINGS.Day.sky.horizon)).toBe(false)
+	})
+
+	it("keep the rest of the Day the same while the sun is low", () => {
+		const low = themeSettings("Day", LOW_SUN)
+
+		expect(low.isCampfireLit).toBe(false)
+		expect(low.isSomeoneAsleep).toBe(false)
+		expect(low.sea.waveHeight).toBe(THEME_SETTINGS.Day.sea.waveHeight)
+		expect(low.sea.glitter).toBe(0)
+	})
+
+	it("use the usual settings when the sun is not low, and at Dusk and Night", () => {
+		expect(themeSettings("Day", HIGH_SUN)).toBe(THEME_SETTINGS.Day)
+		expect(themeSettings("Dusk", LOW_SUN)).toBe(THEME_SETTINGS.Dusk)
+		expect(themeSettings("Night", MOON)).toBe(THEME_SETTINGS.Night)
 	})
 })

@@ -1,4 +1,5 @@
 import type { Direction } from "../starting-view"
+import type { Sky } from "../theme/resolve-sky"
 import type { Theme } from "../theme/theme"
 
 // What a Theme changes in the Graphic Scene (D13). Scene components read these settings and never
@@ -35,6 +36,13 @@ export type ThemeSettings = {
 		glintWidth: number
 		// How much brighter or darker a facet gets when it leans towards the light or away from it.
 		contrast: number
+		// How high the waves rise, as a share of the height of the facets: 1.25 is the sea of spec 001.
+		waveHeight: number
+		// How bright the facets get when they catch the light for a moment, from 0 (never) to 1.
+		glitter: number
+		// Whether the glint and the glitter come from the sun or the moon, rather than from the
+		// glintDirection, of which only the height is then kept (plan 002, D14).
+		glintFollowsSky: boolean
 	}
 	isCampfireLit: boolean
 	isSomeoneAsleep: boolean
@@ -61,6 +69,9 @@ const DAY: ThemeSettings = {
 		glintDirection: [-0.36, 0.38, -0.85],
 		glintWidth: 0.018,
 		contrast: 0.55,
+		waveHeight: 1.25,
+		glitter: 0,
+		glintFollowsSky: false,
 	},
 	isCampfireLit: false,
 	isSomeoneAsleep: false,
@@ -87,6 +98,9 @@ const DUSK: ThemeSettings = {
 		glintDirection: [-0.3, 0.2, -0.93],
 		glintWidth: 0.038,
 		contrast: 0.26,
+		waveHeight: 1.25,
+		glitter: 0,
+		glintFollowsSky: false,
 	},
 	isCampfireLit: true,
 	isSomeoneAsleep: false,
@@ -113,6 +127,9 @@ const NIGHT: ThemeSettings = {
 		glintDirection: [-0.36, 0.38, -0.85],
 		glintWidth: 0.012,
 		contrast: 0.5,
+		waveHeight: 1.25,
+		glitter: 0,
+		glintFollowsSky: false,
 	},
 	isCampfireLit: false,
 	isSomeoneAsleep: true,
@@ -122,4 +139,9 @@ export const THEME_SETTINGS: Readonly<Record<Theme, ThemeSettings>> = {
 	Day: DAY,
 	Dusk: DUSK,
 	Night: NIGHT,
+}
+
+// The settings of a Theme for the sky the page opened with.
+export function themeSettings(theme: Theme, _sky: Sky): ThemeSettings {
+	return THEME_SETTINGS[theme]
 }
