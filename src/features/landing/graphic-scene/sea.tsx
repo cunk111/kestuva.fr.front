@@ -6,7 +6,7 @@ import {
 	type ShaderMaterial,
 	Vector3,
 } from "three"
-import { turnToStartingView } from "../starting-view"
+import { type Direction, turnToStartingView } from "../starting-view"
 import { outlineRadius } from "./island-layout"
 import { useMotion } from "./scene-time"
 import { buildSeaFacets } from "./sea-facets"
@@ -18,6 +18,7 @@ const OUTLINE_SAMPLES = 64
 
 const vertexShader = /* glsl */ `
 	uniform float time;
+	uniform float waveHeight;
 	attribute vec3 facetCentre;
 	varying vec3 vPosition;
 	flat varying vec3 vFacetCentre;
@@ -29,7 +30,7 @@ const vertexShader = /* glsl */ `
 		// The water along the shore has no height, so it stays flat.
 		float ahead = fract(sin(dot(position.xz, vec2(12.99, 78.23))) * 43758.55) * 2.5;
 		float swell = cos(time * 0.8 + dot(position.xz, vec2(0.35, 0.55)) + ahead);
-		vec4 world = modelMatrix * vec4(position.x, position.y * swell * 1.25, position.z, 1.0);
+		vec4 world = modelMatrix * vec4(position.x, position.y * swell * waveHeight, position.z, 1.0);
 		vPosition = world.xyz;
 		gl_Position = projectionMatrix * viewMatrix * world;
 	}
@@ -46,6 +47,8 @@ const fragmentShader = /* glsl */ `
 	uniform vec3 glintDirection;
 	uniform float glintWidth;
 	uniform float contrast;
+	uniform float glitter;
+	uniform float time;
 	varying vec3 vPosition;
 	flat varying vec3 vFacetCentre;
 
@@ -105,6 +108,15 @@ const fragmentShader = /* glsl */ `
 		float glint = max(dot(normal, normalize(view + glintDirection)), 0.0);
 		color = mix(color, glintColor, smoothstep(1.0 - glintWidth, 1.0, glint) * 0.85);
 
+		// Glitter: around the trail, one facet in two catches the light now and then, for about
+		// a second, and at most once every six seconds. It brightens and fades smoothly, and
+		// facets do it at different times, so the sea never flashes (WCAG 2.3.1).
+		float speed = 0.5 + 0.5 * hash(centre * 5.3);
+		float pulse = pow(max(sin(time * speed + hash(centre * 3.7) * TURN), 0.0), 12.0);
+		float nearTrail = smoothstep(1.0 - glintWidth * 8.0, 1.0, glint);
+		float catchesLight = step(0.5, hash(centre * 9.1));
+		color = mix(color, glintColor, glitter * pulse * nearTrail * catchesLight);
+
 		// Two lines of foam follow the shore, and water covers the wet sand where they start.
 		vec2 p = vPosition.xz;
 		float wobble = (noise(p * 1.6) - 0.5) * 0.26;
@@ -144,12 +156,33 @@ function buildSeaGeometry() {
 		)
 }
 
+// Where the glint comes from. At Dusk and Night, from the direction of the sun or the moon, at the
+// height of the settings: the real one is too low to send its light into the starting view.
+function glintDirection(
+	sea: ThemeSettings["sea"],
+	startingAngle: number,
+	body: Direction,
+) {
+	const designed = new Vector3(...sea.glintDirection).normalize()
+	if (!sea.glintFollowsSky) {
+		return new Vector3(
+			...turnToStartingView(sea.glintDirection, startingAngle),
+		).normalize()
+	}
+	const [x, , z] = body
+	const across = Math.sqrt(1 - designed.y ** 2) / Math.hypot(x, z)
+	return new Vector3(x * across, designed.y, z * across)
+}
+
 export function Sea({
 	settings,
 	startingAngle,
+	body,
 }: {
 	settings: ThemeSettings
 	startingAngle: number
+	// Where the sun or the moon is.
+	body: Direction
 }) {
 	const uniforms = useMemo(
 		() => ({
@@ -166,14 +199,14 @@ export function Sea({
 			horizon: { value: new Color(settings.sky.horizon) },
 			glintColor: { value: new Color(settings.sea.glint) },
 			glintDirection: {
-				value: new Vector3(
-					...turnToStartingView(settings.sea.glintDirection, startingAngle),
-				).normalize(),
+				value: glintDirection(settings.sea, startingAngle, body),
 			},
 			glintWidth: { value: settings.sea.glintWidth },
 			contrast: { value: settings.sea.contrast },
+			waveHeight: { value: settings.sea.waveHeight },
+			glitter: { value: settings.sea.glitter },
 		}),
-		[settings, startingAngle],
+		[settings, startingAngle, body],
 	)
 	const geometry = useMemo(buildSeaGeometry, [])
 	const material = useRef<ShaderMaterial>(null)
