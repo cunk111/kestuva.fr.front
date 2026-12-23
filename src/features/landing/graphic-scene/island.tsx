@@ -1,5 +1,6 @@
 import { useMemo } from "react"
 import { BufferAttribute, BufferGeometry, Color } from "three"
+import { Bush } from "./bush"
 import { Campfire } from "./campfire"
 import { Cave } from "./cave"
 import { DerelictBoat } from "./derelict-boat"
@@ -8,6 +9,7 @@ import { Hammock } from "./hammock"
 import { HermitCrab } from "./hermit-crab"
 import { Hut } from "./hut"
 import {
+	BUSHES,
 	groundHeight,
 	HERMIT_CRABS,
 	outlineRadius,
@@ -139,6 +141,9 @@ export function Island({ settings }: { settings: ThemeSettings }) {
 			<Campfire isLit={settings.isCampfireLit} />
 			{PALM_TREES.map((tree) => (
 				<PalmTree key={tree.seed} tree={tree} />
+			))}
+			{BUSHES.map((bush) => (
+				<Bush key={bush.seed} bush={bush} />
 			))}
 			{HERMIT_CRABS.map((crab) => (
 				<HermitCrab key={crab.seed} crab={crab} />

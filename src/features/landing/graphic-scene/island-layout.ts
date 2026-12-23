@@ -71,7 +71,14 @@ export const PALM_TREES: readonly PalmTreePlace[] = [
 ]
 
 // Leaves of a palm tree without a trunk, around the lake. "size" is the length of the leaves.
-export const BUSHES: readonly (Place & { size: number; seed: number })[] = []
+export const BUSHES: readonly (Place & { size: number; seed: number })[] = [
+	{ x: -1.95, z: 2.8, size: 0.62, seed: 17 },
+	{ x: -3.2, z: 2.75, size: 0.85, seed: 29 },
+	{ x: -4.7, z: 1.4, size: 0.75, seed: 43 },
+	{ x: -5, z: 0.25, size: 0.6, seed: 61 },
+	{ x: -4.65, z: -1.3, size: 0.8, seed: 83 },
+	{ x: -3.45, z: -2.4, size: 0.7, seed: 103 },
+]
 
 // The hammock hangs between two of the palm trees above, given by their position in the list.
 export const HAMMOCK = { between: [0, 1], height: 1.3 } as const
