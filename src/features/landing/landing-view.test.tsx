@@ -9,6 +9,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 	GraphicScene: (props: {
 		theme?: string
 		isPaused?: boolean
+		steps?: number
 		onReady: () => void
 	}) => {
 		scene.onReady = props.onReady
@@ -17,6 +18,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 				data-testid="scene"
 				data-theme={props.theme}
 				data-paused={props.isPaused}
+				data-steps={props.steps}
 			/>
 		)
 	},
@@ -113,5 +115,33 @@ describe("LandingView", () => {
 		fireEvent.click(toggle)
 		expect(toggle.getAttribute("aria-pressed")).toBe("false")
 		expect(canvas.dataset.paused).toBe("false")
+	})
+
+	it("turns the view one step at a time with the Rotation controls (AC6.4)", async () => {
+		render(<LandingView />)
+		const canvas = await screen.findByTestId("scene")
+		act(() => scene.onReady())
+		const press = (name: string) => {
+			const button = screen.queryByRole("button", { name })
+			expect(button).not.toBeNull()
+			if (button !== null) {
+				fireEvent.click(button)
+			}
+			return canvas.dataset.steps
+		}
+
+		expect(press("Turn view right")).toBe("1")
+		expect(press("Turn view right")).toBe("2")
+		expect(press("Turn view left")).toBe("1")
+	})
+
+	it("has no Rotation controls until there is a view to turn", async () => {
+		render(<LandingView />)
+		await screen.findByTestId("scene")
+		const controls = () => screen.queryAllByRole("button", { name: /^turn/i })
+		expect(controls()).toHaveLength(0)
+
+		act(() => scene.onReady())
+		expect(controls()).toHaveLength(2)
 	})
 })
