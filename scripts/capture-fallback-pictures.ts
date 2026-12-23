@@ -1,5 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises"
 import { type Browser, chromium, type Page } from "@playwright/test"
+import { fixDate } from "../e2e/fix-date"
+import { FALLBACK_CAPTURES, type FallbackCapture } from "./fallback-captures"
 
 // Takes the Fallback pictures from the real Graphic Scene (D6). Run it again whenever the look of
 // the scene changes:
@@ -8,7 +10,6 @@ import { type Browser, chromium, type Page } from "@playwright/test"
 
 const SITE = process.argv[2] ?? "http://localhost:3000"
 const FOLDER = "public/fallback"
-const THEMES = ["Day", "Dusk", "Night"] as const
 const SCREENS = [
 	{ suffix: "", width: 2560, height: 1440 },
 	{ suffix: "-portrait", width: 1080, height: 2340 },
@@ -38,31 +39,34 @@ async function toWebP(page: Page, png: Buffer) {
 	return Buffer.from(dataUrl.replace(/^data:image\/webp;base64,/, ""), "base64")
 }
 
-async function capture(browser: Browser, screen: (typeof SCREENS)[number]) {
-	const page = await browser.newPage({
+// The page opens at the moment of the capture, so that its Theme, its sky and its starting view
+// are those of that moment, as a Visitor in Paris would see them (plan 002, D15).
+async function capture(
+	browser: Browser,
+	screen: (typeof SCREENS)[number],
+	{ theme, timeZone, instant }: FallbackCapture,
+) {
+	const context = await browser.newContext({
 		viewport: { width: screen.width, height: screen.height },
 		reducedMotion: "no-preference",
+		timezoneId: timeZone,
 	})
+	const page = await context.newPage()
+	await fixDate(page, instant)
 	await page.goto(SITE)
 	// Paused before its first picture, the scene stays at its starting view.
 	await page.getByRole("button", { name: "Pause animation" }).click()
 	await page.getByRole("img", { name: /island/i }).waitFor({ timeout: 120_000 })
-	const blank = await browser.newPage()
-
-	for (const theme of THEMES) {
-		await page.getByRole("radio", { name: theme }).click()
-		await page.waitForTimeout(TIME_TO_DRAW_MS)
-		const png = await page.screenshot({
-			// The controls are part of the page, not of the picture.
-			style: "button, [role=radiogroup] { display: none !important; }",
-		})
-		const webp = await toWebP(blank, png)
-		const file = `${FOLDER}/${theme.toLowerCase()}${screen.suffix}.webp`
-		await writeFile(file, webp)
-		console.log(`${file}: ${Math.round(webp.length / 1024)} kB`)
-	}
-	await page.close()
-	await blank.close()
+	await page.waitForTimeout(TIME_TO_DRAW_MS)
+	const png = await page.screenshot({
+		// The controls are part of the page, not of the picture.
+		style: "button, [role=radiogroup] { display: none !important; }",
+	})
+	const webp = await toWebP(await context.newPage(), png)
+	const file = `${FOLDER}/${theme.toLowerCase()}${screen.suffix}.webp`
+	await writeFile(file, webp)
+	console.log(`${file}: ${Math.round(webp.length / 1024)} kB`)
+	await context.close()
 }
 
 await mkdir(FOLDER, { recursive: true })
@@ -70,6 +74,8 @@ const browser = await chromium.launch({
 	args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 })
 for (const screen of SCREENS) {
-	await capture(browser, screen)
+	for (const each of FALLBACK_CAPTURES) {
+		await capture(browser, screen, each)
+	}
 }
 await browser.close()
