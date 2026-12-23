@@ -100,6 +100,24 @@ test.describe("Turning around the island", () => {
 		await expect.poll(async () => (await stars(page)).equals(after)).toBe(true)
 	})
 
+	test("keeps the starting view of a Day opening when the Theme toggle is used (AC6.13, plan 002 D8)", async ({
+		page,
+	}) => {
+		// Noon in Paris: the Day starting view is turned away from the one of the calibration.
+		await fixDate(page, "2026-06-21T12:00:00+02:00")
+		await page.goto("/")
+		await expect(scene(page)).toBeVisible({ timeout: SCENE_TIMEOUT_MS })
+		await pause(page)
+		await page.getByRole("radio", { name: "Night" }).click()
+		await expectToStopTurning(page)
+		const night = await stars(page)
+
+		await page.getByRole("radio", { name: "Day" }).click()
+		await page.getByRole("radio", { name: "Night" }).click()
+
+		await expect.poll(async () => (await stars(page)).equals(night)).toBe(true)
+	})
+
 	test("turns with the keyboard, there and back (AC6.4)", async ({ page }) => {
 		await openAtNight(page)
 		await pause(page)
