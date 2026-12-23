@@ -59,6 +59,23 @@ describe("stepView", () => {
 	})
 })
 
+describe("a step on a slow device", () => {
+	it("ends in five pictures, however late they come", () => {
+		let view = stepView(STARTING_VIEW, 1)
+		for (let picture = 0; picture < 5; picture += 1) {
+			view = advanceView(view, 1 / 2, true)
+		}
+		expect(view).toMatchObject({ stepLeft: 0 })
+		expect(view.angle).toBeCloseTo(45 * DEGREE, 6)
+	})
+
+	it("glides too after a long time without a picture, when paused", () => {
+		const { angle } = advanceView(stepView(STARTING_VIEW, 1), 60, true)
+		expect(angle).toBeGreaterThan(0)
+		expect(angle).toBeLessThan(15 * DEGREE)
+	})
+})
+
 describe("dragView", () => {
 	it("follows the pointer: a drag to the right shows the left side (AC6.1)", () => {
 		const { angle } = dragView(STARTING_VIEW, 50, 200)
