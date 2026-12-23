@@ -121,6 +121,10 @@ describe("island layout", () => {
 		}
 	})
 
+	it("has a volcano much broader than it is high", () => {
+		expect((VOLCANO.radius * 2) / VOLCANO.topHeight).toBeGreaterThan(1.2)
+	})
+
 	it("keeps the rocks and the foot of the volcano out of the sea", () => {
 		for (const place of [...ROCKS, ...aroundOf(VOLCANO)]) {
 			expect(shareOfTheWayToTheSea(place)).toBeLessThan(0.95)
