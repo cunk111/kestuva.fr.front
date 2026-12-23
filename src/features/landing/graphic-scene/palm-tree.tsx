@@ -57,7 +57,12 @@ function trunk(random: Random, curve: QuadraticBezierCurve3, height: number) {
 
 // A leaf folded along its spine: it rises from the trunk, arches, then hangs. Its edges are cut
 // into points, like the leaflets of a palm.
-function leaf(random: Random, length: number, droop: number) {
+export function leaf(
+	random: Random,
+	length: number,
+	droop: number,
+	segments = LEAF_SEGMENTS,
+) {
 	const spine = (share: number) =>
 		new Vector3(
 			0,
@@ -68,9 +73,9 @@ function leaf(random: Random, length: number, droop: number) {
 		0.27 * length ** 0.5 * Math.sin(Math.PI * Math.min(share + 0.07, 1) ** 0.72)
 
 	const corners: Vector3[] = []
-	for (let index = 0; index < LEAF_SEGMENTS; index += 1) {
-		const start = index / LEAF_SEGMENTS
-		const end = (index + 1) / LEAF_SEGMENTS
+	for (let index = 0; index < segments; index += 1) {
+		const start = index / segments
+		const end = (index + 1) / segments
 		const from = spine(start)
 		const to = spine(end)
 		for (const side of [-1, 1]) {
