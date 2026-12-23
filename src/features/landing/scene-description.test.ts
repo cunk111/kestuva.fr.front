@@ -36,6 +36,24 @@ describe("describeScene", () => {
 		expect(describeScene("Dusk", DUSK_SUN)).not.toMatch(/moon/)
 	})
 
+	it.each([
+		{ theme: "Day", sky: DAY_SUN },
+		{ theme: "Dusk", sky: DUSK_SUN },
+		{ theme: "Night", sky: moon(0.5) },
+	] as const)(
+		"mentions the volcano and its lava, the waterfall, the lake and the dock in the $theme Theme, with and without a sky (spec 003, AC6.3)",
+		({ theme, sky }) => {
+			for (const description of [
+				describeScene(theme, sky),
+				describeScene(theme),
+			]) {
+				for (const thing of ["volcano", "lava", "waterfall", "lake", "dock"]) {
+					expect(description).toMatch(new RegExp(`\\b${thing}\\b`))
+				}
+			}
+		},
+	)
+
 	it("describes the island alone without a sky, as for the Fallback picture", () => {
 		expect(describeScene("Night")).toBe(SCENE_DESCRIPTIONS.Night)
 		expect(describeScene("Dusk")).toBe(SCENE_DESCRIPTIONS.Dusk)
