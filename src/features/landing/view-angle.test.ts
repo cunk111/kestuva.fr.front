@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest"
+import { advanceView, dragView, STARTING_VIEW, stepView } from "./view-angle"
+
+const DEGREE = Math.PI / 180
+const FULL_TURN = 2 * Math.PI
+
+// Long enough for a step to end, in pictures a sixtieth of a second apart.
+function settle(view: typeof STARTING_VIEW, isPaused = true) {
+	let settled = view
+	for (let picture = 0; picture < 180; picture += 1) {
+		settled = advanceView(settled, 1 / 60, isPaused)
+	}
+	return settled
+}
+
+// How far apart two angles are on the circle: 0 and a full turn are the same place.
+function gap(one: number, other: number) {
+	const apart = Math.abs(one - other) % FULL_TURN
+	return Math.min(apart, FULL_TURN - apart)
+}
+
+describe("stepView", () => {
+	it.each([
+		{ steps: 1, degrees: 45 },
+		{ steps: -1, degrees: -45 },
+	])(
+		"turns by $degrees degrees for $steps step (AC6.4)",
+		({ steps, degrees }) => {
+			const { angle } = settle(stepView(STARTING_VIEW, steps))
+			expect(gap(angle, degrees * DEGREE)).toBeCloseTo(0, 6)
+			expect(gap(angle, 0)).toBeCloseTo(45 * DEGREE, 6)
+		},
+	)
+
+	it("comes back to where it started after eight steps (AC6.2)", () => {
+		let view = STARTING_VIEW
+		const visited: number[] = []
+		for (let step = 0; step < 8; step += 1) {
+			view = settle(stepView(view, 1))
+			visited.push(view.angle)
+		}
+		expect(gap(view.angle, STARTING_VIEW.angle)).toBeCloseTo(0, 6)
+		expect(new Set(visited.map((angle) => angle.toFixed(3))).size).toBe(8)
+		for (const angle of visited) {
+			expect(angle).toBeGreaterThanOrEqual(0)
+			expect(angle).toBeLessThan(FULL_TURN)
+		}
+	})
+
+	it("adds up steps asked for before the first one ends", () => {
+		const view = stepView(stepView(stepView(STARTING_VIEW, 1), 1), 1)
+		expect(settle(view).angle).toBeCloseTo(135 * DEGREE, 6)
+	})
+
+	it("glides to its new place instead of jumping", () => {
+		const { angle } = advanceView(stepView(STARTING_VIEW, 1), 1 / 60, true)
+		expect(angle).toBeGreaterThan(0)
+		expect(angle).toBeLessThan(15 * DEGREE)
+	})
+})
+
+describe("dragView", () => {
+	it("follows the pointer: a drag to the right shows the left side (AC6.1)", () => {
+		const { angle } = dragView(STARTING_VIEW, 50, 200)
+		expect(gap(angle, -0.25)).toBeCloseTo(0, 6)
+		expect(gap(angle, 0)).toBeCloseTo(0.25, 6)
+	})
+
+	it("takes over from a step that has not ended", () => {
+		const view = dragView(stepView(STARTING_VIEW, 1), -20, 200)
+		expect(settle(view).angle).toBeCloseTo(0.1, 6)
+	})
+})
+
+describe("advanceView", () => {
+	it("turns by about 2 degrees per second when left alone (AC6.7)", () => {
+		expect(settle(STARTING_VIEW, false).angle).toBeCloseTo(6 * DEGREE, 6)
+	})
+
+	it("does not turn on its own while paused, and does again after (AC6.12)", () => {
+		const paused = settle(STARTING_VIEW)
+		expect(paused.angle).toBe(STARTING_VIEW.angle)
+		expect(settle(paused, false).angle).toBeCloseTo(6 * DEGREE, 6)
+	})
+
+	it.each([
+		{ by: "a drag", turn: () => dragView(STARTING_VIEW, 10, 200) },
+		{ by: "a step", turn: () => stepView(STARTING_VIEW, 1) },
+	])("never turns on its own again after $by (AC6.11, AC6.12)", ({ turn }) => {
+		const settled = settle(turn())
+		expect(settled.angle).not.toBe(STARTING_VIEW.angle)
+		expect(settle(settled, false).angle).toBe(settled.angle)
+	})
+
+	it("keeps turning on its own after a press that does not move", () => {
+		const view = dragView(STARTING_VIEW, 0, 200)
+		expect(settle(view, false).angle).toBeCloseTo(6 * DEGREE, 6)
+	})
+
+	it("does not jump after a long time without a picture", () => {
+		expect(advanceView(STARTING_VIEW, 60, false).angle).toBeLessThan(DEGREE)
+	})
+})

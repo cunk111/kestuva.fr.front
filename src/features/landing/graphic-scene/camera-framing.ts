@@ -22,5 +22,6 @@ export function frameIsland({
 			islandRadius / (MAX_SHARE_OF_WIDTH * halfWidthAtDistance1),
 			islandRadius / (MAX_SHARE_OF_HEIGHT * HALF_HEIGHT_AT_DISTANCE_1),
 		),
+		shareOfHeight: 0,
 	}
 }

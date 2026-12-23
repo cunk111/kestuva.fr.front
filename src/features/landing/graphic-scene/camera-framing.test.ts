@@ -34,4 +34,16 @@ describe("frameIsland", () => {
 
 		expect(large.distance).toBeCloseTo(small.distance * 2)
 	})
+
+	it.each([DESKTOP, PHONE])(
+		"tells how much of the screen's height the island covers, at %f",
+		(aspect) => {
+			const { distance, shareOfHeight } = frameIsland({
+				islandRadius: 5,
+				aspect,
+			})
+
+			expect(shareOfHeight).toBeCloseTo(coverage(5, distance, aspect).height)
+		},
+	)
 })
