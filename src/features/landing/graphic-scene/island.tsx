@@ -10,9 +10,11 @@ import {
 	outlineRadius,
 	PALM_TREES,
 	type Place,
+	ROCKS,
 } from "./island-layout"
 import { createRandom } from "./low-poly"
 import { PalmTree } from "./palm-tree"
+import { Rock } from "./rock"
 import { SleepBubbles } from "./sleep-bubbles"
 import type { ThemeSettings } from "./theme-settings"
 import { TreasureChest } from "./treasure-chest"
@@ -24,10 +26,10 @@ const WET_SAND = new Color("#bd9f6c")
 // Rings of the beach, as shares of the way to the outline. They are closer together at the edge,
 // where the shape changes most, and the last one is under water.
 const RINGS = [
-	0, 0.1, 0.21, 0.32, 0.43, 0.54, 0.65, 0.75, 0.84, 0.89, 0.93, 0.965, 1, 1.05,
-	1.12,
+	0, 0.07, 0.14, 0.21, 0.28, 0.35, 0.42, 0.49, 0.56, 0.63, 0.7, 0.77, 0.84,
+	0.89, 0.93, 0.965, 1, 1.05, 1.12,
 ]
-const SECTORS = 56
+const SECTORS = 72
 const FLAT_UNTIL = 0.8
 
 function sandColor(height: number, target: Color) {
@@ -49,12 +51,14 @@ function buildBeach() {
 			const shift = isUneven ? random() - 0.5 : 0
 			const angle = ((sector + shift * 0.7) / SECTORS) * 2 * Math.PI
 			const radius =
-				outlineRadius(angle) * (share + (isUneven ? random() * 0.05 : 0))
+				outlineRadius(angle) * (share + (isUneven ? random() * 0.03 : 0))
 			const place: Place = {
 				x: Math.cos(angle) * radius,
 				z: Math.sin(angle) * radius,
 			}
-			const bump = isUneven ? (random() - 0.5) * 0.035 : 0
+			// Flatter near the centre, where triangles are so thin that bumps would look like rays.
+			const roughness = 0.035 * Math.min(share / 0.3, 1)
+			const bump = isUneven ? (random() - 0.5) * roughness : 0
 			return { ...place, y: groundHeight(place) + bump }
 		}),
 	)
@@ -126,6 +130,9 @@ export function Island({ settings }: { settings: ThemeSettings }) {
 			))}
 			{HERMIT_CRABS.map((crab) => (
 				<HermitCrab key={crab.seed} crab={crab} />
+			))}
+			{ROCKS.map((rock) => (
+				<Rock key={rock.seed} rock={rock} />
 			))}
 		</>
 	)
