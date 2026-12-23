@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
 	CALIBRATION_INSTANT,
 	DUSK_SUN_HEIGHT,
+	LOW_SUN_HEIGHT,
 	resolveSky,
 	type Sky,
 	THINNEST_CRESCENT,
@@ -24,13 +25,18 @@ function sunsetInParis(date: CalendarDate) {
 	return times.sunset
 }
 
-function expectSun(sky: Sky, expected: { azimuth: number; height: number }) {
+function expectSun(
+	sky: Sky,
+	expected: { azimuth: number; height: number },
+	isLow = false,
+) {
 	expect(sky.kind).toBe("sun")
 	if (sky.kind !== "sun") {
 		return
 	}
 	expect(sky.azimuth).toBeCloseTo(expected.azimuth, 6)
 	expect(sky.height).toBeCloseTo(expected.height, 6)
+	expect(sky.isLow).toBe(isLow)
 }
 
 function moonOf(sky: Sky) {
@@ -70,6 +76,51 @@ describe("resolveSky", () => {
 		const now = new Date("2026-06-21T10:00:00Z")
 
 		expectSun(resolveSky(now, "Europe/Paris", "Day", false), sunAt(now))
+	})
+
+	// Sunrise and sunset in Paris on 2026-06-21, from api.sunrise-sunset.org (as in sun-times.test.ts):
+	// the sun's centre is then 0.833° below the horizon, but the Theme already counts it as risen.
+	it.each([
+		["sunrise", "2026-06-21T03:46:55Z"],
+		["sunset", "2026-06-21T19:57:54Z"],
+	])(
+		"puts the sun on the horizon, in its real direction and low, at %s (AC1.1)",
+		(_moment, instant) => {
+			const now = new Date(instant)
+
+			expectSun(
+				resolveSky(now, "Europe/Paris", "Day", false),
+				{ azimuth: sunAt(now).azimuth, height: 0 },
+				true,
+			)
+		},
+	)
+
+	it("keeps the sun low for a few minutes after sunrise, then not (AC1.1)", () => {
+		const sunrise = Date.parse("2026-06-21T03:46:55Z")
+		const seen = { onTheHorizon: 0, lowAboveIt: 0, high: 0 }
+
+		for (let minute = 0; minute <= 40; minute += 1) {
+			const now = new Date(sunrise + minute * 60_000)
+			const real = sunAt(now)
+			const sky = resolveSky(now, "Europe/Paris", "Day", false)
+
+			if (real.height < 0) {
+				seen.onTheHorizon += 1
+				expectSun(sky, { azimuth: real.azimuth, height: 0 }, true)
+			} else if (real.height < LOW_SUN_HEIGHT) {
+				seen.lowAboveIt += 1
+				expectSun(sky, real, true)
+			} else {
+				seen.high += 1
+				expectSun(sky, real, false)
+			}
+		}
+		// Each case happens, and the sun is low above the horizon for "a few minutes".
+		expect(seen.onTheHorizon).toBeGreaterThan(0)
+		expect(seen.lowAboveIt).toBeGreaterThanOrEqual(3)
+		expect(seen.lowAboveIt).toBeLessThanOrEqual(15)
+		expect(seen.high).toBeGreaterThan(0)
 	})
 
 	it("puts the sun at today's solar noon for Day chosen by hand (AC1.2)", () => {

@@ -9,12 +9,15 @@ import type { Theme } from "./theme"
 // east) and the height of its centre (degrees above the horizon), or the moon, with its phase and
 // the side its light comes from, as seen by someone facing it (D6).
 export type Sky =
-	| { kind: "sun"; azimuth: number; height: number }
+	| { kind: "sun"; azimuth: number; height: number; isLow: boolean }
 	| { kind: "moon"; phase: number; litSide: "left" | "right" }
 
 // At Dusk, the centre of the sun sits this far below the horizon, so that only a sliver of the
 // disc shows above the sea (AC1.3). T5 draws a disc wide enough for that.
 export const DUSK_SUN_HEIGHT = -1.5
+
+// Below this height, the sun of Day is low, and the sky and the sea turn pinkish (AC1.1).
+export const LOW_SUN_HEIGHT = 1
 
 // The calibration of D2, which is also the default position of D7.
 export const CALIBRATION_TIME_ZONE = "Europe/Paris"
@@ -51,7 +54,7 @@ const DEFAULT_SUN: Readonly<Record<"Day" | "Dusk", SunPosition>> = (() => {
 })()
 
 function sun({ azimuth, height }: SunPosition): Sky {
-	return { kind: "sun", azimuth, height }
+	return { kind: "sun", azimuth, height, isLow: false }
 }
 
 function daySun(
