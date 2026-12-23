@@ -6,9 +6,19 @@ import { LandingView } from "./landing-view"
 // jsdom has no WebGL: a stand-in replaces the scene and lets the test say when it is ready.
 const scene = vi.hoisted(() => ({ onReady: () => {} }))
 vi.mock("./graphic-scene/graphic-scene", () => ({
-	GraphicScene: (props: { theme?: string; onReady: () => void }) => {
+	GraphicScene: (props: {
+		theme?: string
+		isPaused?: boolean
+		onReady: () => void
+	}) => {
 		scene.onReady = props.onReady
-		return <canvas data-testid="scene" data-theme={props.theme} />
+		return (
+			<canvas
+				data-testid="scene"
+				data-theme={props.theme}
+				data-paused={props.isPaused}
+			/>
+		)
 	},
 }))
 
@@ -87,5 +97,21 @@ describe("LandingView", () => {
 		expect(
 			screen.getByRole("radio", { name: "Dusk", checked: true }),
 		).not.toBeNull()
+	})
+
+	it("pauses the Graphic Scene with the Pause toggle, then starts it again (AC5.6, AC5.7)", async () => {
+		render(<LandingView />)
+		const canvas = await screen.findByTestId("scene")
+		act(() => scene.onReady())
+		const toggle = screen.getByRole("button", { name: "Pause animation" })
+		expect(canvas.dataset.paused).toBe("false")
+
+		fireEvent.click(toggle)
+		expect(toggle.getAttribute("aria-pressed")).toBe("true")
+		expect(canvas.dataset.paused).toBe("true")
+
+		fireEvent.click(toggle)
+		expect(toggle.getAttribute("aria-pressed")).toBe("false")
+		expect(canvas.dataset.paused).toBe("false")
 	})
 })

@@ -1,0 +1,104 @@
+import { expect, type Page, test } from "@playwright/test"
+
+// Software WebGL compiles the shaders slowly on a CI runner.
+const SCENE_TIMEOUT_MS = 30_000
+
+const THEMES = ["Day", "Dusk", "Night"] as const
+
+const scene = (page: Page) => page.getByRole("img", { name: /island/i })
+const pauseToggle = (page: Page) =>
+	page.getByRole("button", { name: "Pause animation" })
+const themeToggle = (page: Page) =>
+	page.getByRole("radiogroup", { name: "Theme" })
+
+async function open(page: Page) {
+	await page.goto("/")
+	await expect(scene(page)).toBeVisible({ timeout: SCENE_TIMEOUT_MS })
+}
+
+// Two pictures of the whole scene, taken a second apart.
+async function isMoving(page: Page) {
+	const before = await page.screenshot()
+	await page.waitForTimeout(1_000)
+	const after = await page.screenshot()
+	return !before.equals(after)
+}
+
+test.describe("Animation and Pause toggle", () => {
+	for (const theme of THEMES) {
+		test(`moves, stops and moves again in ${theme} (AC1.3, AC5.6, AC5.7)`, async ({
+			page,
+		}) => {
+			await open(page)
+			await themeToggle(page).getByRole("radio", { name: theme }).click()
+			expect(await isMoving(page)).toBe(true)
+
+			await pauseToggle(page).click()
+			await expect(pauseToggle(page)).toHaveAttribute("aria-pressed", "true")
+			// The colours of the button fade for a moment after the click.
+			await page.waitForTimeout(500)
+			expect(await isMoving(page)).toBe(false)
+
+			await pauseToggle(page).click()
+			await expect(pauseToggle(page)).toHaveAttribute("aria-pressed", "false")
+			await page.waitForTimeout(500)
+			expect(await isMoving(page)).toBe(true)
+		})
+	}
+
+	test("still changes the Theme while paused", async ({ page }) => {
+		await open(page)
+		await themeToggle(page).getByRole("radio", { name: "Day" }).click()
+		await pauseToggle(page).click()
+		await page.waitForTimeout(500)
+		const day = await page.screenshot()
+
+		await themeToggle(page).getByRole("radio", { name: "Night" }).click()
+		await page.waitForTimeout(500)
+
+		expect(day.equals(await page.screenshot())).toBe(false)
+		expect(await isMoving(page)).toBe(false)
+	})
+
+	test("is next to the Theme toggle, near the top right corner (AC5.9)", async ({
+		page,
+	}) => {
+		await open(page)
+
+		const pause = await pauseToggle(page).boundingBox()
+		const theme = await themeToggle(page).boundingBox()
+		const viewport = page.viewportSize()
+		if (pause === null || theme === null || viewport === null) {
+			throw new Error("A control has no place on the page.")
+		}
+		expect(pause.x).toBeGreaterThan(viewport.width / 2)
+		expect(pause.y).toBeLessThan(viewport.height / 4)
+		expect(pause.x - (theme.x + theme.width)).toBeGreaterThanOrEqual(0)
+		expect(pause.x - (theme.x + theme.width)).toBeLessThan(40)
+	})
+
+	test("works with the keyboard only, just after the Theme toggle (AC5.8)", async ({
+		page,
+	}) => {
+		await open(page)
+
+		await page.keyboard.press("Tab")
+		await page.keyboard.press("Tab")
+		await expect(pauseToggle(page)).toBeFocused()
+		await page.keyboard.press("Space")
+
+		await expect(pauseToggle(page)).toHaveAttribute("aria-pressed", "true")
+	})
+
+	test("is animated again after a reload (AC5.10)", async ({ page }) => {
+		await open(page)
+		await pauseToggle(page).click()
+		await expect(pauseToggle(page)).toHaveAttribute("aria-pressed", "true")
+
+		await page.reload()
+		await expect(scene(page)).toBeVisible({ timeout: SCENE_TIMEOUT_MS })
+
+		await expect(pauseToggle(page)).toHaveAttribute("aria-pressed", "false")
+		expect(await isMoving(page)).toBe(true)
+	})
+})
