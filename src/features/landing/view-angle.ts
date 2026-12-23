@@ -8,14 +8,30 @@ export type View = {
 	isGliding: boolean
 	// Until the Visitor turns the view themselves, it turns slowly on its own (AC6.7, AC6.11).
 	isLeftAlone: boolean
+	// How high the view stands, as an angle seen from the centre of the island, in radians (plan 002,
+	// D12), and what remains to tilt after a press on a Tilt control.
+	height: number
+	heightLeft: number
 }
+
+const DEGREE = Math.PI / 180
+
+export const LOWEST_HEIGHT = 5 * DEGREE
+export const HIGHEST_HEIGHT = 89 * DEGREE
+// The height of the view of spec 001 (AC4.7).
+export const STARTING_HEIGHT = 19.5 * DEGREE
 
 export const STARTING_VIEW: View = {
 	angle: 0,
 	stepLeft: 0,
 	isGliding: false,
 	isLeftAlone: true,
+	height: STARTING_HEIGHT,
+	heightLeft: 0,
 }
+
+// The limit the view stands at, or is gliding to: its Tilt control can go no further (D13).
+export type TiltLimit = "lowest" | "highest"
 
 const FULL_TURN = 2 * Math.PI
 const STEP = FULL_TURN / 8
@@ -45,6 +61,7 @@ export function dragView(
 		return view
 	}
 	return {
+		...view,
 		angle: wrap(view.angle - pixels / islandRadiusInPixels),
 		stepLeft: 0,
 		isGliding: false,
@@ -54,9 +71,8 @@ export function dragView(
 
 export function stepView(view: View, steps: number): View {
 	return {
-		angle: view.angle,
+		...view,
 		stepLeft: view.stepLeft + steps * STEP,
-		isGliding: view.isGliding,
 		isLeftAlone: false,
 	}
 }
@@ -88,4 +104,20 @@ export function advanceView(
 		return { ...view, angle: wrap(view.angle + SLOW_TURN_PER_SECOND * seconds) }
 	}
 	return view
+}
+
+export function tiltView(view: View, _steps: number): View {
+	return view
+}
+
+export function dragTilt(
+	view: View,
+	_pixels: number,
+	_islandRadiusInPixels: number,
+): View {
+	return view
+}
+
+export function tiltLimit(_view: View): TiltLimit | undefined {
+	return undefined
 }
