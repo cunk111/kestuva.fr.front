@@ -1,18 +1,35 @@
 import { describe, expect, it } from "vitest"
 import {
 	CAMPFIRE,
+	groundHeight,
 	HAMMOCK,
 	HERMIT_CRABS,
 	HUT,
 	ISLAND_RADIUS,
+	LAKE,
 	outlineRadius,
 	PALM_TREES,
+	type Place,
+	ROCKS,
 	TREASURE_CHEST,
+	VOLCANO,
 } from "./island-layout"
 
 const ANGLES = Array.from({ length: 360 }, (_, degrees) => {
 	return (degrees * Math.PI) / 180
 })
+
+const distance = (one: Place, other: Place) =>
+	Math.hypot(one.x - other.x, one.z - other.z)
+
+const shareOfTheWayToTheSea = ({ x, z }: Place) =>
+	Math.hypot(x, z) / outlineRadius(Math.atan2(z, x))
+
+const aroundOf = ({ x, z, radius }: Place & { radius: number }) =>
+	ANGLES.map((angle) => ({
+		x: x + Math.cos(angle) * radius,
+		z: z + Math.sin(angle) * radius,
+	}))
 
 describe("island layout", () => {
 	it("has an uneven outline that never goes past the radius of the island", () => {
@@ -27,12 +44,18 @@ describe("island layout", () => {
 		expect(outlineRadius(2 * Math.PI)).toBeCloseTo(outlineRadius(0))
 	})
 
-	it("has a few palm trees (AC1.2)", () => {
-		expect(PALM_TREES.length).toBeGreaterThanOrEqual(2)
+	it("is about 1.6 times as broad as the island of spec 001 (AC1.1, plan 003 D2)", () => {
+		expect(ISLAND_RADIUS / 5).toBeGreaterThan(1.5)
+		expect(ISLAND_RADIUS / 5).toBeLessThan(1.7)
 	})
 
-	it("has a few hermit crabs (AC1.2)", () => {
-		expect(HERMIT_CRABS.length).toBeGreaterThanOrEqual(2)
+	it("has 12 palm trees (AC3.3)", () => {
+		expect(PALM_TREES).toHaveLength(12)
+	})
+
+	it("has 2 hermit crabs and 4 rocks (AC3.4)", () => {
+		expect(HERMIT_CRABS).toHaveLength(2)
+		expect(ROCKS).toHaveLength(4)
 	})
 
 	it("hangs the hammock between two different palm trees, close enough to reach", () => {
@@ -47,34 +70,67 @@ describe("island layout", () => {
 		expect(gap).toBeLessThan(3)
 	})
 
+	it("hangs the hammock near the hut (AC3.3)", () => {
+		for (const index of HAMMOCK.between) {
+			const tree = PALM_TREES[index]
+			expect(tree && distance(tree, HUT)).toBeLessThan(4)
+		}
+	})
+
+	it("keeps the treasure chest and the campfire in front of the hut", () => {
+		for (const { x, z } of [TREASURE_CHEST, CAMPFIRE]) {
+			expect(z).toBeGreaterThan(HUT.z)
+			expect(distance({ x, z }, HUT)).toBeLessThan(4)
+		}
+	})
+
 	it("leaves room around everything that stands on the sand", () => {
 		// Half the width of each object, in scene units.
 		const objects = [
 			{ ...HUT, size: 1.3 },
+			{ ...VOLCANO, size: VOLCANO.radius },
+			{ ...LAKE, size: LAKE.radius },
 			{ ...TREASURE_CHEST, size: 0.5 },
 			{ ...CAMPFIRE, size: 0.5 },
 			...PALM_TREES.map((tree) => ({ ...tree, size: 0.25 })),
 			...HERMIT_CRABS.map((crab) => ({ ...crab, size: 0.25 })),
+			...ROCKS,
 		]
 
 		for (const [index, one] of objects.entries()) {
 			for (const other of objects.slice(index + 1)) {
-				const distance = Math.hypot(one.x - other.x, one.z - other.z)
-				expect(distance).toBeGreaterThan(one.size + other.size)
+				// The waterfall joins the volcano and the lake, which touch each other.
+				const isWaterfall = one.x === VOLCANO.x && other.x === LAKE.x
+				if (!isWaterfall) {
+					expect(distance(one, other)).toBeGreaterThan(one.size + other.size)
+				}
 			}
 		}
 	})
 
 	it("puts everything on the beach", () => {
-		for (const { x, z } of [
+		for (const place of [
 			HUT,
 			TREASURE_CHEST,
 			CAMPFIRE,
 			...PALM_TREES,
 			...HERMIT_CRABS,
+			...aroundOf(LAKE),
 		]) {
-			const edge = outlineRadius(Math.atan2(z, x))
-			expect(Math.hypot(x, z)).toBeLessThan(edge * 0.85)
+			expect(shareOfTheWayToTheSea(place)).toBeLessThan(0.85)
 		}
+	})
+
+	it("keeps the rocks and the foot of the volcano out of the sea", () => {
+		for (const place of [...ROCKS, ...aroundOf(VOLCANO)]) {
+			expect(shareOfTheWayToTheSea(place)).toBeLessThan(0.95)
+		}
+	})
+
+	it("has a hollow in the sand where the lake lies, above the level of the sea", () => {
+		const shore = Math.min(...aroundOf(LAKE).map(groundHeight))
+
+		expect(groundHeight(LAKE)).toBeLessThan(shore - 0.2)
+		expect(groundHeight(LAKE)).toBeGreaterThan(0.1)
 	})
 })

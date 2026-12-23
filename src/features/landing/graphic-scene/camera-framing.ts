@@ -14,6 +14,8 @@ export function frameIsland({
 	aspect,
 }: {
 	islandRadius: number
+	// How high the island rises above the sea: the top of the volcano.
+	topHeight: number
 	aspect: number
 }) {
 	const halfWidthAtDistance1 = HALF_HEIGHT_AT_DISTANCE_1 * aspect

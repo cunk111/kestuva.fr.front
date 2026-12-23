@@ -92,7 +92,8 @@ describe("sea facets", () => {
 		const nearIsland = widths.filter((_, index) => isNear[index])
 		const farAway = widths.filter((_, index) => !isNear[index])
 
-		expect(Math.max(...nearIsland)).toBeLessThan(2)
+		// The camera moves away in proportion to the island, so this is a size on the screen.
+		expect(Math.max(...nearIsland)).toBeLessThan(ISLAND_RADIUS * 0.4)
 		expect(Math.max(...farAway)).toBeGreaterThan(20)
 	})
 })
