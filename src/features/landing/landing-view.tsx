@@ -4,6 +4,7 @@ import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
 import { LoadingSpinner } from "./loading-spinner"
 import { PauseToggle } from "./pause-toggle"
+import { RotationControls } from "./rotation-controls"
 import { SCENE_DESCRIPTIONS } from "./scene-description"
 import { resolveTheme } from "./theme/resolve-theme"
 import type { Theme } from "./theme/theme"
@@ -25,6 +26,8 @@ export function LandingView() {
 	const [isReady, setIsReady] = useState(false)
 	// Never stored: the scene moves again after a reload (AC5.10).
 	const [isPaused, setIsPaused] = useState(false)
+	// How many steps to the right the Rotation controls have asked for, less those to the left.
+	const [steps, setSteps] = useState(0)
 
 	// Once, on opening: the Theme does not follow the sun afterwards (AC2.5).
 	useEffect(() => {
@@ -42,6 +45,14 @@ export function LandingView() {
 					<PauseToggle isPaused={isPaused} onPausedChange={setIsPaused} />
 				</div>
 			)}
+			{isReady && (
+				// After the toggles in the keyboard order, before the scene.
+				<div className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2">
+					<RotationControls
+						onTurn={(more) => setSteps((current) => current + more)}
+					/>
+				</div>
+			)}
 			<div
 				className="absolute inset-0"
 				// Before the first picture is drawn, there is nothing to describe yet.
@@ -53,6 +64,7 @@ export function LandingView() {
 					<GraphicScene
 						theme={theme}
 						isPaused={isPaused}
+						steps={steps}
 						onReady={() => setIsReady(true)}
 					/>
 				)}
