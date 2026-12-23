@@ -14,6 +14,8 @@ import { resolveSky, type Sky } from "./theme/resolve-sky"
 import { resolveTheme } from "./theme/resolve-theme"
 import type { Theme } from "./theme/theme"
 import { ThemeToggle } from "./theme-toggle"
+import { TiltControls } from "./tilt-controls"
+import type { TiltLimit } from "./view-angle"
 
 // Loaded on its own, in the browser only: three.js is heavy and needs WebGL. The spinner covers
 // the download (AC4.1).
@@ -40,6 +42,9 @@ export function LandingView() {
 	const [isPaused, setIsPaused] = useState(false)
 	// How many steps to the right the Rotation controls have asked for, less those to the left.
 	const [steps, setSteps] = useState(0)
+	// The same for the Tilt controls, up less down, and the limit the view stands at (plan 002, D13).
+	const [tilts, setTilts] = useState(0)
+	const [tiltLimit, setTiltLimit] = useState<TiltLimit>()
 
 	// Once, on opening: the Theme does not follow the sun afterwards (AC2.5).
 	useEffect(() => {
@@ -78,11 +83,18 @@ export function LandingView() {
 			) : (
 				<>
 					{isReady && (
-						// After the toggles in the keyboard order, before the scene.
+						// After the toggles in the keyboard order, before the scene. The Rotation controls stay
+						// at the centre, and the Tilt controls come just after them.
 						<div className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2">
 							<RotationControls
 								onTurn={(more) => setSteps((current) => current + more)}
 							/>
+							<div className="absolute top-0 left-full ml-2">
+								<TiltControls
+									onTilt={(more) => setTilts((current) => current + more)}
+									limit={tiltLimit}
+								/>
+							</div>
 						</div>
 					)}
 					<div
@@ -100,6 +112,8 @@ export function LandingView() {
 									startingAngle={startingAngle}
 									isPaused={isPaused}
 									steps={steps}
+									tilts={tilts}
+									onTiltLimitChange={setTiltLimit}
 									onReady={() => setIsReady(true)}
 								/>
 							</SceneBoundary>

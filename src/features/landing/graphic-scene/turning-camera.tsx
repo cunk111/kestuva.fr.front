@@ -1,26 +1,35 @@
 import { useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useLayoutEffect, useRef } from "react"
-import { advanceView, dragView, STARTING_VIEW, stepView } from "../view-angle"
+import {
+	advanceView,
+	dragTilt,
+	dragView,
+	STARTING_VIEW,
+	stepView,
+	type TiltLimit,
+	tiltLimit,
+	tiltView,
+} from "../view-angle"
+import { cameraAim } from "./camera-aim"
 import { frameIsland } from "./camera-framing"
 import { ISLAND_RADIUS } from "./island-layout"
 
-// How high the camera stands above the sea, as an angle seen from the centre of the island.
-const CAMERA_ELEVATION = (19.5 * Math.PI) / 180
-// How far down it looks. Less than its elevation, so that it aims above the island and keeps a
-// strip of sky at the top of the screen.
-const CAMERA_PITCH = (13.8 * Math.PI) / 180
-
-// Moves the camera on a circle around the island: its height and distance never change (AC6.3).
+// Moves the camera on a sphere around the island: its distance never changes (AC6.3, AC4.1).
 export function TurningCamera({
 	startingAngle,
 	steps,
+	tilts,
 	isPaused,
+	onTiltLimitChange,
 }: {
 	// Read once, when the scene starts: the view does not move when the Theme changes (AC6.13).
 	startingAngle: number
 	// Steps to the right asked for with the Rotation controls since the page opened.
 	steps: number
+	// Steps up asked for with the Tilt controls since the page opened.
+	tilts: number
 	isPaused: boolean
+	onTiltLimitChange: (limit: TiltLimit | undefined) => void
 }) {
 	const camera = useThree((state) => state.camera)
 	const canvas = useThree((state) => state.gl.domElement)
@@ -29,6 +38,18 @@ export function TurningCamera({
 	// Not a React state: it changes with every picture. Never stored, so a reload starts over (AC6.9).
 	const view = useRef({ ...STARTING_VIEW, angle: startingAngle })
 	const stepsTaken = useRef(steps)
+	const tiltsTaken = useRef(tilts)
+	const limit = useRef<TiltLimit | undefined>(undefined)
+	const reportLimit = useRef(onTiltLimitChange)
+	reportLimit.current = onTiltLimitChange
+
+	function checkLimit() {
+		const now = tiltLimit(view.current)
+		if (now !== limit.current) {
+			limit.current = now
+			reportLimit.current(now)
+		}
+	}
 
 	const { distance, shareOfHeight } = frameIsland({
 		islandRadius: ISLAND_RADIUS,
@@ -48,13 +69,27 @@ export function TurningCamera({
 		}
 	}, [steps, invalidate])
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: checkLimit only reads refs.
+	useEffect(() => {
+		if (tilts !== tiltsTaken.current) {
+			view.current = tiltView(view.current, tilts - tiltsTaken.current)
+			tiltsTaken.current = tilts
+			checkLimit()
+			invalidate()
+		}
+	}, [tilts, invalidate])
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: checkLimit only reads refs.
 	useEffect(() => {
 		let lastX: number | undefined
+		// Only a mouse tilts the view: on a touch screen, a vertical swipe scrolls the page (AC4.5).
+		let lastY: number | undefined
 
 		function start(event: PointerEvent) {
 			// Only the main mouse button or the first finger.
 			if (event.isPrimary && event.button === 0) {
 				lastX = event.clientX
+				lastY = event.pointerType === "mouse" ? event.clientY : undefined
 				// The drag goes on when the pointer passes over a control or leaves the window.
 				canvas.setPointerCapture(event.pointerId)
 			}
@@ -64,6 +99,15 @@ export function TurningCamera({
 				const pixels = event.clientX - lastX
 				lastX = event.clientX
 				view.current = dragView(view.current, pixels, islandRadiusInPixels)
+				if (lastY !== undefined) {
+					view.current = dragTilt(
+						view.current,
+						event.clientY - lastY,
+						islandRadiusInPixels,
+					)
+					lastY = event.clientY
+					checkLimit()
+				}
 				invalidate()
 			}
 		}
@@ -71,6 +115,7 @@ export function TurningCamera({
 		function end(event: PointerEvent) {
 			if (event.isPrimary) {
 				lastX = undefined
+				lastY = undefined
 			}
 		}
 
@@ -89,13 +134,13 @@ export function TurningCamera({
 	useFrame((_, elapsed) => {
 		view.current = advanceView(view.current, elapsed, isPaused)
 
-		const { angle, stepLeft } = view.current
-		const height = Math.sin(CAMERA_ELEVATION) * distance
-		const away = Math.cos(CAMERA_ELEVATION) * distance
+		const { angle, height: elevation, isGliding } = view.current
+		const height = Math.sin(elevation) * distance
+		const away = Math.cos(elevation) * distance
 		camera.position.set(Math.sin(angle) * away, height, Math.cos(angle) * away)
-		camera.lookAt(0, height - Math.tan(CAMERA_PITCH) * away, 0)
+		camera.lookAt(0, height - Math.tan(cameraAim(elevation)) * away, 0)
 
-		if (stepLeft !== 0) {
+		if (isGliding) {
 			invalidate()
 		}
 	})

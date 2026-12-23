@@ -7,6 +7,7 @@ import { lightDirection, skyDirection } from "../starting-view"
 // The sky the scene shows, as opposed to the Sky component that draws it.
 import type { Sky as ResolvedSky } from "../theme/resolve-sky"
 import type { Theme } from "../theme/theme"
+import type { TiltLimit } from "../view-angle"
 import { VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
 import { Island } from "./island"
 import { Lighting } from "./lighting"
@@ -35,6 +36,8 @@ export function GraphicScene({
 	startingAngle,
 	isPaused,
 	steps,
+	tilts,
+	onTiltLimitChange,
 	onReady,
 }: {
 	theme: Theme
@@ -43,6 +46,8 @@ export function GraphicScene({
 	startingAngle: number
 	isPaused: boolean
 	steps: number
+	tilts: number
+	onTiltLimitChange: (limit: TiltLimit | undefined) => void
 	onReady: () => void
 }) {
 	const settings = themeSettings(theme, sky)
@@ -63,7 +68,9 @@ export function GraphicScene({
 			<TurningCamera
 				startingAngle={startingAngle}
 				steps={steps}
+				tilts={tilts}
 				isPaused={isPaused}
+				onTiltLimitChange={onTiltLimitChange}
 			/>
 			<SceneTime isPaused={isPaused}>
 				<Sky settings={settings} sky={sky} direction={body} />
