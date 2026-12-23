@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+	BUSHES,
 	CAMPFIRE,
 	DERELICT_BOAT,
 	DOCK,
@@ -240,5 +241,31 @@ describe("island layout", () => {
 		const aside = (x - VOLCANO.x) * front.z - (z - VOLCANO.z) * front.x
 		expect(behind).toBeGreaterThan(VOLCANO.radius)
 		expect(Math.abs(aside) + length / 2).toBeLessThan(VOLCANO.radius * 0.7)
+	})
+
+	it("grows 5 to 7 bushes on the sand around the lake, and leaves the waterfall in view (AC3.5)", () => {
+		expect(BUSHES.length).toBeGreaterThanOrEqual(5)
+		expect(BUSHES.length).toBeLessThanOrEqual(7)
+
+		const objects = [
+			{ ...HUT, size: 1.3 },
+			{ ...VOLCANO, size: VOLCANO.radius },
+			{ ...TREASURE_CHEST, size: 0.5 },
+			...PALM_TREES.map((tree) => ({ ...tree, size: 0.25 })),
+			...ROCKS,
+		]
+		for (const [index, bush] of BUSHES.entries()) {
+			const fromWater = distance(bush, LAKE) - LAKE.radius
+			expect(fromWater).toBeGreaterThan(0)
+			expect(fromWater).toBeLessThan(0.7)
+			expect(shareOfTheWayToTheSea(bush)).toBeLessThan(0.85)
+			expect(distance(bush, WATERFALL.to)).toBeGreaterThan(1.5)
+			for (const object of objects) {
+				expect(distance(bush, object)).toBeGreaterThan(object.size + 0.3)
+			}
+			for (const other of BUSHES.slice(index + 1)) {
+				expect(distance(bush, other)).toBeGreaterThan(0.8)
+			}
+		}
 	})
 })
