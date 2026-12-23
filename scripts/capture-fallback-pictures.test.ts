@@ -1,23 +1,32 @@
 import { expect, it, vi } from "vitest"
 
 // The Vitest job has no browser: a stand-in notes what the script asks of it.
-const { steps, files, fakeContext } = vi.hoisted(() => {
+const { steps, files, seeds, fakeContext } = vi.hoisted(() => {
 	const steps: string[] = []
 	const files = new Map<string, string>()
+	const seeds: unknown[] = []
 	type Options = { viewport?: { width: number }; timezoneId?: string }
 	const fakePage = ({ viewport, timezoneId }: Options) => {
 		let now = "no date"
+		// A page may only be opened once its random numbers are fixed, or its cloud would change at
+		// every run.
+		let seed: unknown
 		const fixDate = (time: unknown) => {
 			if (typeof time === "number") {
 				now = new Date(time).toISOString()
 			}
 		}
 		return {
-			addInitScript: async (_script: unknown, time: unknown) => {
-				fixDate(time)
+			addInitScript: async (script: unknown, argument: unknown) => {
+				if (String(script).includes("Math.random")) {
+					seed = argument
+				} else {
+					fixDate(argument)
+				}
 			},
 			goto: async (url: string) => {
 				steps.push(`open ${url} ${viewport?.width} ${timezoneId} ${now}`)
+				seeds.push(seed)
 			},
 			getByRole: (_role: string, { name }: { name: string | RegExp }) => ({
 				click: async () => {
@@ -48,7 +57,7 @@ const { steps, files, fakeContext } = vi.hoisted(() => {
 		newPage: async () => fakePage(options),
 		close: async () => {},
 	})
-	return { steps, files, fakeContext }
+	return { steps, files, seeds, fakeContext }
 })
 
 vi.mock("@playwright/test", () => ({
@@ -96,6 +105,11 @@ it("writes each Theme for a wide and a tall screen, opened at its moment in Pari
 		"bare shot",
 	])
 	expect(steps.filter((step) => step === "bare shot")).toHaveLength(6)
+	// The same cloud every time the script runs (spec 003, AC6.2).
+	expect(seeds).toHaveLength(6)
+	for (const seed of seeds) {
+		expect(seed).toEqual(expect.any(Number))
+	}
 	// The Theme toggle would put the Day sun at solar noon and keep the view of the first Theme.
 	expect(steps.filter((step) => /^click (Day|Dusk|Night)/.test(step))).toEqual(
 		[],
