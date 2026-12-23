@@ -122,7 +122,12 @@ export function foamAt(index: number, time: number) {
 export const SMOKE_PUFFS = 4
 
 // A puff of smoke, from the lava (life = 0) to where it vanishes (life = 1). Distances are from the
-// middle of the lava.
-export function smokePuffAt(_life: number) {
-	return { up: 0, drift: 0, size: 0, opacity: 1 }
+// middle of the lava. It slows down as it rises, and the wind carries it further and further.
+export function smokePuffAt(life: number) {
+	return {
+		up: 0.1 + 3.6 * (life * 1.35 - 0.35 * life ** 2),
+		drift: 1.3 * life ** 1.6,
+		size: 0.5 + 0.6 * life,
+		opacity: 0.65 * Math.max(0, Math.min(1, life * 5, (1 - life) * 1.7)),
+	}
 }
