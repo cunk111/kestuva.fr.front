@@ -9,6 +9,8 @@ import { RotationControls } from "./rotation-controls"
 import { SceneBoundary } from "./scene-boundary"
 import { SCENE_DESCRIPTIONS } from "./scene-description"
 import { canShowGraphicScene } from "./scene-support"
+import { startingAngle as startingAngleOf } from "./starting-view"
+import { resolveSky, type Sky } from "./theme/resolve-sky"
 import { resolveTheme } from "./theme/resolve-theme"
 import type { Theme } from "./theme/theme"
 import { ThemeToggle } from "./theme-toggle"
@@ -26,6 +28,11 @@ const GraphicScene = dynamic(
 export function LandingView() {
 	// Unknown until the page runs in the browser: the server does not know the Visitor's time zone.
 	const [theme, setTheme] = useState<Theme>()
+	// When the page opened, and where: the sky never follows the time afterwards (AC1.5).
+	const [opening, setOpening] = useState<{ now: Date; timeZone: string }>()
+	const [sky, setSky] = useState<Sky>()
+	// Decided with the Theme the page opens with, and kept when it changes (plan 002, D8).
+	const [startingAngle, setStartingAngle] = useState(0)
 	// Decided at the same time as the Theme, then only if the scene fails to start.
 	const [showsPicture, setShowsPicture] = useState(false)
 	const [isReady, setIsReady] = useState(false)
@@ -37,9 +44,22 @@ export function LandingView() {
 	// Once, on opening: the Theme does not follow the sun afterwards (AC2.5).
 	useEffect(() => {
 		const { timeZone } = new Intl.DateTimeFormat().resolvedOptions()
-		setTheme(resolveTheme(new Date(), timeZone))
+		const now = new Date()
+		const openingTheme = resolveTheme(now, timeZone)
+		const openingSky = resolveSky(now, timeZone, openingTheme, false)
+		setOpening({ now, timeZone })
+		setTheme(openingTheme)
+		setSky(openingSky)
+		setStartingAngle(startingAngleOf(openingTheme, openingSky))
 		setShowsPicture(!canShowGraphicScene())
 	}, [])
+
+	function chooseTheme(chosen: Theme) {
+		setTheme(chosen)
+		if (opening !== undefined) {
+			setSky(resolveSky(opening.now, opening.timeZone, chosen, true))
+		}
+	}
 
 	return (
 		<div className="relative h-dvh overflow-hidden bg-sky-50">
@@ -47,7 +67,7 @@ export function LandingView() {
 				// First in the page, so first in the keyboard order (AC5.2); above the spinner and the
 				// scene, so visible while the scene loads.
 				<div className="absolute top-3 right-3 z-10 flex items-center gap-2">
-					<ThemeToggle theme={theme} onThemeChange={setTheme} />
+					<ThemeToggle theme={theme} onThemeChange={chooseTheme} />
 					{!showsPicture && (
 						<PauseToggle isPaused={isPaused} onPausedChange={setIsPaused} />
 					)}
@@ -72,10 +92,12 @@ export function LandingView() {
 							? { role: "img", "aria-label": SCENE_DESCRIPTIONS[theme] }
 							: { "aria-hidden": true })}
 					>
-						{theme !== undefined && (
+						{theme !== undefined && sky !== undefined && (
 							<SceneBoundary onFail={() => setShowsPicture(true)}>
 								<GraphicScene
 									theme={theme}
+									sky={sky}
+									startingAngle={startingAngle}
 									isPaused={isPaused}
 									steps={steps}
 									onReady={() => setIsReady(true)}

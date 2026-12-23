@@ -1,9 +1,9 @@
+import type { Direction } from "../starting-view"
 import type { Theme } from "../theme/theme"
 
 // What a Theme changes in the Graphic Scene (D13). Scene components read these settings and never
-// ask which Theme is active.
-
-type Direction = readonly [x: number, y: number, z: number]
+// ask which Theme is active. Directions are designed for the starting view of spec 001; the scene
+// turns them with the starting view (plan 002, D9).
 
 export type ThemeSettings = {
 	sky: {
@@ -13,8 +13,8 @@ export type ThemeSettings = {
 		cloudShade: string
 		hasStars: boolean
 	}
-	// The light that casts shadows: the moon at Night.
-	sun: { direction: Direction; color: string; intensity: number }
+	// The light that casts shadows: the moon at Night. It comes from the sun or the moon (plan 002, D3).
+	sun: { color: string; intensity: number }
 	ambient: { sky: string; ground: string; intensity: number }
 	sea: {
 		shallow: string
@@ -22,9 +22,9 @@ export type ThemeSettings = {
 		deep: string
 		foam: string
 		glint: string
-		// Where the light reflected by the water comes from. It is not the sun's direction: the sun
-		// stands on the viewer's side, to light the front of the hut, and its true reflection would
-		// fall outside the starting view.
+		// Where the light reflected by the water comes from. It is not the sun's direction: by Day the
+		// sun stands on the viewer's side, to light the island, and its true reflection would fall
+		// outside the starting view.
 		glintDirection: Direction
 		// How wide the trail of reflections is, from 0 (none) to 1.
 		glintWidth: number
@@ -43,7 +43,7 @@ const DAY: ThemeSettings = {
 		cloudShade: "#c3dcea",
 		hasStars: false,
 	},
-	sun: { direction: [-0.68, 0.8, 0.3], color: "#fff3da", intensity: 2.8 },
+	sun: { color: "#fff3da", intensity: 2.8 },
 	ambient: { sky: "#e9e6f6", ground: "#dcc090", intensity: 1.95 },
 	sea: {
 		shallow: "#8fdcc6",
@@ -67,7 +67,7 @@ const DUSK: ThemeSettings = {
 		cloudShade: "#a0709a",
 		hasStars: false,
 	},
-	sun: { direction: [-0.78, 0.4, 0.3], color: "#ff9a55", intensity: 2.3 },
+	sun: { color: "#ff9a55", intensity: 2.3 },
 	ambient: { sky: "#a99ad6", ground: "#b98472", intensity: 1.35 },
 	sea: {
 		shallow: "#c99a94",
@@ -91,7 +91,7 @@ const NIGHT: ThemeSettings = {
 		cloudShade: "#2c3b68",
 		hasStars: true,
 	},
-	sun: { direction: [-0.6, 0.85, 0.35], color: "#a9c4ff", intensity: 1.25 },
+	sun: { color: "#a9c4ff", intensity: 1.25 },
 	ambient: { sky: "#6f86c9", ground: "#4a4a70", intensity: 0.95 },
 	sea: {
 		shallow: "#3f7d92",

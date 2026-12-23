@@ -12,9 +12,12 @@ const CAMERA_PITCH = (13.8 * Math.PI) / 180
 
 // Moves the camera on a circle around the island: its height and distance never change (AC6.3).
 export function TurningCamera({
+	startingAngle,
 	steps,
 	isPaused,
 }: {
+	// Read once, when the scene starts: the view does not move when the Theme changes (AC6.13).
+	startingAngle: number
 	// Steps to the right asked for with the Rotation controls since the page opened.
 	steps: number
 	isPaused: boolean
@@ -24,7 +27,7 @@ export function TurningCamera({
 	const size = useThree((state) => state.size)
 	const invalidate = useThree((state) => state.invalidate)
 	// Not a React state: it changes with every picture. Never stored, so a reload starts over (AC6.9).
-	const view = useRef(STARTING_VIEW)
+	const view = useRef({ ...STARTING_VIEW, angle: startingAngle })
 	const stepsTaken = useRef(steps)
 
 	const { distance, shareOfHeight } = frameIsland({
