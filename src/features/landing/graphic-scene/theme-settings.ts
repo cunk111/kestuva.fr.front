@@ -107,7 +107,7 @@ const DUSK: ThemeSettings = {
 	},
 	isCampfireLit: true,
 	isSomeoneAsleep: false,
-	isLavaLighting: false,
+	isLavaLighting: true,
 }
 
 const NIGHT: ThemeSettings = {
@@ -137,7 +137,7 @@ const NIGHT: ThemeSettings = {
 	},
 	isCampfireLit: false,
 	isSomeoneAsleep: true,
-	isLavaLighting: false,
+	isLavaLighting: true,
 }
 
 // The Day while the sun is low, just after sunrise or just before sunset (AC1.1).
