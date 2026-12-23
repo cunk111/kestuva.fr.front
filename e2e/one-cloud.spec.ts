@@ -29,8 +29,8 @@ async function letTheViewMove(page: Page) {
 	})
 }
 
-// A fingerprint of the sky all around the island. Above the horizon, nothing but the cloud can change
-// from one opening to the next.
+// A fingerprint of the scene all around the island. With the time stopped, nothing but the cloud can
+// change from one opening to the next.
 async function openAndLookAround(page: Page) {
 	await fixDate(page, "2026-06-21T23:30:00+02:00")
 	await page.addInitScript(stopTime)
@@ -51,7 +51,8 @@ async function openAndLookAround(page: Page) {
 			.click({ clickCount: 3 })
 		await letTheViewMove(page)
 		const picture = await page.screenshot({
-			clip: { x: 0, y: 0, width: WIDE_SCREEN.width, height: 19 },
+			// The controls hide a part of the sky.
+			style: "button, [role=radiogroup] { visibility: hidden !important }",
 		})
 		sky.update(picture)
 	}
