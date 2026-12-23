@@ -23,15 +23,15 @@ export const TREASURE_CHEST: TurnedPlace = { x: -1.65, z: 3.75, rotation: 0.5 }
 export const CAMPFIRE: Place = { x: 1.65, z: 4.6 }
 
 // The foot of the volcano is a circle; its top stands this high above the sea.
-export const VOLCANO = { x: 1.7, z: -2.3, radius: 2.6, topHeight: 7 } as const
+export const VOLCANO = { x: 1.8, z: -2.6, radius: 3.2, topHeight: 5.2 } as const
 
 // The sand gets a hollow here, for the water of the lake.
-export const LAKE = { x: -2, z: -0.8, radius: 1.45 } as const
+export const LAKE = { x: -2.55, z: -0.85, radius: 1.45 } as const
 
 // Down the left flank of the volcano, from the edge of its crater to the lake.
 export const WATERFALL: { from: Place; to: Place } = {
-	from: { x: 1, z: -2.1 },
-	to: { x: -1.1, z: -1.2 },
+	from: { x: 0.9, z: -2.2 },
+	to: { x: -1.5, z: -1.2 },
 }
 
 // From the sand to the left of the hut, out over the sea towards the viewer.
@@ -45,8 +45,8 @@ export const DOCK = {
 
 // Across the water's edge, on the far side of the island.
 export const DERELICT_BOAT = {
-	x: 1.9,
-	z: -6,
+	x: 2,
+	z: -7.3,
 	rotation: 0.5,
 	length: 2.4,
 } as const
@@ -57,17 +57,17 @@ export const PALM_TREES: readonly PalmTreePlace[] = [
 	{ x: 3.65, z: 3.1, height: 2.7, leanAngle: 0.5, lean: 0.75, seed: 37 },
 	{ x: -3.6, z: 1.9, height: 3.6, leanAngle: 2.75, lean: 0.95, seed: 23 },
 	// To the right of the volcano.
-	{ x: 5.6, z: -0.7, height: 4.6, leanAngle: 0.1, lean: 1.2, seed: 41 },
-	{ x: 5.2, z: 1.2, height: 3.3, leanAngle: 0.7, lean: 0.9, seed: 59 },
-	{ x: 5, z: -2.6, height: 3.9, leanAngle: -0.6, lean: 0.8, seed: 67 },
+	{ x: 5.25, z: -0.4, height: 4.6, leanAngle: 0.1, lean: 1.2, seed: 41 },
+	{ x: 4.9, z: 1.3, height: 3.3, leanAngle: 0.7, lean: 0.9, seed: 59 },
+	{ x: 4.4, z: -4.95, height: 3.9, leanAngle: -0.6, lean: 0.8, seed: 67 },
 	// Behind the lake, to the left of the volcano.
-	{ x: -1.8, z: -3.6, height: 4.8, leanAngle: 3.6, lean: 1.1, seed: 71 },
-	{ x: -3.4, z: -3.7, height: 3.5, leanAngle: 3.1, lean: 1, seed: 79 },
-	{ x: -2.2, z: -5.2, height: 4, leanAngle: 4.4, lean: 0.9, seed: 97 },
+	{ x: -1.95, z: -3.4, height: 4.8, leanAngle: 3.6, lean: 1.1, seed: 71 },
+	{ x: -3.4, z: -3.2, height: 3.5, leanAngle: 3.1, lean: 1, seed: 79 },
+	{ x: -2.45, z: -4.5, height: 4, leanAngle: 4.4, lean: 0.9, seed: 97 },
 	// Along the left shore.
-	{ x: -5.1, z: -1.1, height: 4.2, leanAngle: 3.3, lean: 1.1, seed: 101 },
+	{ x: -5.2, z: -0.7, height: 4.2, leanAngle: 3.3, lean: 1.1, seed: 101 },
 	{ x: -5, z: 0.9, height: 3, leanAngle: 2.8, lean: 0.9, seed: 107 },
-	{ x: -4.6, z: -2.4, height: 3.1, leanAngle: 3.5, lean: 0.8, seed: 113 },
+	{ x: -4.5, z: -2, height: 3.1, leanAngle: 3.5, lean: 0.8, seed: 113 },
 ]
 
 // The hammock hangs between two of the palm trees above, given by their position in the list.
@@ -85,13 +85,13 @@ export const ROCKS: readonly (TurnedPlace & {
 })[] = [
 	{ x: 4.7, z: 4, rotation: 0.4, size: 0.5, seed: 5 },
 	{ x: -5.55, z: 2.1, rotation: 1.9, size: 0.6, seed: 13 },
-	{ x: 4.3, z: -0.1, rotation: 2.6, size: 0.55, seed: 19 },
-	{ x: -0.6, z: -5.5, rotation: 5.1, size: 0.65, seed: 31 },
+	{ x: 4.2, z: 0.35, rotation: 2.6, size: 0.55, seed: 19 },
+	{ x: -1.15, z: -5.3, rotation: 5.1, size: 0.65, seed: 31 },
 ]
 
 const OUTLINE_WAVES = [
-	{ lobes: 2, size: 0.075, shift: 0.5 },
-	{ lobes: 3, size: 0.05, shift: 2.1 },
+	{ lobes: 2, size: 0.075, shift: 3.4 },
+	{ lobes: 3, size: 0.05, shift: 4.6 },
 	{ lobes: 5, size: 0.02, shift: 4.4 },
 ]
 const OUTLINE_MEAN = 1 - OUTLINE_WAVES.reduce((sum, wave) => sum + wave.size, 0)
