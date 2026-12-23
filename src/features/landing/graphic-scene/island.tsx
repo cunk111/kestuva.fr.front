@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import { BufferAttribute, BufferGeometry, Color } from "three"
 import { Campfire } from "./campfire"
 import { Cave } from "./cave"
+import { Dock } from "./dock"
 import { Hammock } from "./hammock"
 import { HermitCrab } from "./hermit-crab"
 import { Hut } from "./hut"
@@ -130,6 +131,7 @@ export function Island({ settings }: { settings: ThemeSettings }) {
 			<Lake colors={settings.lake} isLavaLighting={settings.isLavaLighting} />
 			<Hut />
 			{settings.isSomeoneAsleep && <SleepBubbles />}
+			<Dock />
 			<Hammock />
 			<TreasureChest />
 			<Campfire isLit={settings.isCampfireLit} />
