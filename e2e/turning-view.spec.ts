@@ -4,6 +4,10 @@ import { fixDate } from "./fix-date"
 // Software WebGL compiles the shaders slowly on a CI runner.
 const SCENE_TIMEOUT_MS = 30_000
 
+// Software WebGL draws a small picture more than twice as fast as a full screen. On a slow CI
+// runner, these tests came close to their time limit or went past it.
+const SMALL_SCREEN = { width: 640, height: 400 }
+
 const scene = (page: Page) => page.getByRole("img", { name: /island/i })
 const pauseToggle = (page: Page) =>
 	page.getByRole("button", { name: "Pause animation" })
@@ -19,7 +23,7 @@ async function openAtNight(page: Page) {
 }
 
 const stars = (page: Page) =>
-	page.screenshot({ clip: { x: 0, y: 0, width: 400, height: 40 } })
+	page.screenshot({ clip: { x: 0, y: 0, width: 300, height: 40 } })
 
 async function isTurning(page: Page) {
 	const before = await stars(page)
@@ -39,14 +43,14 @@ async function pause(page: Page) {
 }
 
 async function dragSideways(page: Page) {
-	await page.mouse.move(500, 400)
+	await page.mouse.move(200, 250)
 	await page.mouse.down()
-	await page.mouse.move(700, 400, { steps: 4 })
+	await page.mouse.move(300, 250, { steps: 4 })
 	await page.mouse.up()
 }
 
 test.describe("Turning around the island", () => {
-	test.use({ timezoneId: "Europe/Paris" })
+	test.use({ timezoneId: "Europe/Paris", viewport: SMALL_SCREEN })
 
 	test("turns slowly on its own, until a drag stops it for good (AC6.7, AC6.11)", async ({
 		page,
@@ -76,7 +80,7 @@ test.describe("Turning around the island", () => {
 
 		await pauseToggle(page).click()
 
-		await expect.poll(() => isTurning(page)).toBe(true)
+		await expect.poll(() => isTurning(page), { timeout: 10_000 }).toBe(true)
 	})
 
 	test("turns with a drag while paused, and stays there when the Theme changes (AC6.1, AC6.6, AC6.13)", async ({
