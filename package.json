@@ -12,7 +12,8 @@
 		"test": "vitest run",
 		"test:coverage": "vitest run --coverage",
 		"test:e2e": "playwright test",
-		"generate:reference-places": "bun scripts/generate-reference-places.ts 2026f"
+		"generate:reference-places": "bun scripts/generate-reference-places.ts 2026f",
+		"capture:fallback-pictures": "bun scripts/capture-fallback-pictures.ts"
 	},
 	"dependencies": {
 		"@base-ui/react": "1.10.0",
