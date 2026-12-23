@@ -12,6 +12,11 @@ export type ThemeSettings = {
 		cloud: string
 		cloudShade: string
 		hasStars: boolean
+		// The disc of the sun, or the lit part of the moon at Night (plan 002, D10, D11).
+		disc: string
+		// The unlit part of the moon, a little brighter than the sky behind it: the whole disc stays
+		// readable, even on the night of a new moon.
+		discShade: string
 	}
 	// The light that casts shadows: the moon at Night. It comes from the sun or the moon (plan 002, D3).
 	sun: { color: string; intensity: number }
@@ -42,6 +47,8 @@ const DAY: ThemeSettings = {
 		cloud: "#ffffff",
 		cloudShade: "#c3dcea",
 		hasStars: false,
+		disc: "#fff8e0",
+		discShade: "#fff8e0",
 	},
 	sun: { color: "#fff3da", intensity: 2.8 },
 	ambient: { sky: "#e9e6f6", ground: "#dcc090", intensity: 1.95 },
@@ -66,6 +73,8 @@ const DUSK: ThemeSettings = {
 		cloud: "#ffc9a0",
 		cloudShade: "#a0709a",
 		hasStars: false,
+		disc: "#ffd98c",
+		discShade: "#ffd98c",
 	},
 	sun: { color: "#ff9a55", intensity: 2.3 },
 	ambient: { sky: "#a99ad6", ground: "#b98472", intensity: 1.35 },
@@ -90,6 +99,8 @@ const NIGHT: ThemeSettings = {
 		cloud: "#5a6f9f",
 		cloudShade: "#2c3b68",
 		hasStars: true,
+		disc: "#f4f0dc",
+		discShade: "#43598a",
 	},
 	sun: { color: "#a9c4ff", intensity: 1.25 },
 	ambient: { sky: "#6f86c9", ground: "#4a4a70", intensity: 0.95 },

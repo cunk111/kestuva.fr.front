@@ -46,7 +46,8 @@ export function GraphicScene({
 	onReady: () => void
 }) {
 	const settings = THEME_SETTINGS[theme]
-	const light = lightDirection(skyDirection(theme, sky))
+	const body = skyDirection(theme, sky)
+	const light = lightDirection(body)
 	return (
 		<Canvas
 			// While paused, a picture is drawn only when something else changes, such as the Theme or
@@ -65,7 +66,7 @@ export function GraphicScene({
 				isPaused={isPaused}
 			/>
 			<SceneTime isPaused={isPaused}>
-				<Sky settings={settings} />
+				<Sky settings={settings} sky={sky} direction={body} />
 				<Lighting settings={settings} direction={light} />
 				<Sea settings={settings} startingAngle={startingAngle} />
 				<Island settings={settings} />
