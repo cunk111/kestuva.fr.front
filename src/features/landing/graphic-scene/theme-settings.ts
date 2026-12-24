@@ -26,6 +26,9 @@ export type ThemeSettings = {
 		shallow: string
 		middle: string
 		deep: string
+		// What the sea turns into towards the horizon, and what the water reflects there (plan 004, D9).
+		// By Day, the colour of the sky at the horizon: the sea melts into it.
+		far: string
 		foam: string
 		glint: string
 		// Where the light reflected by the water comes from. It is not the sun's direction: by Day the
@@ -70,6 +73,7 @@ const DAY: ThemeSettings = {
 		shallow: "#8fdcc6",
 		middle: "#4fb9b3",
 		deep: "#2b8fa6",
+		far: "#d9efe9",
 		foam: "#ffffff",
 		glint: "#fff8e2",
 		glintDirection: [-0.36, 0.38, -0.85],
@@ -102,6 +106,7 @@ const DUSK: ThemeSettings = {
 		shallow: "#c99a94",
 		middle: "#7d6f9e",
 		deep: "#4b4d86",
+		far: "#b8402a",
 		foam: "#ffe3cc",
 		glint: "#ffa04f",
 		glintDirection: [-0.3, 0.2, -0.93],
@@ -134,6 +139,7 @@ const NIGHT: ThemeSettings = {
 		shallow: "#285567",
 		middle: "#153754",
 		deep: "#0c1c3a",
+		far: "#10244d",
 		foam: "#b9cdea",
 		glint: "#9fb8ea",
 		glintDirection: [-0.36, 0.38, -0.85],
@@ -167,6 +173,7 @@ const LOW_SUN_DAY: ThemeSettings = {
 		shallow: "#e6c2cb",
 		middle: "#a9adc8",
 		deep: "#6f8db0",
+		far: "#f7d0d3",
 		foam: "#fff4f4",
 		glint: "#ffe0d0",
 	},

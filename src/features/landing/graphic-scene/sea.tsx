@@ -42,7 +42,7 @@ const fragmentShader = /* glsl */ `
 	uniform vec3 middle;
 	uniform vec3 deep;
 	uniform vec3 foam;
-	uniform vec3 horizon;
+	uniform vec3 far;
 	uniform vec3 glintColor;
 	uniform vec3 glintDirection;
 	uniform float glintWidth;
@@ -102,7 +102,7 @@ const fragmentShader = /* glsl */ `
 		color *= 0.97 + 0.06 * hash(centre * 7.0);
 
 		float fresnel = pow(1.0 - max(dot(normal, view), 0.0), 4.0);
-		color = mix(color, horizon, clamp(fresnel * 0.75, 0.0, 1.0));
+		color = mix(color, far, clamp(fresnel * 0.75, 0.0, 1.0));
 
 		// The sun's trail: the facets that send its light to the viewer.
 		float glint = max(dot(normal, normalize(view + glintDirection)), 0.0);
@@ -126,7 +126,7 @@ const fragmentShader = /* glsl */ `
 		farLine *= smoothstep(0.38, 0.6, noise(p * 0.9 + 7.0));
 		color = mix(color, foam, clamp(nearLine * 0.85 + farLine * 0.5, 0.0, 1.0));
 
-		color = mix(color, horizon, smoothstep(60.0, 330.0, viewDistance));
+		color = mix(color, far, smoothstep(60.0, 330.0, viewDistance));
 		gl_FragColor = vec4(color, 1.0);
 		#include <colorspace_fragment>
 	}
@@ -196,7 +196,7 @@ export function Sea({
 			middle: { value: new Color(settings.sea.middle) },
 			deep: { value: new Color(settings.sea.deep) },
 			foam: { value: new Color(settings.sea.foam) },
-			horizon: { value: new Color(settings.sky.horizon) },
+			far: { value: new Color(settings.sea.far) },
 			glintColor: { value: new Color(settings.sea.glint) },
 			glintDirection: {
 				value: glintDirection(settings.sea, startingAngle, body),
