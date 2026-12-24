@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { type Browser, chromium, type Page } from "@playwright/test"
 import { fixDate } from "../e2e/fix-date"
 import { fixRandom } from "../e2e/fix-random"
+import { playPictures, STEP_SECONDS, stopTime } from "../e2e/step-time"
 import { FALLBACK_CAPTURES, type FallbackCapture } from "./fallback-captures"
 
 // Takes the Fallback pictures from the real Graphic Scene (D6). Run it again whenever the look of
@@ -18,6 +19,27 @@ const SCREENS = [
 const QUALITY = 0.8
 // Drawing without a graphics card takes a few seconds at these sizes.
 const TIME_TO_DRAW_MS = 4_000
+
+// The scene plays in a window this many times smaller, or each picture would take seconds.
+const SHRINK = 4
+// Enough pictures for a step of the view to end.
+const END_OF_TURN = 20
+
+const press = (page: Page, name: string) =>
+	page.getByRole("button", { name }).click()
+
+// Lets a paused scene play for a while, then pauses it again. A turn there and back ends the slow
+// turn of the view, which stays where it started. The time is stopped, so each picture moves the
+// scene by exactly one step, however slowly it is drawn.
+async function play(page: Page, seconds: number) {
+	await press(page, "Turn view left")
+	await playPictures(page, END_OF_TURN)
+	await press(page, "Turn view right")
+	await playPictures(page, END_OF_TURN)
+	await press(page, "Pause animation")
+	await playPictures(page, Math.round(seconds / STEP_SECONDS))
+	await press(page, "Pause animation")
+}
 
 // The browser itself turns the screenshot into WebP, so no image library is needed.
 async function toWebP(page: Page, png: Buffer) {
@@ -45,20 +67,31 @@ async function toWebP(page: Page, png: Buffer) {
 async function capture(
 	browser: Browser,
 	screen: (typeof SCREENS)[number],
-	{ theme, timeZone, instant, seed }: FallbackCapture,
+	{ theme, timeZone, instant, seed, sceneSeconds }: FallbackCapture,
 ) {
+	const viewport = { width: screen.width, height: screen.height }
+	const isPlayed = sceneSeconds > 0
 	const context = await browser.newContext({
-		viewport: { width: screen.width, height: screen.height },
+		viewport: isPlayed
+			? { width: screen.width / SHRINK, height: screen.height / SHRINK }
+			: viewport,
 		reducedMotion: "no-preference",
 		timezoneId: timeZone,
 	})
 	const page = await context.newPage()
 	await fixDate(page, instant)
 	await fixRandom(page, seed)
+	if (isPlayed) {
+		await stopTime(page)
+	}
 	await page.goto(SITE)
 	// Paused before its first picture, the scene stays at its starting view.
-	await page.getByRole("button", { name: "Pause animation" }).click()
+	await press(page, "Pause animation")
 	await page.getByRole("img", { name: /island/i }).waitFor({ timeout: 120_000 })
+	if (isPlayed) {
+		await play(page, sceneSeconds)
+		await page.setViewportSize(viewport)
+	}
 	await page.waitForTimeout(TIME_TO_DRAW_MS)
 	const png = await page.screenshot({
 		// The controls are part of the page, not of the picture.
