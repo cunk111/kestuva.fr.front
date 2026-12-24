@@ -6,25 +6,16 @@ import {
 	DoubleSide,
 	MathUtils,
 } from "three"
+import { cavePoint, DARK_WALL, FRONT, OPENING } from "./cave-shape"
 import { VOLCANO } from "./island-layout"
 import { between, createRandom } from "./low-poly"
 import { ROCK_AT_FOOT, ROCK_AT_TOP } from "./volcano"
-import { type Facet, GROOVE_ANGLE, type Point } from "./volcano-shape"
+import type { Facet, Point } from "./volcano-shape"
 import { SPRING_HEIGHT } from "./waterfall-shape"
 
 const DARKNESS = "#080505"
 
-// The arch of the opening and the rock around it, from one foot to the other, seen from outside:
-// distances to the right of the waterfall and above its spring. Uneven, like broken rock.
-const OPENING = [
-	[-0.42, -0.4],
-	[-0.44, 0.3],
-	[-0.24, 0.68],
-	[0.08, 0.8],
-	[0.32, 0.6],
-	[0.44, 0.24],
-	[0.42, -0.4],
-] as const
+// The rock around the opening, given like OPENING.
 const SURROUND = [
 	[-0.82, -0.6],
 	[-0.78, 0.46],
@@ -35,23 +26,8 @@ const SURROUND = [
 	[0.8, -0.6],
 ] as const
 
-// Distances from the axis of the volcano, at the height of the spring.
-const FRONT = 2.32
+// How far back the rock goes, as a distance from the axis of the volcano.
 const BACK = 1.2
-// In front of where the water starts, so that it appears at the lip of the cave.
-const DARK_WALL = 2.06
-// The front leans back as it rises, like the slope.
-const LEAN = 0.2
-
-function pointAt(right: number, up: number, away: number): Point {
-	const distance = away - up * LEAN
-	const { sin, cos } = Math
-	return {
-		x: VOLCANO.x + cos(GROOVE_ANGLE) * distance + sin(GROOVE_ANGLE) * right,
-		y: SPRING_HEIGHT + up,
-		z: VOLCANO.z + sin(GROOVE_ANGLE) * distance - cos(GROOVE_ANGLE) * right,
-	}
-}
 
 // The band between two lines that have as many points.
 function band(one: readonly Point[], other: readonly Point[]): Facet[] {
@@ -83,12 +59,12 @@ function geometryOf(facets: readonly Facet[]) {
 
 function buildCave() {
 	const random = createRandom(63)
-	const opening = OPENING.map(([right, up]) => pointAt(right, up, FRONT))
+	const opening = OPENING.map(([right, up]) => cavePoint(right, up, FRONT))
 	const surround = SURROUND.map(([right, up]) =>
-		pointAt(right, up, FRONT - between(random, 0.02, 0.2)),
+		cavePoint(right, up, FRONT - between(random, 0.02, 0.2)),
 	)
 	const buried = SURROUND.map(([right, up]) =>
-		pointAt(right * 1.1, up * 1.1, BACK),
+		cavePoint(right * 1.1, up * 1.1, BACK),
 	)
 
 	const rockFacets = [...band(opening, surround), ...band(surround, buried)]
@@ -110,8 +86,8 @@ function buildCave() {
 	)
 	rock.computeVertexNormals()
 
-	const wall = OPENING.map(([right, up]) => pointAt(right, up, DARK_WALL))
-	const middle = pointAt(0, -0.4, DARK_WALL)
+	const wall = OPENING.map(([right, up]) => cavePoint(right, up, DARK_WALL))
+	const middle = cavePoint(0, -0.4, DARK_WALL)
 	const darkness = geometryOf([
 		...band(opening, wall),
 		...band(
