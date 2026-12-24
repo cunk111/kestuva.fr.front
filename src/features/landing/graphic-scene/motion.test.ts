@@ -189,6 +189,42 @@ describe("seaplane by Day (spec 004, AC1.1)", () => {
 		}
 	})
 
+	it("rises and sinks gently, never the same way at each turn", () => {
+		const heights = ONE_TURN.map((time) => dayAt(time).y)
+		expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(0.8)
+
+		// Every top of its flight in three turns. A plain wave would give them all the same height.
+		const tenths = Array.from({ length: 3 * TURN_SECONDS * 10 }, (_, tenth) => {
+			return tenth / 10
+		})
+		const tops = tenths
+			.filter(
+				(time) =>
+					dayAt(time).y > dayAt(time - 0.1).y &&
+					dayAt(time).y >= dayAt(time + 0.1).y,
+			)
+			.map((time) => dayAt(time).y)
+		expect(tops.length).toBeGreaterThan(9)
+		expect(Math.max(...tops) - Math.min(...tops)).toBeGreaterThan(0.2)
+
+		for (const time of ONE_TURN) {
+			// One second is enough to see it move, and too short for a lurch.
+			expect(Math.abs(dayAt(time + 1).y - dayAt(time).y)).toBeLessThan(0.7)
+		}
+	})
+
+	it("lifts its nose as it rises, lowers it as it sinks, and rocks from side to side", () => {
+		for (const time of ONE_TURN) {
+			const now = dayAt(time)
+			const next = dayAt(time + 0.01)
+			const forwards = Math.hypot(next.x - now.x, next.z - now.z)
+			expect(now.pitch).toBeCloseTo(Math.atan2(next.y - now.y, forwards), 1)
+			expect(Math.abs(now.pitch)).toBeLessThan(0.4)
+		}
+		const banks = ONE_TURN.map((time) => dayAt(time).bank)
+		expect(Math.max(...banks) - Math.min(...banks)).toBeGreaterThan(0.12)
+	})
+
 	it("is in the starting view at time 0, above the top of the volcano, on a wide screen and on a phone", () => {
 		for (const viewAngle of VIEW_ANGLES) {
 			for (const aspect of [16 / 9, 4 / 3, 1080 / 2340]) {
