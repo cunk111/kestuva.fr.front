@@ -43,6 +43,9 @@ export const DOCK = {
 	width: 0.9,
 } as const
 
+// Where the seaplane moors. Not placed yet.
+export const MOORING = { x: 0, z: 0, heading: 0 }
+
 // Across the water's edge, on the far side of the island.
 export const DERELICT_BOAT = {
 	x: 3.8,

@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest"
 import { STARTING_VIEW } from "../view-angle"
 import { cameraAim } from "./camera-aim"
 import { frameIsland, VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
+import { DECK_HEIGHT, dockPosts } from "./dock-shape"
 import {
 	CAMPFIRE,
+	DOCK,
 	HERMIT_CRABS,
 	HUT,
 	ISLAND_RADIUS,
 	LAKE,
+	MOORING,
 	outlineRadius,
 	PALM_TREES,
 	ROCKS,
@@ -23,6 +26,7 @@ import {
 	hermitCrabAt,
 	LAVA_BUBBLES,
 	lavaBubbleAt,
+	type SeaplanePlace,
 	START_OF_CLOCK,
 	seaplaneAt,
 	sleepBubbleAt,
@@ -129,13 +133,8 @@ describe("seaplane by Day (spec 004, AC1.1)", () => {
 		{ length: TURN_SECONDS * 10 + 1 },
 		(_, tenth) => tenth / 10,
 	)
-	const dayAt = (time: number, viewAngle = 0) => {
-		const seaplane = seaplaneAt("Day", time, viewAngle)
-		if (seaplane === undefined) {
-			throw new Error("There is no seaplane by Day.")
-		}
-		return seaplane
-	}
+	const dayAt = (time: number, viewAngle = 0) =>
+		seaplaneAt("Day", time, viewAngle)
 
 	it("flies on a circle a little wider than the island, about as high as the top of the volcano", () => {
 		const farthestShore = Math.max(
@@ -237,6 +236,226 @@ describe("seaplane by Day (spec 004, AC1.1)", () => {
 				expect(seen.y).toBeGreaterThan(
 					onScreen({ x, y, z }, viewAngle, aspect).y + 0.03,
 				)
+			}
+		}
+	})
+})
+
+describe("seaplane at Dusk (spec 004, AC1.2, AC1.3)", () => {
+	// The Dusk can start with the view at any angle.
+	const VIEW_ANGLES = Array.from(
+		{ length: 72 },
+		(_, index) => (index * Math.PI) / 36,
+	)
+	const FIRST_MINUTE = Array.from({ length: 601 }, (_, tenth) => tenth / 10)
+	const SLOW_TURN = (2 * Math.PI) / 120
+	const towardsTheViewer = ({ x, z }: SeaplanePlace, viewAngle: number) =>
+		x * Math.sin(viewAngle) + z * Math.cos(viewAngle)
+	const touchdown = (viewAngle: number) =>
+		FIRST_MINUTE.find((time) => seaplaneAt("Dusk", time, viewAngle).y <= 0) ??
+		Number.POSITIVE_INFINITY
+
+	it("comes in low over the sea, from the back of the view", () => {
+		for (const viewAngle of VIEW_ANGLES) {
+			const start = seaplaneAt("Dusk", 0, viewAngle)
+			expect(start.y).toBeGreaterThan(2)
+			expect(start.y).toBeLessThan(VOLCANO.topHeight)
+			expect(towardsTheViewer(start, viewAngle)).toBeLessThan(-25)
+			expect(start.isEngineRunning).toBe(true)
+		}
+	})
+
+	it("touches down beyond the island within about 8 seconds, in view although the view turns, on a wide screen and on a phone", () => {
+		for (const viewAngle of VIEW_ANGLES) {
+			const time = touchdown(viewAngle)
+			expect(time).toBeGreaterThan(4)
+			expect(time).toBeLessThan(8.5)
+
+			const seaplane = seaplaneAt("Dusk", time, viewAngle)
+			const viewNow = viewAngle + time * SLOW_TURN
+			expect(towardsTheViewer(seaplane, viewNow)).toBeLessThan(-18)
+			for (const aspect of [16 / 9, 4 / 3, 1080 / 2340]) {
+				const seen = onScreen(seaplane, viewNow, aspect)
+				expect(Math.abs(seen.x)).toBeLessThan(1)
+				expect(Math.abs(seen.y)).toBeLessThan(0.9)
+			}
+		}
+	})
+
+	it("is not hidden by the volcano as it touches down, in the views that the Dusk opens on", () => {
+		// The sun sets between about these angles all year round, in Paris and in New York.
+		for (let degrees = 0; degrees <= 75; degrees += 5) {
+			const viewAngle = (degrees * Math.PI) / 180
+			const time = touchdown(viewAngle)
+			const viewNow = viewAngle + time * SLOW_TURN
+			const seaplane = seaplaneAt("Dusk", time, viewAngle)
+			const flank = Array.from({ length: 8 }, (_, step) => {
+				const height = (step / 7) * VOLCANO.topHeight
+				const radius =
+					VOLCANO.radius -
+					((VOLCANO.radius - CRATER_RADIUS) * height) / VOLCANO.topHeight
+				return onScreen(
+					{
+						x: VOLCANO.x - Math.cos(viewNow) * radius,
+						y: height,
+						z: VOLCANO.z + Math.sin(viewNow) * radius,
+					},
+					viewNow,
+					16 / 9,
+				)
+			})
+			// To the left of the flank, at the height at which it is seen.
+			const seen = onScreen(seaplane, viewNow, 16 / 9)
+			const beside = flank.find(({ y }) => y >= seen.y) ?? flank.at(-1)
+			expect(seen.x).toBeLessThan((beside?.x ?? -1) - 0.02)
+		}
+	})
+
+	it("only sinks until it touches the water, then stays on it", () => {
+		for (const viewAngle of VIEW_ANGLES) {
+			const landed = touchdown(viewAngle)
+			for (const time of FIRST_MINUTE) {
+				const now = seaplaneAt("Dusk", time, viewAngle)
+				const next = seaplaneAt("Dusk", time + 0.1, viewAngle)
+				expect(next.y).toBeLessThanOrEqual(now.y)
+				expect(now.afloat).toBeLessThanOrEqual(next.afloat)
+				if (time < landed) {
+					expect(now.afloat).toBe(0)
+				} else {
+					expect(now.y).toBe(0)
+				}
+			}
+			expect(seaplaneAt("Dusk", landed + 4, viewAngle).afloat).toBe(1)
+		}
+	})
+
+	it("never crosses the island", () => {
+		for (const viewAngle of VIEW_ANGLES) {
+			for (const time of FIRST_MINUTE) {
+				const { x, z } = seaplaneAt("Dusk", time, viewAngle)
+				const shore = outlineRadius(Math.atan2(z, x))
+				expect(Math.hypot(x, z)).toBeGreaterThan(shore + 2.5)
+			}
+		}
+	})
+
+	it("never jumps, nor turns on the spot, and slows down on the water", () => {
+		for (const viewAngle of VIEW_ANGLES) {
+			const speeds = FIRST_MINUTE.map((time) => {
+				const now = seaplaneAt("Dusk", time, viewAngle)
+				const next = seaplaneAt("Dusk", time + FRAME, viewAngle)
+				expect(Math.abs(next.heading - now.heading) / FRAME).toBeLessThan(1.25)
+				expect(Math.abs(next.pitch - now.pitch) / FRAME).toBeLessThan(0.35)
+				expect(Math.abs(next.bank - now.bank) / FRAME).toBeLessThan(0.35)
+				return Math.hypot(next.x - now.x, next.z - now.z) / FRAME
+			})
+			expect(Math.max(...speeds)).toBeLessThan(10)
+			for (const [index, speed] of speeds.slice(1).entries()) {
+				expect(Math.abs(speed - (speeds[index] ?? 0))).toBeLessThan(0.2)
+			}
+			expect(speeds[190] ?? 9).toBeLessThan((speeds[80] ?? 0) / 2)
+		}
+	})
+
+	it("moors at the dock about 25 seconds after the start, stops its propeller and stays there", () => {
+		for (const viewAngle of VIEW_ANGLES) {
+			expect(seaplaneAt("Dusk", 15, viewAngle).isEngineRunning).toBe(true)
+			for (const time of [26, 40, 600]) {
+				const { x, z, heading, afloat, isEngineRunning } = seaplaneAt(
+					"Dusk",
+					time,
+					viewAngle,
+				)
+				expect(x).toBeCloseTo(MOORING.x)
+				expect(z).toBeCloseTo(MOORING.z)
+				expect(Math.cos(heading - MOORING.heading)).toBeCloseTo(1)
+				expect(afloat).toBe(1)
+				expect(isEngineRunning).toBe(false)
+			}
+			const { x, z } = seaplaneAt("Dusk", 20, viewAngle)
+			expect(Math.hypot(x - MOORING.x, z - MOORING.z)).toBeGreaterThan(1)
+		}
+	})
+
+	it("touches neither the deck nor the posts of the dock", () => {
+		const outline = [
+			// The hull, from the nose to the tail.
+			...[-0.42, 0.42].flatMap((left) =>
+				[1.5, 0.8, 0, -0.3].map((ahead) => ({ ahead, left, height: 0.3 })),
+			),
+			...[-0.34, 0.34].map((left) => ({ ahead: -0.6, left, height: 0.3 })),
+			...[-0.2, 0.2].map((left) => ({ ahead: -1.15, left, height: 0.3 })),
+			...[-1, 1].flatMap((side) => [
+				// The wing.
+				...[0.6, 1.2, 1.7, 2.1, 2.4].map((left) => ({
+					ahead: -0.13,
+					left: side * left,
+					height: 1.06,
+				})),
+				// The float under it.
+				...[
+					[-0.45, 0],
+					[-0.05, -0.14],
+					[-0.05, 0.14],
+					[0.72, 0],
+				].map(([ahead = 0, aside = 0]) => ({
+					ahead,
+					left: side * 1.62 + aside,
+					height: 0.15,
+				})),
+				// The tail.
+				...[
+					[-1.46, 0.3],
+					[-1.6, 0.74],
+					[-1.76, 0.84],
+				].map(([ahead = 0, left = 0]) => ({
+					ahead,
+					left: side * left,
+					height: 0.5,
+				})),
+			]),
+		]
+		const { sin, cos } = Math
+		const posts = dockPosts()
+		const touching: string[] = []
+		for (const viewAngle of VIEW_ANGLES) {
+			for (const time of FIRST_MINUTE.filter((time) => time > 15)) {
+				const { x, z, heading } = seaplaneAt("Dusk", time, viewAngle)
+				for (const { ahead, left, height } of outline) {
+					const point = {
+						x: x + sin(heading) * ahead + cos(heading) * left,
+						z: z + cos(heading) * ahead - sin(heading) * left,
+					}
+					const [right, forth] = [point.x - DOCK.x, point.z - DOCK.z]
+					const along = right * sin(DOCK.rotation) + forth * cos(DOCK.rotation)
+					const across = right * cos(DOCK.rotation) - forth * sin(DOCK.rotation)
+					const isOverTheDeck =
+						along < DOCK.length && Math.abs(across) < DOCK.width / 2
+					if (isOverTheDeck && height < DECK_HEIGHT + 0.2) {
+						touching.push(`deck at ${time} s`)
+					}
+					for (const post of posts) {
+						const away = Math.hypot(point.x - post.x, point.z - post.z)
+						if (away < 0.08 && height < post.top + 0.1) {
+							touching.push(`post at ${time} s`)
+						}
+					}
+				}
+			}
+		}
+		expect(touching).toEqual([])
+	})
+})
+
+describe("seaplane at Night (spec 004, AC1.4)", () => {
+	it("is moored at the dock from the start, its propeller stopped", () => {
+		for (const time of [0, 10, 600]) {
+			for (const viewAngle of [0, 2, 4]) {
+				const seaplane = seaplaneAt("Night", time, viewAngle)
+				expect(seaplane).toMatchObject(MOORING)
+				expect(seaplane.y).toBe(0)
+				expect(seaplane.afloat).toBe(1)
+				expect(seaplane.isEngineRunning).toBe(false)
 			}
 		}
 	})
