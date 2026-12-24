@@ -1,5 +1,11 @@
 import type { Theme } from "../theme/theme"
-import { type HERMIT_CRABS, MOORING } from "./island-layout"
+import {
+	type HERMIT_CRABS,
+	LAKE,
+	LAKE_LEVEL,
+	MOORING,
+	VOLCANO,
+} from "./island-layout"
 import { ALONGSIDE, type LandingPath, landingPath } from "./landing-path"
 
 // Where things are at a given time, in seconds since the scene started. These functions know
@@ -322,7 +328,27 @@ export function lavaBubbleAt(index: number, time: number): LavaBubble {
 	}
 }
 
+// The middle of the open water: the flank of the volcano covers the other side of the lake.
+const FROM_THE_VOLCANO = 0.75
+const volcanoToLake = Math.hypot(LAKE.x - VOLCANO.x, LAKE.z - VOLCANO.z)
+const OPEN_WATER = {
+	x: LAKE.x + ((LAKE.x - VOLCANO.x) / volcanoToLake) * FROM_THE_VOLCANO,
+	z: LAKE.z + ((LAKE.z - VOLCANO.z) / volcanoToLake) * FROM_THE_VOLCANO,
+}
+
 export const FISH = 3
+
+// Tom adjusts these by eye (plan 004, D6).
+const SECONDS_PER_JUMP = 10
+const JUMP_SECONDS = 1.3
+const JUMP_HEIGHT = 1.3
+const JUMP_LENGTH = 1.3
+// Deep enough to be out of sight.
+const FISH_DEPTH = 0.5
+const RIPPLE_SECONDS = 2
+// Of each 10 seconds, the part in which a jump may start.
+const EARLIEST_JUMP = 2
+const LATEST_JUMP = 7
 
 export type FishPlace = {
 	x: number
@@ -335,15 +361,63 @@ export type FishPlace = {
 	ripple: number
 }
 
-// The fish do not jump yet, and no heart rises.
-export function fishJumpAt(_index: number, _time: number): FishPlace {
-	return { x: 0, y: 0, z: 0, heading: 0, pitch: 0, ripple: 0 }
+// The three fish take turns, in another order each time. "jump" counts the jumps of all of them.
+function fishOf(jump: number) {
+	const round = Math.floor(jump / FISH)
+	const first = Math.floor(scatter(5, round) * FISH)
+	const step = scatter(6, round) < 0.5 ? 1 : 2
+	return (first + (jump % FISH) * step) % FISH
+}
+
+export function fishJumpAt(index: number, time: number): FishPlace {
+	const jump = Math.floor(time / SECONDS_PER_JUMP)
+	const start = EARLIEST_JUMP + (LATEST_JUMP - EARLIEST_JUMP) * scatter(7, jump)
+	const seconds = time - jump * SECONDS_PER_JUMP - start
+	const isItsTurn = fishOf(jump) === index
+	const share = isItsTurn ? Math.min(Math.max(seconds / JUMP_SECONDS, 0), 1) : 0
+
+	const heading = scatter(8, jump) * TURN
+	const aside = scatter(9, jump) * TURN
+	const rise = JUMP_HEIGHT + FISH_DEPTH
+	// It is back at the level of the water a little before the end of its arc. From there it sinks
+	// straight down, under the middle of its ring.
+	const goesUnder = (1 + Math.sqrt(1 - FISH_DEPTH / rise)) / 2
+	const along = JUMP_LENGTH * (Math.min(share, goesUnder) - 0.5)
+	const sinceUnder = seconds - goesUnder * JUMP_SECONDS
+	const hasRing = isItsTurn && sinceUnder > 0 && sinceUnder < RIPPLE_SECONDS
+	return {
+		x: OPEN_WATER.x + 0.3 * Math.sin(aside) + Math.sin(heading) * along,
+		y: LAKE_LEVEL - FISH_DEPTH + rise * 4 * share * (1 - share),
+		z: OPEN_WATER.z + 0.3 * Math.cos(aside) + Math.cos(heading) * along,
+		heading,
+		pitch: Math.atan2(4 * rise * (1 - 2 * share), JUMP_LENGTH),
+		ripple: hasRing ? sinceUnder / RIPPLE_SECONDS : 0,
+	}
 }
 
 export const HEARTS = 3
 
-export function heartAt(_index: number, _time: number) {
-	return { x: 0, y: 0, z: 0, size: 0, opacity: 0 }
+const HEART_SIZE = 0.27
+const HEART_SECONDS = 6
+const HEART_RISE = 2.1
+
+// A heart of the Dusk: from the water up to where it has faded away, then nothing for a while.
+export function heartAt(index: number, time: number) {
+	const secondsPerLife = 13 + index * 1.7
+	const lives = time / secondsPerLife + index * 0.31
+	const number = Math.floor(lives)
+	const life = ((lives - number) * secondsPerLife) / HEART_SECONDS
+
+	const angle = scatter(index + 20, number) * TURN
+	const distance = 0.8 * Math.sqrt(scatter(index + 30, number))
+	const sway = 0.09 * Math.sin(life * 7 + index)
+	return {
+		x: OPEN_WATER.x + Math.cos(angle) * distance + sway,
+		y: LAKE_LEVEL + HEART_RISE * life,
+		z: OPEN_WATER.z + Math.sin(angle) * distance,
+		size: HEART_SIZE,
+		opacity: Math.max(0, Math.min(1, life * 6, (1 - life) * 2.5)),
+	}
 }
 
 export const FOAM_FACETS = 26
