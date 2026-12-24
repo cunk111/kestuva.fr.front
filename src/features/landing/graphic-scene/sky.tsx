@@ -1,4 +1,3 @@
-import { useFrame } from "@react-three/fiber"
 import { useMemo, useRef } from "react"
 import {
 	BackSide,
@@ -11,10 +10,11 @@ import {
 	Object3D,
 	Vector3,
 } from "three"
-import type { Cloud } from "../cloud-place"
+import { type Cloud, cloudAt } from "../cloud-place"
 import { type Direction, skyDirection } from "../starting-view"
 import type { Sky as ResolvedSky } from "../theme/resolve-sky"
 import { assemble, between, createRandom, paint, place } from "./low-poly"
+import { useMotion } from "./scene-time"
 import type { ThemeSettings } from "./theme-settings"
 
 const SKY_RADIUS = 450
@@ -183,12 +183,13 @@ function Stars() {
 
 function OneCloud({
 	settings,
-	cloud: { direction, width },
+	cloud,
 }: {
 	settings: ThemeSettings
 	cloud: Cloud
 }) {
 	const mesh = useRef<Mesh>(null)
+	const { width } = cloud
 	const geometry = useMemo(
 		() =>
 			shadeCloud(
@@ -198,20 +199,21 @@ function OneCloud({
 			),
 		[settings, width],
 	)
-	const [x, y, z] = direction
 	// Like the sun and the moon, the cloud follows the camera, so it is seen in the same direction
 	// from every side of the island. At a fixed place it would shift by more than 10° against them
 	// as the view turns, and could cover them (AC4.3). TurningCamera has already moved the camera:
 	// it comes first in the scene.
-	useFrame(({ camera }) => {
+	useMotion((time, { camera }) => {
+		const [x, y, z] = cloudAt(cloud, time)
 		mesh.current?.position
 			.set(x, y, z)
 			.multiplyScalar(CLOUD_DISTANCE)
 			.add(camera.position)
+		// Its flat side towards the camera.
+		mesh.current?.rotation.set(0, Math.atan2(-x, -z), 0)
 	})
 	return (
-		// Its flat side towards the camera.
-		<mesh ref={mesh} geometry={geometry} rotation-y={Math.atan2(-x, -z)}>
+		<mesh ref={mesh} geometry={geometry}>
 			<meshBasicMaterial vertexColors />
 		</mesh>
 	)
