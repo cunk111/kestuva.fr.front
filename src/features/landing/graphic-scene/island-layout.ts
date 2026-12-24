@@ -43,8 +43,21 @@ export const DOCK = {
 	width: 0.9,
 } as const
 
-// Where the seaplane moors. Not placed yet.
-export const MOORING = { x: 0, z: 0, heading: 0 }
+// Where the seaplane moors: across the end of the dock, which meets its hull between the wing and the
+// tail (plan 004, D5). Its nose points along the shore, to the right as seen from the hut.
+const MOORING_BEYOND_THE_DOCK = 0.5
+const MOORING_AHEAD = 0.92
+export const MOORING = {
+	x:
+		DOCK.x +
+		Math.sin(DOCK.rotation) * (DOCK.length + MOORING_BEYOND_THE_DOCK) +
+		Math.cos(DOCK.rotation) * MOORING_AHEAD,
+	z:
+		DOCK.z +
+		Math.cos(DOCK.rotation) * (DOCK.length + MOORING_BEYOND_THE_DOCK) -
+		Math.sin(DOCK.rotation) * MOORING_AHEAD,
+	heading: DOCK.rotation + Math.PI / 2,
+} as const
 
 // Across the water's edge, on the far side of the island.
 export const DERELICT_BOAT = {

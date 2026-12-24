@@ -6,6 +6,7 @@ import {
 	DoubleSide,
 	ExtrudeGeometry,
 	type Group,
+	type Mesh,
 	Object3D,
 	RingGeometry,
 	Shape,
@@ -22,6 +23,7 @@ import {
 } from "./low-poly"
 import { seaplaneAt } from "./motion"
 import { useThemeMotion } from "./scene-time"
+import { floatAt } from "./sea-waves"
 
 // A flying boat: its hull sits on the water, a small float under each wing keeps it level, and its
 // engine stands on struts above the wing. The nose points along z, and y = 0 is the waterline.
@@ -353,33 +355,59 @@ function buildPropeller() {
 	)
 }
 
+// The same propeller once it has stopped: two blades, a little askew.
+function buildBlades() {
+	const random = createRandom(11)
+	return box(random, [0.13, 2 * PROPELLER_RADIUS, 0.04], DARK, (blades) => {
+		blades.rotation.z = 0.5
+	})
+}
+
 // It casts no shadow: the sea shows none, so a shadow would appear and vanish at the shore.
-export function Seaplane() {
+export function Seaplane({ waveHeight }: { waveHeight: number }) {
 	const geometry = useMemo(buildSeaplane, [])
 	const propeller = useMemo(buildPropeller, [])
+	const blades = useMemo(buildBlades, [])
 	const seaplane = useRef<Group>(null)
-	useThemeMotion((theme, time, viewAngle) => {
-		if (!seaplane.current) {
+	const spinning = useRef<Mesh>(null)
+	const stopped = useRef<Mesh>(null)
+	useThemeMotion((theme, time, viewAngle, sceneTime) => {
+		if (!seaplane.current || !spinning.current || !stopped.current) {
 			return
 		}
 		const place = seaplaneAt(theme, time, viewAngle)
-		seaplane.current.visible = theme === "Day"
-		if (place) {
-			seaplane.current.position.set(place.x, place.y, place.z)
-			seaplane.current.rotation.set(
-				-place.pitch,
-				place.heading,
-				-place.bank,
-				"YXZ",
-			)
-		}
+		const { afloat, isEngineRunning } = place
+		const water =
+			afloat > 0
+				? floatAt(place, sceneTime, waveHeight)
+				: { y: 0, pitch: 0, bank: 0 }
+		seaplane.current.position.set(place.x, place.y + afloat * water.y, place.z)
+		seaplane.current.rotation.set(
+			-(place.pitch + afloat * water.pitch),
+			place.heading,
+			-(place.bank + afloat * water.bank),
+			"YXZ",
+		)
+		spinning.current.visible = isEngineRunning
+		stopped.current.visible = !isEngineRunning
 	})
 	return (
 		<group ref={seaplane}>
 			<mesh geometry={geometry}>
 				<meshLambertMaterial vertexColors flatShading side={DoubleSide} />
 			</mesh>
-			<mesh geometry={propeller} position={[0, ENGINE_HEIGHT, PROPELLER_PLACE]}>
+			<mesh
+				ref={stopped}
+				geometry={blades}
+				position={[0, ENGINE_HEIGHT, PROPELLER_PLACE]}
+			>
+				<meshLambertMaterial vertexColors flatShading />
+			</mesh>
+			<mesh
+				ref={spinning}
+				geometry={propeller}
+				position={[0, ENGINE_HEIGHT, PROPELLER_PLACE]}
+			>
 				<meshBasicMaterial
 					color={CREAM}
 					vertexColors

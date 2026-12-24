@@ -63,15 +63,20 @@ export function useMotion(move: (time: number, state: RootState) => void) {
 }
 
 // The same for what each Theme tells from its start (plan 004, D3): the Theme, the seconds since it
-// was shown, and the angle of the view at that moment.
+// was shown, the angle of the view at that moment, and the time of the scene, which the sea follows.
 export function useThemeMotion(
-	move: (theme: Theme, time: number, viewAngle: number) => void,
+	move: (
+		theme: Theme,
+		time: number,
+		viewAngle: number,
+		sceneTime: number,
+	) => void,
 ) {
 	const clock = useContext(SceneClockContext)
 	useFrame(() => {
 		const { theme, time, themeStart, viewAngle } = clock.current
 		if (theme !== undefined) {
-			move(theme, time - themeStart, viewAngle)
+			move(theme, time - themeStart, viewAngle, time)
 		}
 	})
 }

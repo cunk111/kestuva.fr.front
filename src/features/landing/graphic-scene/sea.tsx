@@ -10,6 +10,7 @@ import { type Direction, turnToStartingView } from "../starting-view"
 import { outlineRadius } from "./island-layout"
 import { useMotion } from "./scene-time"
 import { buildSeaFacets } from "./sea-facets"
+import { aheadOfWaves } from "./sea-waves"
 import type { ThemeSettings } from "./theme-settings"
 
 // The shader needs the outline of the island for the foam and the shallow water. It receives the
@@ -20,15 +21,14 @@ const vertexShader = /* glsl */ `
 	uniform float time;
 	uniform float waveHeight;
 	attribute vec3 facetCentre;
+	attribute float ahead;
 	varying vec3 vPosition;
 	flat varying vec3 vFacetCentre;
 
 	void main() {
 		vFacetCentre = (modelMatrix * vec4(facetCentre, 1.0)).xyz;
-		// Each point goes up and down between its height and the opposite. Waves cross the sea, and
-		// each point is a little ahead of them or behind, or they would look like a sheet of metal.
-		// The water along the shore has no height, so it stays flat.
-		float ahead = fract(sin(dot(position.xz, vec2(12.99, 78.23))) * 43758.55) * 2.5;
+		// Each point goes up and down between its height and the opposite. The water along the shore
+		// has no height, so it stays flat. What floats follows the same waves: see sea-waves.ts.
 		float swell = cos(time * 0.8 + dot(position.xz, vec2(0.35, 0.55)) + ahead);
 		vec4 world = modelMatrix * vec4(position.x, position.y * swell * waveHeight, position.z, 1.0);
 		vPosition = world.xyz;
@@ -153,6 +153,10 @@ function buildSeaGeometry() {
 		.setAttribute(
 			"facetCentre",
 			new BufferAttribute(new Float32Array(centres), 3),
+		)
+		.setAttribute(
+			"ahead",
+			new BufferAttribute(new Float32Array(facets.flat().map(aheadOfWaves)), 1),
 		)
 }
 
