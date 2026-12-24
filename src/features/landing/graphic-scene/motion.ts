@@ -1,3 +1,4 @@
+import type { Theme } from "../theme/theme"
 import type { HERMIT_CRABS } from "./island-layout"
 
 // Where things are at a given time, in seconds since the scene started. These functions know
@@ -10,6 +11,53 @@ const LONGEST_STEP = 0.1
 
 export function advanceTime(time: number, elapsed: number) {
 	return time + Math.min(elapsed, LONGEST_STEP)
+}
+
+export type SceneClock = {
+	time: number
+	// The Theme on screen, unknown before the first picture.
+	theme: Theme | undefined
+	// The scene time at which it was shown, and the angle of the view then, as the View of
+	// view-angle.ts counts it (plan 004, D3).
+	themeStart: number
+	viewAngle: number
+}
+
+export const START_OF_CLOCK: SceneClock = {
+	time: 0,
+	theme: undefined,
+	themeStart: 0,
+	viewAngle: 0,
+}
+
+export function advanceClock(
+	clock: SceneClock,
+	_picture: {
+		elapsed: number
+		isPaused: boolean
+		theme: Theme
+		viewAngle: number
+	},
+): SceneClock {
+	return clock
+}
+
+// Angles in radians. At heading 0, the nose points towards the starting view of spec 001; it grows
+// as the seaplane turns to its left. A positive bank leans to the left.
+export type SeaplanePlace = {
+	x: number
+	y: number
+	z: number
+	heading: number
+	bank: number
+}
+
+export function seaplaneAt(
+	_theme: Theme,
+	_time: number,
+	_viewAngle: number,
+): SeaplanePlace | undefined {
+	return { x: 0, y: 0, z: 0, heading: 0, bank: 0 }
 }
 
 export type HermitCrabPlace = (typeof HERMIT_CRABS)[number]
