@@ -1,4 +1,5 @@
 import type { Theme } from "../theme/theme"
+import { cavePoint, FRONT } from "./cave-shape"
 import {
 	type HERMIT_CRABS,
 	LAKE,
@@ -245,13 +246,122 @@ export type ParrotPlace = {
 	spread: number
 }
 
-// Not written yet.
+// Tom adjusts these by eye (plan 004, D7).
+const PARROT_RADIUS = 3.4
+const PARROT_HEIGHT = 5.9
+const PARROT_SECONDS_PER_CIRCLE = 12
+const PARROT_BANK = 0.35
+// Both waves start at their lowest, to hide it better behind the volcano.
+const PARROT_LIFTS: readonly AirWave[] = [
+	{ size: 0.2, seconds: 4.3, shift: -Math.PI / 2 },
+	{ size: 0.1, seconds: 2.7, shift: -Math.PI / 2 },
+]
+const SECONDS_PER_FLAP = 0.42
+
+// Down at time 0, for the same reason.
+function flapAt(time: number) {
+	return 0.15 - 0.6 * Math.cos((time / SECONDS_PER_FLAP) * TURN)
+}
+
+const PARROT_SPEED = (TURN * PARROT_RADIUS) / PARROT_SECONDS_PER_CIRCLE
+
+// It turns the other way round from the seaplane, and starts behind the volcano.
+function circleTheVolcano(time: number, viewAngle: number): ParrotPlace {
+	const angle = viewAngle + Math.PI - (time / PARROT_SECONDS_PER_CIRCLE) * TURN
+	return {
+		x: VOLCANO.x + Math.sin(angle) * PARROT_RADIUS,
+		y: PARROT_HEIGHT + waveAt(PARROT_LIFTS, time),
+		z: VOLCANO.z + Math.cos(angle) * PARROT_RADIUS,
+		heading: angle - TURN / 4,
+		pitch: Math.atan2(riseAt(PARROT_LIFTS, time), PARROT_SPEED),
+		bank: -PARROT_BANK,
+		flap: flapAt(time),
+		spread: 1,
+	}
+}
+
+// Tom adjusts these by eye (plan 004, D7): one loop in each stretch of this many seconds, at a
+// moment that changes, and how long it lasts.
+const SECONDS_PER_LOOP = 16
+const LOOP_SECONDS = 4.6
+const EARLIEST_LOOP = 3
+const LATEST_LOOP = 11
+// The loop goes out from the cave, over the lake. Distances are those of cave-shape.ts.
+const LOOP_START = 1.35
+const LOOP_LENGTH = 5.2
+const LOOP_WIDTH = 3.9
+const LOOP_RISE = 1.4
+// Above the water that comes out of the cave.
+const ABOVE_THE_SPRING = 0.33
+const LOOP_BANK = 0.28
+const STEEPEST_BANK = 0.8
+
+// Where the loop goes, from 0 to 1: straight out of the cave, round, and straight back in.
+function onLoop(share: number) {
+	const turn = Math.min(Math.max(share, 0), 1) * Math.PI
+	const out = Math.sin(turn)
+	const away = LOOP_START + LOOP_LENGTH * out
+	return {
+		...cavePoint(
+			LOOP_WIDTH * out ** 2 * Math.cos(turn),
+			ABOVE_THE_SPRING + LOOP_RISE * out ** 2,
+			away,
+		),
+		away,
+	}
+}
+
+function flyOutOfTheCave(time: number): ParrotPlace | undefined {
+	const loop = Math.floor(time / SECONDS_PER_LOOP)
+	const start =
+		EARLIEST_LOOP + (LATEST_LOOP - EARLIEST_LOOP) * scatter(40, loop)
+	const progress = (time - loop * SECONDS_PER_LOOP - start) / LOOP_SECONDS
+	if (progress < 0 || progress > 1) {
+		return undefined
+	}
+	// It goes faster and faster: quickly back to its cave.
+	const share = progress * (0.75 + 0.25 * progress)
+
+	const { away, ...place } = onLoop(share)
+	const headingOf = (from: number, to: number) => {
+		const [a, b] = [onLoop(from), onLoop(to)]
+		return {
+			heading: Math.atan2(b.x - a.x, b.z - a.z),
+			pitch: Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z)),
+		}
+	}
+	const { heading, pitch } = headingOf(share - 0.01, share + 0.01)
+	const before = headingOf(share - 0.03, share - 0.01).heading
+	const after = headingOf(share + 0.01, share + 0.03).heading
+	// How sharply it turns, to its left when positive.
+	const turning = Math.atan2(Math.sin(after - before), Math.cos(after - before))
+	const bank = (LOOP_BANK * turning * 25) / LOOP_SECONDS
+	return {
+		...place,
+		heading,
+		pitch,
+		bank: Math.min(Math.max(bank, -STEEPEST_BANK), STEEPEST_BANK),
+		flap: flapAt(time),
+		// Its open wings would not go through the opening.
+		spread: eased(FRONT + 0.1, FRONT + 1.2, away),
+	}
+}
+
+// Where the parrot is, in seconds since the Theme was shown, or undefined while it is out of sight:
+// at Night, and at Dusk while it waits in its cave.
 export function parrotAt(
-	_theme: Theme,
-	_time: number,
-	_viewAngle: number,
+	theme: Theme,
+	time: number,
+	viewAngle: number,
 ): ParrotPlace | undefined {
-	return undefined
+	switch (theme) {
+		case "Day":
+			return circleTheVolcano(time, viewAngle)
+		case "Dusk":
+			return flyOutOfTheCave(time)
+		case "Night":
+			return undefined
+	}
 }
 
 export type HermitCrabPlace = (typeof HERMIT_CRABS)[number]
