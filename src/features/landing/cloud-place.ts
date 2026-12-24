@@ -1,8 +1,8 @@
 import { type Direction, directionAt } from "./starting-view"
 
-// The one cloud of the sky: where its middle is seen from the camera, and how wide it looks, in
-// degrees.
-export type Cloud = { direction: Direction; width: number }
+// The one cloud of the sky: where its middle is seen from the camera, how wide it looks, and how far
+// it drifts along the horizon on each side of that direction (plan 004, D8). In degrees.
+export type Cloud = { direction: Direction; width: number; swing: number }
 
 const SMALLEST_WIDTH = 6
 const LARGEST_WIDTH = 14
@@ -27,7 +27,7 @@ function drawCloud(random: () => number): Cloud {
 	const width = SMALLEST_WIDTH + random() * (LARGEST_WIDTH - SMALLEST_WIDTH)
 	const angle = random() * 360
 	const height = LOWEST_HEIGHT + random() * (HIGHEST_HEIGHT - LOWEST_HEIGHT)
-	return { direction: directionAt(angle, height), width }
+	return { direction: directionAt(angle, height), width, swing: 0 }
 }
 
 // A cloud of a random size at a random place, low over the sea and never in front of the
@@ -48,4 +48,9 @@ export function placeCloud(
 		cloud = drawCloud(random)
 	}
 	return cloud
+}
+
+// Not written yet.
+export function cloudAt({ direction }: Cloud, _time: number): Direction {
+	return direction
 }
