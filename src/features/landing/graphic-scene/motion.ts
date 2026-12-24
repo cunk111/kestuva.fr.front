@@ -32,14 +32,17 @@ export const START_OF_CLOCK: SceneClock = {
 
 export function advanceClock(
 	clock: SceneClock,
-	_picture: {
-		elapsed: number
-		isPaused: boolean
-		theme: Theme
-		viewAngle: number
-	},
+	{
+		elapsed,
+		isPaused,
+		theme,
+		viewAngle,
+	}: { elapsed: number; isPaused: boolean; theme: Theme; viewAngle: number },
 ): SceneClock {
-	return clock
+	const time = isPaused ? clock.time : advanceTime(clock.time, elapsed)
+	return theme === clock.theme
+		? { ...clock, time }
+		: { time, theme, themeStart: time, viewAngle }
 }
 
 // Angles in radians. At heading 0, the nose points towards the starting view of spec 001; it grows
@@ -52,12 +55,33 @@ export type SeaplanePlace = {
 	bank: number
 }
 
+// Tom adjusts these by eye (plan 004, D2).
+const FLIGHT_RADIUS = 12
+const FLIGHT_HEIGHT = 7
+const SECONDS_PER_CIRCLE = 40
+const FLIGHT_BANK = 0.26
+// Where the circle starts, from the direction of the viewer: on the far side of the island, a little
+// to the right. The seaplane then crosses the view from right to left, above the volcano.
+const FLIGHT_START = Math.PI - 0.5
+
+// Where the seaplane is, in seconds since the Theme was shown. "viewAngle" is the angle of the view
+// at that moment. It flies by Day only, for now.
 export function seaplaneAt(
-	_theme: Theme,
-	_time: number,
-	_viewAngle: number,
+	theme: Theme,
+	time: number,
+	viewAngle: number,
 ): SeaplanePlace | undefined {
-	return { x: 0, y: 0, z: 0, heading: 0, bank: 0 }
+	if (theme !== "Day") {
+		return undefined
+	}
+	const angle = viewAngle + FLIGHT_START + (time / SECONDS_PER_CIRCLE) * TURN
+	return {
+		x: Math.sin(angle) * FLIGHT_RADIUS,
+		y: FLIGHT_HEIGHT,
+		z: Math.cos(angle) * FLIGHT_RADIUS,
+		heading: angle + TURN / 4,
+		bank: FLIGHT_BANK,
+	}
 }
 
 export type HermitCrabPlace = (typeof HERMIT_CRABS)[number]
