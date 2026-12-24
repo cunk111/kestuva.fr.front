@@ -81,7 +81,7 @@ export function GraphicScene({
 				<Lighting settings={settings} direction={light} />
 				<Sea settings={settings} startingAngle={startingAngle} body={body} />
 				<Island settings={settings} />
-				<Seaplane />
+				<Seaplane waveHeight={settings.sea.waveHeight} />
 			</SceneTime>
 			<FirstPicture onDrawn={onReady} />
 		</Canvas>

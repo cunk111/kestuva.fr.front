@@ -1,5 +1,6 @@
 import type { Theme } from "../theme/theme"
-import type { HERMIT_CRABS } from "./island-layout"
+import { type HERMIT_CRABS, MOORING } from "./island-layout"
+import { ALONGSIDE, type LandingPath, landingPath } from "./landing-path"
 
 // Where things are at a given time, in seconds since the scene started. These functions know
 // nothing of React or three.js, so they are tested without a browser or a real clock.
@@ -55,7 +56,8 @@ export type SeaplanePlace = {
 	// Positive when the nose points up.
 	pitch: number
 	bank: number
-	// How much the water carries it, from 0 (in the air) to 1.
+	// How much the water carries it, from 0 (in the air) to 1. Its height, pitch and bank are then those
+	// of a flat sea: sea-waves.ts adds the waves.
 	afloat: number
 	isEngineRunning: boolean
 }
@@ -101,25 +103,7 @@ function riseAt(waves: readonly AirWave[], time: number) {
 
 const FLIGHT_SPEED = (TURN * FLIGHT_RADIUS) / SECONDS_PER_CIRCLE
 
-// Where the seaplane is, in seconds since the Theme was shown. "viewAngle" is the angle of the view
-// at that moment. It flies by Day only, for now.
-export function seaplaneAt(
-	theme: Theme,
-	time: number,
-	viewAngle: number,
-): SeaplanePlace {
-	if (theme !== "Day") {
-		return {
-			x: 0,
-			y: 0,
-			z: 0,
-			heading: 0,
-			pitch: 0,
-			bank: 0,
-			afloat: 0,
-			isEngineRunning: false,
-		}
-	}
+function flyAroundTheIsland(time: number, viewAngle: number): SeaplanePlace {
 	const angle = viewAngle + FLIGHT_START + (time / SECONDS_PER_CIRCLE) * TURN
 	return {
 		x: Math.sin(angle) * FLIGHT_RADIUS,
@@ -131,6 +115,113 @@ export function seaplaneAt(
 		bank: FLIGHT_BANK + waveAt(ROCKING, time),
 		afloat: 0,
 		isEngineRunning: true,
+	}
+}
+
+// Tom adjusts these by eye (plan 004, D1), in seconds since the Dusk was shown: when the seaplane
+// touches the water, when it lies beside the dock with its engine off, and when it is moored.
+const TOUCHDOWN = 6.5
+const ENGINE_STOPS = 21.5
+const DRIFT_STARTS = 20.5
+export const MOORED = 25.5
+
+const APPROACH_HEIGHT = 4
+const SLOWEST_APPROACH = 3.5
+// How it slows down on the water: 1 would be a sudden stop, 2 a steady braking.
+const BRAKING = 2.1
+// The nose lifts for the touchdown, then comes down as the hull settles.
+const NOSE_LIFT = 0.3
+const NOSE_LIFT_STARTS = 3
+const HULL_SETTLED = 11
+// How much it leans, for each radian that it turns in two seconds, and when it levels its wing.
+const APPROACH_BANK = 0.8
+const LEVELS_ITS_WING = 2
+// It comes to the dock tail first, or its float would catch the last post.
+const DRIFT_YAW = 0.18
+
+function between(from: number, to: number, time: number) {
+	return Math.min(Math.max((time - from) / (to - from), 0), 1)
+}
+
+// The same, with a slow start and a slow end.
+function eased(from: number, to: number, time: number) {
+	const share = between(from, to, time)
+	return share * share * (3 - 2 * share)
+}
+
+// The path is the same as long as the view the Dusk was shown with is: no need to work it out again
+// for each picture.
+let lastPath: { viewAngle: number; path: LandingPath } | undefined
+
+function pathFrom(viewAngle: number) {
+	if (lastPath?.viewAngle !== viewAngle) {
+		lastPath = { viewAngle, path: landingPath(viewAngle) }
+	}
+	return lastPath.path
+}
+
+function landAndMoor(time: number, viewAngle: number): SeaplanePlace {
+	const { at, run } = pathFrom(viewAngle)
+	const secondsOnWater = ENGINE_STOPS - TOUCHDOWN
+	const speed = Math.max(SLOWEST_APPROACH, (BRAKING * run) / secondsOnWater)
+	// It touches the water at the speed it flies at, and stops beside the dock.
+	const braking = (speed * secondsOnWater) / run
+	const left = 1 - between(TOUCHDOWN, ENGINE_STOPS, time)
+	const { x, z, heading } = at(
+		time < TOUCHDOWN ? (time - TOUCHDOWN) * speed : run * (1 - left ** braking),
+	)
+	// How far it turns in two seconds, the last one and the next.
+	const turning =
+		at((time - TOUCHDOWN + 1) * speed).heading -
+		at((time - TOUCHDOWN - 1) * speed).heading
+
+	// The end of the dock is on its left: the last stretch is a slow drift to that side.
+	const drift = eased(DRIFT_STARTS, MOORED, time)
+	const inTheAir = 1 - between(0, TOUCHDOWN, time)
+	const sinking = ((-1.6 * APPROACH_HEIGHT) / TOUCHDOWN) * inTheAir ** 0.6
+	const noseLift =
+		eased(NOSE_LIFT_STARTS, TOUCHDOWN, time) *
+		(1 - eased(TOUCHDOWN, HULL_SETTLED, time))
+	return {
+		x: x + Math.cos(heading) * ALONGSIDE * drift,
+		y: APPROACH_HEIGHT * inTheAir ** 1.6,
+		z: z - Math.sin(heading) * ALONGSIDE * drift,
+		heading: heading - DRIFT_YAW * driftYaw(drift, time),
+		pitch: Math.atan2(sinking, speed) + NOSE_LIFT * noseLift,
+		bank:
+			(APPROACH_BANK * turning + waveAt(ROCKING, time)) *
+			(1 - eased(LEVELS_ITS_WING, TOUCHDOWN, time)),
+		afloat: eased(TOUCHDOWN, TOUCHDOWN + 2, time),
+		isEngineRunning: time < ENGINE_STOPS,
+	}
+}
+
+// Turns its nose away from the dock before the drift, and back in the last stretch only.
+function driftYaw(drift: number, time: number) {
+	return eased(DRIFT_STARTS - 3, DRIFT_STARTS, time) * (1 - drift ** 3)
+}
+
+// Where the seaplane is, in seconds since the Theme was shown. "viewAngle" is the angle of the view
+// at that moment.
+export function seaplaneAt(
+	theme: Theme,
+	time: number,
+	viewAngle: number,
+): SeaplanePlace {
+	switch (theme) {
+		case "Day":
+			return flyAroundTheIsland(time, viewAngle)
+		case "Dusk":
+			return landAndMoor(time, viewAngle)
+		case "Night":
+			return {
+				...MOORING,
+				y: 0,
+				pitch: 0,
+				bank: 0,
+				afloat: 1,
+				isEngineRunning: false,
+			}
 	}
 }
 
