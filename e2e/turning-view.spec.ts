@@ -5,6 +5,9 @@ import { fixRandom } from "./fix-random"
 // Software WebGL compiles the shaders slowly on a CI runner.
 const SCENE_TIMEOUT_MS = 30_000
 
+// On a slow CI runner, 10 seconds were once not enough to see the view stand still.
+const STOP_TIMEOUT_MS = 20_000
+
 // Software WebGL draws a small picture more than twice as fast as a full screen. On a slow CI
 // runner, these tests came close to their time limit or went past it.
 const SMALL_SCREEN = { width: 640, height: 400 }
@@ -35,7 +38,9 @@ async function isTurning(page: Page) {
 
 // A slow CI runner still shows for a moment the pictures drawn earlier.
 async function expectToStopTurning(page: Page) {
-	await expect.poll(() => isTurning(page), { timeout: 10_000 }).toBe(false)
+	await expect
+		.poll(() => isTurning(page), { timeout: STOP_TIMEOUT_MS })
+		.toBe(false)
 }
 
 async function pause(page: Page) {
@@ -52,6 +57,8 @@ async function dragSideways(page: Page) {
 }
 
 test.describe("Turning around the island", () => {
+	// Playwright's 30 seconds for a whole test would end it before STOP_TIMEOUT_MS does.
+	test.describe.configure({ timeout: 60_000 })
 	test.use({ timezoneId: "Europe/Paris", viewport: SMALL_SCREEN })
 
 	test("turns slowly on its own, until a drag stops it for good (AC6.7, AC6.11)", async ({
