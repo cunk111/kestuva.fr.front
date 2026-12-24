@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { type Cloud, placeCloud } from "./cloud-place"
+import { type Cloud, cloudAt, placeCloud } from "./cloud-place"
 import { type Direction, skyDirection } from "./starting-view"
 import { resolveSky } from "./theme/resolve-sky"
 
@@ -100,5 +100,77 @@ describe("placeCloud", () => {
 		expect(eighths.size).toBe(8)
 		expect(Math.min(...clouds.map(heightOf))).toBeGreaterThan(2)
 		expect(Math.max(...clouds.map(heightOf))).toBeLessThan(6)
+	})
+})
+
+describe("cloudAt (spec 004, AC4.1, AC4.2)", () => {
+	const FIVE_MINUTES = Array.from({ length: 5 * 60 * 10 }, (_, tenth) => {
+		return tenth / 10
+	})
+	const cloud = placeCloud(shuffled(7), [])
+	// How far it has drifted since the page opened, in degrees: to the right when positive.
+	const driftAt = (time: number) => {
+		const [x, , z] = cloudAt(cloud, time)
+		const [startX, , startZ] = cloud.direction
+		return Math.atan2(startX * z - startZ * x, startX * x + startZ * z) / DEGREE
+	}
+
+	it("never covers the moon or the Dusk sun, at any moment of its drift", () => {
+		// Twenty moments of the drift, over more than a full swing.
+		const moments = Array.from({ length: 20 }, (_, step) => step * 7)
+		const gaps = draw([MOON, DUSK_SUN]).flatMap((drawn) =>
+			moments.flatMap((time) => {
+				const direction = cloudAt(drawn, time)
+				return [MOON, DUSK_SUN].map(
+					(body) => degreesBetween(direction, body) - drawn.width / 2,
+				)
+			}),
+		)
+
+		expect(Math.min(...draw([MOON]).map(({ swing }) => swing))).toBeGreaterThan(
+			2,
+		)
+		expect(gaps.reduce((least, gap) => Math.min(least, gap))).toBeGreaterThan(
+			SUN_RADIUS,
+		)
+	})
+
+	it("starts where the cloud was placed, as the Fallback picture shows it", () => {
+		expect(degreesBetween(cloudAt(cloud, 0), cloud.direction)).toBeLessThan(
+			0.001,
+		)
+	})
+
+	it("drifts to one side, then to the other, along the horizon", () => {
+		const drifts = FIVE_MINUTES.map(driftAt)
+		expect(Math.max(...drifts)).toBeGreaterThan(3)
+		expect(Math.min(...drifts)).toBeLessThan(-3)
+		expect(Math.max(...drifts)).toBeLessThan(15)
+
+		for (const time of FIVE_MINUTES) {
+			expect(cloudAt(cloud, time)[1]).toBeCloseTo(cloud.direction[1])
+		}
+	})
+
+	it("takes a couple of minutes to go there and back", () => {
+		const drifts = FIVE_MINUTES.map(driftAt)
+		const returns = FIVE_MINUTES.filter(
+			(_, index) =>
+				index > 0 && (drifts[index - 1] ?? 0) < 0 && (drifts[index] ?? 0) >= 0,
+		)
+		expect(returns.length).toBeGreaterThan(0)
+		expect(returns[0]).toBeGreaterThan(90)
+		expect(returns[0]).toBeLessThan(150)
+	})
+
+	it("moves slowly, and never changes speed suddenly", () => {
+		const speeds = FIVE_MINUTES.map((time) => driftAt(time + 1) - driftAt(time))
+		const changes = speeds.slice(1).map((speed, index) => {
+			return Math.abs(speed - (speeds[index] ?? 0))
+		})
+		// Much slower than the view, which turns by 3° each second.
+		expect(Math.max(...speeds.map(Math.abs))).toBeLessThan(1)
+		expect(Math.max(...speeds)).toBeGreaterThan(0.1)
+		expect(Math.max(...changes)).toBeLessThan(0.01)
 	})
 })
