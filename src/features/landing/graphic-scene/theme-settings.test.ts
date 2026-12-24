@@ -18,6 +18,17 @@ function chroma(color: string) {
 	return Math.max(r, g, b) - Math.min(r, g, b)
 }
 
+// How bright a colour looks, from 0 (black) to 1 (white). three.js keeps the channels of a colour
+// linear, as the formula of WCAG 2 asks.
+function luminance(color: string) {
+	const { r, g, b } = new Color(color)
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+// The contrast of WCAG 2, from 1 (none) to 21. Below 1, the "light" colour is the darker one.
+const contrast = (light: string, dark: string) =>
+	(luminance(light) + 0.05) / (luminance(dark) + 0.05)
+
 // Pink: more red than blue, and more blue than green.
 function isPinkish(color: string) {
 	const { r, g, b } = new Color(color)
@@ -132,7 +143,38 @@ describe("Theme settings", () => {
 	})
 
 	it("keep the Day sea of spec 002 (spec 003, AC5.2)", () => {
-		expect(THEME_SETTINGS.Day.sea).toEqual(DAY_SEA_OF_002)
+		expect(THEME_SETTINGS.Day.sea).toMatchObject(DAY_SEA_OF_002)
+	})
+
+	it("make the far sea clearly darker than the sky above it at Dusk and Night (spec 004, AC5.1, AC5.2)", () => {
+		const { Dusk, Night } = THEME_SETTINGS
+
+		expect(contrast(Dusk.sky.horizon, Dusk.sea.far)).toBeGreaterThan(2.5)
+		expect(contrast(Night.sky.horizon, Night.sea.far)).toBeGreaterThan(1.8)
+	})
+
+	it("make the Dusk far sea a blood orange (spec 004, AC5.2)", () => {
+		const { sky, sea } = THEME_SETTINGS.Dusk
+
+		// Redder than the orange of the sky, and vivid: a dull orange is brown.
+		expect(hue(sea.far)).toBeLessThan(hue(sky.horizon))
+		expect(new Color(sea.far).getHSL({ h: 0, s: 0, l: 0 }).s).toBeGreaterThan(
+			0.5,
+		)
+	})
+
+	it("make the Night far sea darker than the sea near the island (spec 004, AC5.1)", () => {
+		const { sea } = THEME_SETTINGS.Night
+
+		expect(luminance(sea.far)).toBeLessThan(luminance(sea.middle))
+	})
+
+	it("let the far sea of the Day fade into the sky, as in spec 003 (spec 004, D9)", () => {
+		for (const sky of [HIGH_SUN, LOW_SUN]) {
+			const settings = themeSettings("Day", sky)
+
+			expect(settings.sea.far).toBe(settings.sky.horizon)
+		}
 	})
 
 	it("make the Dusk and Night seas glitter with the sun or the moon, and not the Day sea (spec 002, AC3.2)", () => {
