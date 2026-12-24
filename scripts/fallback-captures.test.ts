@@ -59,6 +59,16 @@ describe("the captures of the Fallback pictures (plan 002, D15)", () => {
 		).toBe("Day")
 	})
 
+	it("take the Dusk on the longest day, about ten minutes after the sunset (plan 004, D11)", () => {
+		const { timeZone, instant } = captureOf("Dusk")
+
+		expect(instant.toISOString()).toMatch(/-06-21T/)
+		const minutesBefore = (minutes: number) =>
+			resolveTheme(new Date(instant.getTime() - minutes * MINUTE), timeZone)
+		expect(minutesBefore(8)).toBe("Dusk")
+		expect(minutesBefore(12)).toBe("Day")
+	})
+
 	it("take the Night on a waxing crescent, according to moon-phase.ts (AC5.1)", () => {
 		const { timeZone, instant } = captureOf("Night")
 		const { phase, isWaxing } = moonPhase(instant)

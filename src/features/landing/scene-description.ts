@@ -21,7 +21,7 @@ const ISLAND: Readonly<Record<Theme, string>> = {
 }
 
 // What a screen reader announces for the Graphic Scene (AC5.4), without the sun or the moon.
-export const SCENE_DESCRIPTIONS: Readonly<Record<Theme, string>> = {
+export const PICTURE_DESCRIPTIONS: Readonly<Record<Theme, string>> = {
 	Day: `A small pirate island ${SKY.Day}: ${ISLAND.Day}`,
 	Dusk: `A small pirate island ${SKY.Dusk}: ${ISLAND.Dusk}`,
 	Night: `A small pirate island ${SKY.Night}: ${ISLAND.Night}`,
@@ -59,6 +59,6 @@ function skyOf(theme: Theme, sky: Sky) {
 // description of the island alone.
 export function describeScene(theme: Theme, sky?: Sky): string {
 	return sky === undefined
-		? SCENE_DESCRIPTIONS[theme]
+		? PICTURE_DESCRIPTIONS[theme]
 		: `A small pirate island ${skyOf(theme, sky)}: ${ISLAND[theme]}`
 }

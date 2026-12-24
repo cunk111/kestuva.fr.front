@@ -6,7 +6,8 @@ const { steps, files, seeds, fakeContext } = vi.hoisted(() => {
 	const files = new Map<string, string>()
 	const seeds: unknown[] = []
 	type Options = { viewport?: { width: number }; timezoneId?: string }
-	const fakePage = ({ viewport, timezoneId }: Options) => {
+	const fakePage = ({ viewport: opening, timezoneId }: Options) => {
+		let viewport = opening
 		let now = "no date"
 		// A page may only be opened once its random numbers are fixed, or its cloud would change at
 		// every run.
@@ -20,9 +21,15 @@ const { steps, files, seeds, fakeContext } = vi.hoisted(() => {
 			addInitScript: async (script: unknown, argument: unknown) => {
 				if (String(script).includes("Math.random")) {
 					seed = argument
+				} else if (String(script).includes("performance.now")) {
+					steps.push("stop time")
 				} else {
 					fixDate(argument)
 				}
+			},
+			setViewportSize: async (size: { width: number }) => {
+				viewport = size
+				steps.push(`resize ${size.width}`)
 			},
 			goto: async (url: string) => {
 				steps.push(`open ${url} ${viewport?.width} ${timezoneId} ${now}`)
@@ -41,9 +48,17 @@ const { steps, files, seeds, fakeContext } = vi.hoisted(() => {
 				steps.push(style.includes("display: none") ? "bare shot" : "shot")
 				return Buffer.from(`${timezoneId} ${now} ${viewport?.width}`)
 			},
-			// Stands for the conversion, which only a browser can do, and for fixing the date.
+			// Stands for the conversion, which only a browser can do, for fixing the date and for playing
+			// the scene.
 			evaluate: async (_script: unknown, argument: unknown) => {
 				fixDate(argument)
+				if (
+					typeof argument === "object" &&
+					argument !== null &&
+					"pictures" in argument
+				) {
+					steps.push(`play ${argument.pictures}`)
+				}
 				return typeof argument === "object" &&
 					argument !== null &&
 					"source" in argument
@@ -82,7 +97,7 @@ vi.mock("node:fs/promises", () => ({
 }))
 
 const DAY = "Europe/Paris 2027-03-20T13:00:00.000Z"
-const DUSK = "Europe/Paris 2027-03-20T18:10:00.000Z"
+const DUSK = "Europe/Paris 2027-06-21T20:08:00.000Z"
 const NIGHT = "Europe/Paris 2027-03-12T22:00:00.000Z"
 
 it("writes each Theme for a wide and a tall screen, opened at its moment in Paris, from the still starting view, without controls (AC4.5, plan 002 D15)", async () => {
@@ -110,6 +125,24 @@ it("writes each Theme for a wide and a tall screen, opened at its moment in Pari
 	for (const seed of seeds) {
 		expect(seed).toEqual(expect.any(Number))
 	}
+	// At Dusk, the scene plays until the seaplane is moored, from a view that no longer turns, in a
+	// small window (plan 004, D11).
+	const dusk = steps.indexOf(`open http://localhost:3000 640 ${DUSK}`)
+	expect(steps.slice(dusk - 1, dusk + 12)).toEqual([
+		"stop time",
+		`open http://localhost:3000 640 ${DUSK}`,
+		"click Pause animation",
+		"scene ready",
+		"click Turn view left",
+		"play 20",
+		"click Turn view right",
+		"play 20",
+		"click Pause animation",
+		"play 750",
+		"click Pause animation",
+		"resize 2560",
+		"bare shot",
+	])
 	// The Theme toggle would put the Day sun at solar noon and keep the view of the first Theme.
 	expect(steps.filter((step) => /^click (Day|Dusk|Night)/.test(step))).toEqual(
 		[],
