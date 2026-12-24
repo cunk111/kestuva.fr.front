@@ -363,7 +363,7 @@ export function Seaplane() {
 			return
 		}
 		const place = seaplaneAt(theme, time, viewAngle)
-		seaplane.current.visible = place !== undefined
+		seaplane.current.visible = theme === "Day"
 		if (place) {
 			seaplane.current.position.set(place.x, place.y, place.z)
 			seaplane.current.rotation.set(

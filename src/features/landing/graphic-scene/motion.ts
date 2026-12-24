@@ -55,6 +55,9 @@ export type SeaplanePlace = {
 	// Positive when the nose points up.
 	pitch: number
 	bank: number
+	// How much the water carries it, from 0 (in the air) to 1.
+	afloat: number
+	isEngineRunning: boolean
 }
 
 // Tom adjusts these by eye (plan 004, D2).
@@ -104,9 +107,18 @@ export function seaplaneAt(
 	theme: Theme,
 	time: number,
 	viewAngle: number,
-): SeaplanePlace | undefined {
+): SeaplanePlace {
 	if (theme !== "Day") {
-		return undefined
+		return {
+			x: 0,
+			y: 0,
+			z: 0,
+			heading: 0,
+			pitch: 0,
+			bank: 0,
+			afloat: 0,
+			isEngineRunning: false,
+		}
 	}
 	const angle = viewAngle + FLIGHT_START + (time / SECONDS_PER_CIRCLE) * TURN
 	return {
@@ -117,6 +129,8 @@ export function seaplaneAt(
 		// The nose points where the seaplane goes.
 		pitch: Math.atan2(riseAt(LIFTS, time), FLIGHT_SPEED),
 		bank: FLIGHT_BANK + waveAt(ROCKING, time),
+		afloat: 0,
+		isEngineRunning: true,
 	}
 }
 

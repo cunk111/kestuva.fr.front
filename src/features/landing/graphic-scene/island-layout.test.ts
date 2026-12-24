@@ -11,6 +11,7 @@ import {
 	ISLAND_RADIUS,
 	LAKE,
 	LAKE_LEVEL,
+	MOORING,
 	outlineRadius,
 	PALM_TREES,
 	type Place,
@@ -207,6 +208,40 @@ describe("island layout", () => {
 					object.size + DOCK.width / 2,
 				)
 			}
+		}
+	})
+
+	it("moors the seaplane across the end of the dock, over the sea (spec 004, D5)", () => {
+		const { sin, cos } = Math
+		const { x, z, heading } = MOORING
+		// Across: at a right angle to the dock.
+		expect(cos(heading - DOCK.rotation)).toBeCloseTo(0)
+
+		// Its hull, about 0.35 wide on each side there, lies just beyond the last plank.
+		const fromStart = {
+			along:
+				(x - DOCK.x) * sin(DOCK.rotation) + (z - DOCK.z) * cos(DOCK.rotation),
+			across:
+				(x - DOCK.x) * cos(DOCK.rotation) - (z - DOCK.z) * sin(DOCK.rotation),
+		}
+		expect(fromStart.along - DOCK.length).toBeGreaterThan(0.4)
+		expect(fromStart.along - DOCK.length).toBeLessThan(0.7)
+		// The dock meets it behind the wing, which is in front of its middle.
+		expect(fromStart.across).toBeGreaterThan(0.6)
+		expect(fromStart.across).toBeLessThan(1.2)
+
+		// Its nose, its tail and the tips of its wing are over the water, clear of the sand.
+		for (const [ahead, left] of [
+			[1.7, 0],
+			[-2, 0],
+			[0.3, 2.45],
+			[0.3, -2.45],
+		] as const) {
+			const end = {
+				x: x + sin(heading) * ahead + cos(heading) * left,
+				z: z + cos(heading) * ahead - sin(heading) * left,
+			}
+			expect(shareOfTheWayToTheSea(end)).toBeGreaterThan(1.05)
 		}
 	})
 
