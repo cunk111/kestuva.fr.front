@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { expect, type Page, test } from "@playwright/test"
 import { fixDate } from "./fix-date"
 import { fixRandom } from "./fix-random"
+import { playPictures, stopTime } from "./step-time"
 
 // Software WebGL compiles the shaders slowly on a CI runner.
 const SCENE_TIMEOUT_MS = 30_000
@@ -9,31 +10,16 @@ const SCENE_TIMEOUT_MS = 30_000
 // So wide that three pictures show the sky all around the island: each one covers 127°.
 const WIDE_SCREEN = { width: 800, height: 125 }
 
-// The scene moves only when the test says so: otherwise the view would have turned by another
-// angle at each opening, and two pictures of the same sky would never be the same.
-function stopTime() {
-	let now = 1_000
-	performance.now = () => now
-	window.addEventListener("move-time", () => {
-		now += 100
-	})
-}
-
-// Long enough for the view to finish turning or tilting.
-async function letTheViewMove(page: Page) {
-	await page.evaluate(async () => {
-		for (let picture = 0; picture < 20; picture += 1) {
-			window.dispatchEvent(new Event("move-time"))
-			await new Promise((resolve) => requestAnimationFrame(resolve))
-		}
-	})
-}
+// Enough pictures for the view to finish turning or tilting.
+const END_OF_MOVE = 20
 
 // A fingerprint of the scene all around the island. With the time stopped, nothing but the cloud can
 // change from one opening to the next.
 async function openAndLookAround(page: Page) {
 	await fixDate(page, "2026-06-21T23:30:00+02:00")
-	await page.addInitScript(stopTime)
+	// Otherwise the view would have turned by another angle at each opening, and two pictures of the
+	// same sky would never be the same.
+	await stopTime(page)
 	await page.goto("/")
 	await expect(page.getByRole("img", { name: /island/i })).toBeVisible({
 		timeout: SCENE_TIMEOUT_MS,
@@ -49,7 +35,7 @@ async function openAndLookAround(page: Page) {
 		await page
 			.getByRole("button", { name: "Turn view right" })
 			.click({ clickCount: 3 })
-		await letTheViewMove(page)
+		await playPictures(page, END_OF_MOVE)
 		const picture = await page.screenshot({
 			// The controls hide a part of the sky. "visibility" would let them fade out, and the picture would
 			// catch them at a random moment.
