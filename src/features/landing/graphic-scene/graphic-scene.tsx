@@ -14,6 +14,7 @@ import { Island } from "./island"
 import { Lighting } from "./lighting"
 import { SceneTime } from "./scene-time"
 import { Sea } from "./sea"
+import { Seaplane } from "./seaplane"
 import { Sky } from "./sky"
 import { themeSettings } from "./theme-settings"
 import { TurningCamera } from "./turning-camera"
@@ -75,11 +76,12 @@ export function GraphicScene({
 				isPaused={isPaused}
 				onTiltLimitChange={onTiltLimitChange}
 			/>
-			<SceneTime isPaused={isPaused}>
+			<SceneTime theme={theme} isPaused={isPaused}>
 				<Sky settings={settings} sky={sky} direction={body} cloud={cloud} />
 				<Lighting settings={settings} direction={light} />
 				<Sea settings={settings} startingAngle={startingAngle} body={body} />
 				<Island settings={settings} />
+				<Seaplane />
 			</SceneTime>
 			<FirstPicture onDrawn={onReady} />
 		</Canvas>
