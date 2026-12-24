@@ -231,6 +231,29 @@ export function seaplaneAt(
 	}
 }
 
+// The same angles as those of the seaplane.
+export type ParrotPlace = {
+	x: number
+	y: number
+	z: number
+	heading: number
+	pitch: number
+	bank: number
+	// How high its wings are raised, as an angle: negative when they are down.
+	flap: number
+	// How far its wings are open, from 0 (folded along its body) to 1.
+	spread: number
+}
+
+// Not written yet.
+export function parrotAt(
+	_theme: Theme,
+	_time: number,
+	_viewAngle: number,
+): ParrotPlace | undefined {
+	return undefined
+}
+
 export type HermitCrabPlace = (typeof HERMIT_CRABS)[number]
 
 // Each crab walks along a figure of eight that starts and crosses itself at its place.
