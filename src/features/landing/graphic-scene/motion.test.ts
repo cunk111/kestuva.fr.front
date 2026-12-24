@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { STARTING_VIEW } from "../view-angle"
-import { frameIsland } from "./camera-framing"
+import { cameraAim } from "./camera-aim"
+import { frameIsland, VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
 import {
 	CAMPFIRE,
 	HERMIT_CRABS,
@@ -14,6 +15,7 @@ import {
 	VOLCANO,
 } from "./island-layout"
 import {
+	advanceClock,
 	advanceTime,
 	FOAM_FACETS,
 	flickerAt,
@@ -21,6 +23,8 @@ import {
 	hermitCrabAt,
 	LAVA_BUBBLES,
 	lavaBubbleAt,
+	START_OF_CLOCK,
+	seaplaneAt,
 	sleepBubbleAt,
 	smokePuffAt,
 } from "./motion"
@@ -39,6 +43,166 @@ describe("scene time", () => {
 	it("does not jump after a long gap, such as a hidden tab", () => {
 		expect(advanceTime(12, 3_600)).toBeGreaterThan(12)
 		expect(advanceTime(12, 3_600)).toBeLessThan(12.2)
+	})
+})
+
+describe("time of a Theme (spec 004, AC1.5)", () => {
+	const day = {
+		elapsed: FRAME,
+		isPaused: false,
+		theme: "Day",
+		viewAngle: 1,
+	} as const
+	const sinceShown = ({ time, themeStart }: typeof START_OF_CLOCK) =>
+		time - themeStart
+
+	it("starts at 0 with the first picture, then follows the scene time", () => {
+		const first = advanceClock(START_OF_CLOCK, day)
+		const second = advanceClock(first, day)
+
+		expect(sinceShown(first)).toBe(0)
+		expect(sinceShown(second)).toBeCloseTo(FRAME)
+	})
+
+	it("starts again when another Theme is shown, while the scene time goes on", () => {
+		const before = advanceClock(advanceClock(START_OF_CLOCK, day), day)
+		const after = advanceClock(before, { ...day, theme: "Night" })
+
+		expect(sinceShown(after)).toBe(0)
+		expect(after.time).toBeGreaterThan(before.time)
+	})
+
+	it("stops while the scene is paused (AC6.1)", () => {
+		const before = advanceClock(advanceClock(START_OF_CLOCK, day), day)
+		const after = advanceClock(before, { ...day, isPaused: true })
+
+		expect(sinceShown(after)).toBe(sinceShown(before))
+		expect(after.time).toBe(before.time)
+	})
+
+	it("keeps the angle that the view had when the Theme was shown", () => {
+		const first = advanceClock(START_OF_CLOCK, day)
+		const turned = advanceClock(first, { ...day, viewAngle: 2 })
+		const night = advanceClock(turned, {
+			...day,
+			theme: "Night",
+			viewAngle: 3,
+		})
+
+		expect(turned.viewAngle).toBe(1)
+		expect(night.viewAngle).toBe(3)
+	})
+})
+
+// Where a point is seen on the screen, before the view has turned or tilted: from -1 to 1, from left
+// to right and from bottom to top.
+function onScreen(
+	{ x, y, z }: { x: number; y: number; z: number },
+	viewAngle: number,
+	aspect: number,
+) {
+	const { height } = STARTING_VIEW
+	const { distance } = frameIsland({
+		islandRadius: ISLAND_RADIUS,
+		topHeight: VOLCANO.topHeight,
+		aspect,
+	})
+	const { sin, cos } = Math
+	const right = x * cos(viewAngle) - z * sin(viewAngle)
+	const ahead = cos(height) * distance - x * sin(viewAngle) - z * cos(viewAngle)
+	const above = y - sin(height) * distance
+	const aim = cameraAim(height)
+	const depth = ahead * cos(aim) - above * sin(aim)
+	const halfHeight =
+		depth * Math.tan((VERTICAL_FIELD_OF_VIEW_DEGREES * Math.PI) / 360)
+	return {
+		x: right / (halfHeight * aspect),
+		y: (ahead * sin(aim) + above * cos(aim)) / halfHeight,
+	}
+}
+
+describe("seaplane by Day (spec 004, AC1.1)", () => {
+	const TURN_SECONDS = 40
+	// The view opens at another angle at each time of the day.
+	const VIEW_ANGLES = [0, 0.7, 2, 4.5]
+	const ONE_TURN = Array.from(
+		{ length: TURN_SECONDS * 10 + 1 },
+		(_, tenth) => tenth / 10,
+	)
+	const dayAt = (time: number, viewAngle = 0) => {
+		const seaplane = seaplaneAt("Day", time, viewAngle)
+		if (seaplane === undefined) {
+			throw new Error("There is no seaplane by Day.")
+		}
+		return seaplane
+	}
+
+	it("flies on a circle a little wider than the island, about as high as the top of the volcano", () => {
+		const farthestShore = Math.max(
+			...Array.from({ length: 360 }, (_, degree) =>
+				outlineRadius((degree * Math.PI) / 180),
+			),
+		)
+		for (const time of ONE_TURN) {
+			const { x, y, z } = dayAt(time)
+			expect(Math.hypot(x, z)).toBeGreaterThan(farthestShore + 1.5)
+			expect(Math.hypot(x, z)).toBeLessThan(farthestShore + 5)
+			expect(Math.abs(y - VOLCANO.topHeight)).toBeLessThan(1)
+		}
+	})
+
+	it("makes a full turn in about 40 seconds, at a steady speed", () => {
+		const start = dayAt(0)
+		const half = dayAt(TURN_SECONDS / 2)
+		const end = dayAt(TURN_SECONDS)
+
+		expect(end.x).toBeCloseTo(start.x)
+		expect(end.z).toBeCloseTo(start.z)
+		expect(half.x).toBeCloseTo(-start.x)
+		expect(half.z).toBeCloseTo(-start.z)
+
+		const steps = ONE_TURN.slice(1).map((time, index) => {
+			const before = dayAt(ONE_TURN[index] ?? 0)
+			const after = dayAt(time)
+			return Math.hypot(after.x - before.x, after.z - before.z)
+		})
+		expect(Math.max(...steps) - Math.min(...steps)).toBeLessThan(0.001)
+		expect(Math.min(...steps)).toBeGreaterThan(0.1)
+		// No jump between two pictures.
+		expect(Math.max(...steps)).toBeLessThan(0.3)
+	})
+
+	it("flies nose first, and leans towards the inside of its turn", () => {
+		for (const time of ONE_TURN) {
+			const now = dayAt(time)
+			const next = dayAt(time + 0.01)
+			const step = Math.hypot(next.x - now.x, next.z - now.z)
+			expect((next.x - now.x) / step).toBeCloseTo(Math.sin(now.heading), 1)
+			expect((next.z - now.z) / step).toBeCloseTo(Math.cos(now.heading), 1)
+
+			// The side it leans to: its left for a positive bank.
+			const side = Math.sign(now.bank)
+			const towardsCentre =
+				-now.x * Math.cos(now.heading) + now.z * Math.sin(now.heading)
+			expect(side * towardsCentre).toBeGreaterThan(0)
+			expect(Math.abs(now.bank)).toBeLessThan(0.5)
+		}
+	})
+
+	it("is in the starting view at time 0, above the top of the volcano, on a wide screen and on a phone", () => {
+		for (const viewAngle of VIEW_ANGLES) {
+			for (const aspect of [16 / 9, 4 / 3, 1080 / 2340]) {
+				const seaplane = dayAt(0, viewAngle)
+				const seen = onScreen(seaplane, viewAngle, aspect)
+				// Its wings need some room on each side.
+				expect(Math.abs(seen.x)).toBeLessThan(0.75)
+				expect(Math.abs(seen.y)).toBeLessThan(0.75)
+				const { x, z, topHeight: y } = VOLCANO
+				expect(seen.y).toBeGreaterThan(
+					onScreen({ x, y, z }, viewAngle, aspect).y + 0.03,
+				)
+			}
+		}
 	})
 })
 
