@@ -322,6 +322,30 @@ export function lavaBubbleAt(index: number, time: number): LavaBubble {
 	}
 }
 
+export const FISH = 3
+
+export type FishPlace = {
+	x: number
+	y: number
+	z: number
+	heading: number
+	// Positive when the nose points up.
+	pitch: number
+	// How far the ring has spread where the fish fell, from 0 (no ring) to 1 (gone).
+	ripple: number
+}
+
+// The fish do not jump yet, and no heart rises.
+export function fishJumpAt(_index: number, _time: number): FishPlace {
+	return { x: 0, y: 0, z: 0, heading: 0, pitch: 0, ripple: 0 }
+}
+
+export const HEARTS = 3
+
+export function heartAt(_index: number, _time: number) {
+	return { x: 0, y: 0, z: 0, size: 0, opacity: 0 }
+}
+
 export const FOAM_FACETS = 26
 
 // How bright a facet of the foam is at the foot of the waterfall, from 0 (gone) to 1.

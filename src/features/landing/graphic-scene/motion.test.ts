@@ -10,19 +10,25 @@ import {
 	HUT,
 	ISLAND_RADIUS,
 	LAKE,
+	LAKE_LEVEL,
 	MOORING,
 	outlineRadius,
 	PALM_TREES,
 	ROCKS,
 	TREASURE_CHEST,
 	VOLCANO,
+	WATERFALL,
 } from "./island-layout"
 import {
 	advanceClock,
 	advanceTime,
+	FISH,
 	FOAM_FACETS,
+	fishJumpAt,
 	flickerAt,
 	foamAt,
+	HEARTS,
+	heartAt,
 	hermitCrabAt,
 	LAVA_BUBBLES,
 	lavaBubbleAt,
@@ -573,6 +579,197 @@ describe('"zzzz"', () => {
 		expect(life.at(0)?.opacity).toBe(0)
 		expect(life.at(50)?.opacity).toBe(1)
 		expect(life.at(-1)?.opacity).toBe(0)
+	})
+})
+
+// The water of the lake that nothing hides: away from its shore, from the flank of the volcano and from
+// the foot of the waterfall.
+function isOnOpenWater({ x, z }: { x: number; z: number }) {
+	return (
+		Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.radius * 0.9 &&
+		Math.hypot(x - VOLCANO.x, z - VOLCANO.z) > VOLCANO.radius + 0.1 &&
+		Math.hypot(x - WATERFALL.to.x, z - WATERFALL.to.z) > 0.6
+	)
+}
+
+describe("fish by Day (spec 004, AC2.1)", () => {
+	const TWENTIETHS = Array.from({ length: 10 * 60 * 20 }, (_, twentieth) => {
+		return twentieth / 20
+	})
+	const swims = Array.from({ length: FISH }, (_, index) =>
+		TWENTIETHS.map((time) => fishJumpAt(index, time)),
+	)
+	const isOut = ({ y }: { y: number }) => y > LAKE_LEVEL
+	// When each jump of a fish starts.
+	const jumpsOf = (swim: ReturnType<typeof fishJumpAt>[]) =>
+		TWENTIETHS.filter((_, index) => {
+			const [before, now] = [swim[index - 1], swim[index]]
+			return before && now && !isOut(before) && isOut(now)
+		})
+
+	it("are three, and jump about every 10 seconds, all together", () => {
+		expect(FISH).toBe(3)
+		const jumps = swims.flatMap(jumpsOf).sort((one, other) => one - other)
+		expect(jumps.length).toBeGreaterThanOrEqual(57)
+		expect(jumps.length).toBeLessThanOrEqual(63)
+		const waits = jumps.slice(1).map((time, index) => {
+			return time - (jumps[index] ?? 0)
+		})
+		expect(Math.min(...waits)).toBeGreaterThan(4)
+		expect(Math.max(...waits)).toBeLessThan(17)
+		// Not like a clock.
+		expect(Math.max(...waits) - Math.min(...waits)).toBeGreaterThan(4)
+	})
+
+	it("each jump within a minute, never two at once", () => {
+		for (const swim of swims) {
+			const jumps = [0, ...jumpsOf(swim)]
+			for (const [index, time] of jumps.slice(1).entries()) {
+				expect(time - (jumps[index] ?? 0)).toBeLessThan(60)
+			}
+		}
+		for (const index of TWENTIETHS.keys()) {
+			const out = swims.filter((swim) => {
+				const now = swim[index]
+				return now !== undefined && isOut(now)
+			})
+			expect(out.length).toBeLessThanOrEqual(1)
+		}
+	})
+
+	it("leave the lake and fall back into it in a short arc", () => {
+		for (const swim of swims) {
+			const heights = swim.map(({ y }) => y - LAKE_LEVEL)
+			expect(Math.max(...heights)).toBeGreaterThan(0.8)
+			expect(Math.max(...heights)).toBeLessThan(2)
+			// Under the water, out of sight, nearly all the time.
+			const share = swim.filter(isOut).length / swim.length
+			expect(share).toBeLessThan(0.06)
+			for (const [index, now] of swim.slice(1).entries()) {
+				const before = swim[index]
+				if (before && isOut(now) && isOut(before)) {
+					const step = Math.hypot(now.x - before.x, now.z - before.z)
+					expect(step).toBeGreaterThan(0)
+					expect(step).toBeLessThan(0.15)
+					expect(Math.abs(now.y - before.y)).toBeLessThan(0.5)
+				}
+			}
+		}
+	})
+
+	it("always jump over the open water of the lake, not always at the same place", () => {
+		for (const swim of swims) {
+			const out = swim.filter(isOut)
+			expect(out.every(isOnOpenWater)).toBe(true)
+			const places = new Set(out.map(({ x }) => x.toFixed(1)))
+			expect(places.size).toBeGreaterThan(5)
+		}
+	})
+
+	it("fly nose first: up, then down", () => {
+		for (const swim of swims) {
+			for (const [index, now] of swim.slice(1).entries()) {
+				const before = swim[index]
+				if (before && isOut(now) && isOut(before)) {
+					const [x, z] = [now.x - before.x, now.z - before.z]
+					const step = Math.hypot(x, z)
+					expect(x / step).toBeCloseTo(Math.sin(now.heading), 1)
+					expect(z / step).toBeCloseTo(Math.cos(now.heading), 1)
+					const climb = now.y - before.y
+					if (Math.abs(climb) > 0.02) {
+						expect(Math.sign(now.pitch)).toBe(Math.sign(climb))
+					}
+				}
+			}
+		}
+	})
+
+	it("leave a ring on the water where they fall, which widens until it is gone", () => {
+		for (const swim of swims) {
+			expect(Math.max(...swim.map(({ ripple }) => ripple))).toBeGreaterThan(0.9)
+			for (const [index, now] of swim.slice(1).entries()) {
+				const before = swim[index]
+				if (!before || now.ripple === 0) {
+					continue
+				}
+				// It starts as the fish goes under, and stays at that place.
+				expect(isOut(now)).toBe(false)
+				expect(now.ripple).toBeGreaterThan(before.ripple)
+				expect(isOnOpenWater(now)).toBe(true)
+				if (before.ripple > 0) {
+					expect(now.x).toBe(before.x)
+					expect(now.z).toBe(before.z)
+				}
+			}
+		}
+	})
+})
+
+describe("hearts at Dusk (spec 004, AC2.2)", () => {
+	const lives = Array.from({ length: HEARTS }, (_, index) =>
+		FIVE_MINUTES.map((time) => heartAt(index, time)),
+	)
+	const seen = lives.flatMap((life) =>
+		life.filter(({ opacity }) => opacity > 0),
+	)
+
+	it("rise from the water of the lake, and only rise", () => {
+		expect(seen.length).toBeGreaterThan(0)
+		expect(Math.min(...seen.map(({ y }) => y))).toBeLessThan(LAKE_LEVEL + 0.1)
+		expect(Math.min(...seen.map(({ y }) => y))).toBeGreaterThanOrEqual(
+			LAKE_LEVEL - 0.01,
+		)
+		expect(Math.max(...seen.map(({ y }) => y))).toBeGreaterThan(LAKE_LEVEL + 1)
+		for (const life of lives) {
+			for (const [index, now] of life.slice(1).entries()) {
+				const before = life[index]
+				if (before && before.opacity > 0 && now.opacity > 0) {
+					expect(now.y).toBeGreaterThan(before.y)
+					// They sway a little as they rise, and never jump.
+					expect(Math.hypot(now.x - before.x, now.z - before.z)).toBeLessThan(
+						0.05,
+					)
+				}
+			}
+		}
+	})
+
+	it('are all of the same size, smaller than the "z" of the Night', () => {
+		const sizes = new Set(seen.map(({ size }) => size))
+		expect(sizes.size).toBe(1)
+		const letters = Array.from({ length: 101 }, (_, percent) => {
+			return sleepBubbleAt(percent / 100).size
+		})
+		const mean = letters.reduce((sum, size) => sum + size, 0) / letters.length
+		expect([...sizes][0]).toBeLessThan(mean * 0.8)
+	})
+
+	it("fade away before they vanish, and come back at another place", () => {
+		for (const life of lives) {
+			for (const [index, now] of life.slice(1).entries()) {
+				const before = life[index]
+				if (before && now.opacity === 0 && before.opacity > 0) {
+					expect(before.opacity).toBeLessThan(0.15)
+				}
+			}
+			const places = new Set(
+				life
+					.filter(({ opacity, y }) => opacity > 0 && y < LAKE_LEVEL + 0.1)
+					.map(({ x }) => x.toFixed(1)),
+			)
+			expect(places.size).toBeGreaterThan(3)
+		}
+		expect(seen.every(isOnOpenWater)).toBe(true)
+	})
+
+	it("rise now and then: a few at a time, and sometimes none", () => {
+		const numbers = FIVE_MINUTES.map(
+			(_, index) =>
+				lives.filter((life) => (life[index]?.opacity ?? 0) > 0).length,
+		)
+		expect(Math.min(...numbers)).toBe(0)
+		expect(Math.max(...numbers)).toBeGreaterThanOrEqual(2)
+		expect(Math.max(...numbers)).toBeLessThanOrEqual(3)
 	})
 })
 
