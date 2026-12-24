@@ -366,7 +366,12 @@ export function Seaplane() {
 		seaplane.current.visible = place !== undefined
 		if (place) {
 			seaplane.current.position.set(place.x, place.y, place.z)
-			seaplane.current.rotation.set(0, place.heading, -place.bank, "YXZ")
+			seaplane.current.rotation.set(
+				-place.pitch,
+				place.heading,
+				-place.bank,
+				"YXZ",
+			)
 		}
 	})
 	return (
