@@ -53,6 +53,9 @@ export type ThemeSettings = {
 	smoke: string
 	isCampfireLit: boolean
 	isSomeoneAsleep: boolean
+	// Whether the red fish jump out of the lake, and the hearts rise from it (plan 004, D6).
+	areFishJumping: boolean
+	areHeartsRising: boolean
 	// Whether the lava glows and lights the top of the volcano (plan 003, D6).
 	isLavaLighting: boolean
 }
@@ -87,6 +90,8 @@ const DAY: ThemeSettings = {
 	smoke: "#f6f3ee",
 	isCampfireLit: false,
 	isSomeoneAsleep: false,
+	areFishJumping: false,
+	areHeartsRising: false,
 	isLavaLighting: false,
 }
 
@@ -120,6 +125,8 @@ const DUSK: ThemeSettings = {
 	smoke: "#e8b9a4",
 	isCampfireLit: true,
 	isSomeoneAsleep: false,
+	areFishJumping: false,
+	areHeartsRising: false,
 	isLavaLighting: true,
 }
 
@@ -153,6 +160,8 @@ const NIGHT: ThemeSettings = {
 	smoke: "#8792b4",
 	isCampfireLit: false,
 	isSomeoneAsleep: true,
+	areFishJumping: false,
+	areHeartsRising: false,
 	isLavaLighting: true,
 }
 

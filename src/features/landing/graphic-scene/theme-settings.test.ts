@@ -77,6 +77,15 @@ describe("Theme settings", () => {
 		).toEqual(["Night"])
 	})
 
+	it("make the fish jump by Day only, and the hearts rise at Dusk only (spec 004, AC2.1 to AC2.3)", () => {
+		expect(
+			THEMES.filter((theme) => THEME_SETTINGS[theme].areFishJumping),
+		).toEqual(["Day"])
+		expect(
+			THEMES.filter((theme) => THEME_SETTINGS[theme].areHeartsRising),
+		).toEqual(["Dusk"])
+	})
+
 	it("make the lava glow and light the volcano at Dusk and Night only (spec 003, AC1.4)", () => {
 		expect(
 			THEMES.filter((theme) => THEME_SETTINGS[theme].isLavaLighting),
