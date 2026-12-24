@@ -90,7 +90,7 @@ const DAY: ThemeSettings = {
 	smoke: "#f6f3ee",
 	isCampfireLit: false,
 	isSomeoneAsleep: false,
-	areFishJumping: false,
+	areFishJumping: true,
 	areHeartsRising: false,
 	isLavaLighting: false,
 }
@@ -126,7 +126,7 @@ const DUSK: ThemeSettings = {
 	isCampfireLit: true,
 	isSomeoneAsleep: false,
 	areFishJumping: false,
-	areHeartsRising: false,
+	areHeartsRising: true,
 	isLavaLighting: true,
 }
 

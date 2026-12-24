@@ -5,7 +5,9 @@ import { Campfire } from "./campfire"
 import { Cave } from "./cave"
 import { DerelictBoat } from "./derelict-boat"
 import { Dock } from "./dock"
+import { Fish } from "./fish"
 import { Hammock } from "./hammock"
+import { Hearts } from "./hearts"
 import { HermitCrab } from "./hermit-crab"
 import { Hut } from "./hut"
 import {
@@ -134,6 +136,8 @@ export function Island({ settings }: { settings: ThemeSettings }) {
 			<Cave />
 			<Waterfall colors={settings.lake} />
 			<Lake colors={settings.lake} isLavaLighting={settings.isLavaLighting} />
+			{settings.areFishJumping && <Fish />}
+			{settings.areHeartsRising && <Hearts />}
 			<Hut />
 			{settings.isSomeoneAsleep && <SleepBubbles />}
 			<Dock />
