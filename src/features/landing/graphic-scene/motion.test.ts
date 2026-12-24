@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest"
 import { STARTING_VIEW } from "../view-angle"
 import { cameraAim } from "./camera-aim"
 import { frameIsland, VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
+import { cavePoint, DARK_WALL, FRONT, OPENING } from "./cave-shape"
 import { DECK_HEIGHT, dockPosts } from "./dock-shape"
 import {
 	CAMPFIRE,
 	DOCK,
+	groundHeight,
 	HERMIT_CRABS,
 	HUT,
 	ISLAND_RADIUS,
@@ -32,13 +34,20 @@ import {
 	hermitCrabAt,
 	LAVA_BUBBLES,
 	lavaBubbleAt,
+	MOORED,
+	parrotAt,
 	type SeaplanePlace,
 	START_OF_CLOCK,
 	seaplaneAt,
 	sleepBubbleAt,
 	smokePuffAt,
 } from "./motion"
-import { CRATER_RADIUS, LAVA_HEIGHT } from "./volcano-shape"
+import {
+	CRATER_RADIUS,
+	GROOVE_ANGLE,
+	LAVA_HEIGHT,
+	slopeDistance,
+} from "./volcano-shape"
 
 const FRAME = 1 / 60
 const FIVE_MINUTES = Array.from({ length: 5 * 60 * 10 }, (_, tenth) => {
@@ -463,6 +472,277 @@ describe("seaplane at Night (spec 004, AC1.4)", () => {
 				expect(seaplane.afloat).toBe(1)
 				expect(seaplane.isEngineRunning).toBe(false)
 			}
+		}
+	})
+})
+
+// Everything about the parrot is measured from the axis of the volcano.
+const fromVolcano = ({ x, z }: { x: number; z: number }) =>
+	Math.hypot(x - VOLCANO.x, z - VOLCANO.z)
+
+// How far it is from the slope, at its own height.
+const fromSlope = (place: { x: number; y: number; z: number }) =>
+	fromVolcano(place) -
+	slopeDistance(Math.atan2(place.z - VOLCANO.z, place.x - VOLCANO.x), place.y)
+
+// Half the length of an open wing or of the parrot, whichever is longer.
+const PARROT_REACH = 1
+// The leaves of the palm trees arch, then hang: at the height at which the parrot flies, they are
+// within this distance of the top of the trunk.
+const PALM_LEAVES = 1.3
+
+const palmTops = PALM_TREES.map((tree) => ({
+	x: tree.x + Math.cos(tree.leanAngle) * tree.lean,
+	y: groundHeight(tree) + tree.height,
+	z: tree.z + Math.sin(tree.leanAngle) * tree.lean,
+}))
+
+describe("parrot by Day (spec 004, AC3.1)", () => {
+	const MINUTE = Array.from({ length: 60 * 10 }, (_, step) => step / 10)
+	const dayAt = (time: number, viewAngle = 0) => {
+		const place = parrotAt("Day", time, viewAngle)
+		expect(place).toBeDefined()
+		if (place === undefined) {
+			throw new Error(`No parrot by Day at ${time} s.`)
+		}
+		return place
+	}
+
+	it("flies in circles close around the volcano, and never into it", () => {
+		const distances = MINUTE.map((time) => fromVolcano(dayAt(time)))
+		expect(Math.max(...distances) - Math.min(...distances)).toBeLessThan(0.01)
+		expect(Math.max(...distances)).toBeLessThan(VOLCANO.radius)
+		for (const time of MINUTE) {
+			expect(fromSlope(dayAt(time))).toBeGreaterThan(PARROT_REACH)
+		}
+
+		const quarters = new Set(
+			MINUTE.map((time) => {
+				const { x, z } = dayAt(time)
+				return `${x > VOLCANO.x} ${z > VOLCANO.z}`
+			}),
+		)
+		expect(quarters.size).toBe(4)
+	})
+
+	it("stays inside the circle of the seaplane, and below it", () => {
+		const seaplanes = MINUTE.map((time) => seaplaneAt("Day", time, 0))
+		const lowest = Math.min(...seaplanes.map(({ y }) => y))
+		const nearest = Math.min(...seaplanes.map(({ x, z }) => Math.hypot(x, z)))
+		for (const time of MINUTE) {
+			const { x, y, z } = dayAt(time)
+			expect(y).toBeLessThan(lowest)
+			expect(Math.hypot(x, z) + PARROT_REACH).toBeLessThan(nearest - 2)
+		}
+	})
+
+	it("flies clear of the palm trees", () => {
+		for (const time of MINUTE) {
+			const { x, y, z } = dayAt(time)
+			for (const top of palmTops) {
+				expect(Math.hypot(x - top.x, y - top.y, z - top.z)).toBeGreaterThan(
+					PALM_LEAVES + PARROT_REACH / 2,
+				)
+			}
+		}
+	})
+
+	it("flies beak first without jumping, leans into its turn and beats its wings", () => {
+		for (const time of MINUTE) {
+			const now = dayAt(time)
+			const next = dayAt(time + 0.01)
+			const step = Math.hypot(next.x - now.x, next.y - now.y, next.z - now.z)
+			expect(step).toBeGreaterThan(0.01)
+			expect(step).toBeLessThan(0.03)
+			const flat = Math.cos(now.pitch)
+			expect((next.x - now.x) / step).toBeCloseTo(
+				Math.sin(now.heading) * flat,
+				1,
+			)
+			expect((next.y - now.y) / step).toBeCloseTo(Math.sin(now.pitch), 1)
+			expect((next.z - now.z) / step).toBeCloseTo(
+				Math.cos(now.heading) * flat,
+				1,
+			)
+
+			const towardsVolcano =
+				(VOLCANO.x - now.x) * Math.cos(now.heading) -
+				(VOLCANO.z - now.z) * Math.sin(now.heading)
+			expect(Math.sign(now.bank) * towardsVolcano).toBeGreaterThan(0)
+			expect(now.spread).toBe(1)
+		}
+		const flaps = MINUTE.map((time) => dayAt(time).flap)
+		expect(Math.max(...flaps)).toBeGreaterThan(0.4)
+		expect(Math.min(...flaps)).toBeLessThan(-0.3)
+	})
+
+	it("starts behind the volcano, whatever the view: the Fallback picture shows no parrot (AC6.2)", () => {
+		for (const viewAngle of [0, 0.7, 2, 4.5]) {
+			for (const aspect of [16 / 9, 1080 / 2340]) {
+				const parrot = onScreen(dayAt(0, viewAngle), viewAngle, aspect)
+				const { x, z, topHeight: y } = VOLCANO
+				const top = onScreen({ x, y, z }, viewAngle, aspect)
+				const side = onScreen(
+					{
+						x: x + Math.cos(viewAngle) * CRATER_RADIUS,
+						y,
+						z: z - Math.sin(viewAngle) * CRATER_RADIUS,
+					},
+					viewAngle,
+					aspect,
+				)
+				// The tip of the wing on the outside of the turn, which is the highest.
+				const { x: atX, y: atY, z: atZ, bank, flap } = dayAt(0, viewAngle)
+				const wingTip = onScreen(
+					{
+						x: atX - Math.sin(viewAngle) * PARROT_REACH,
+						y: atY + Math.sin(flap - bank) * PARROT_REACH + 0.1,
+						z: atZ - Math.cos(viewAngle) * PARROT_REACH,
+					},
+					viewAngle,
+					aspect,
+				)
+				expect(parrot.y + 0.01).toBeLessThan(top.y)
+				expect(wingTip.y).toBeLessThan(top.y)
+				expect(Math.abs(parrot.x - top.x)).toBeLessThan(
+					Math.abs(side.x - top.x) * 0.6,
+				)
+			}
+		}
+	})
+})
+
+describe("parrot at Dusk (spec 004, AC3.2)", () => {
+	const STEP = 1 / 60
+	// Five minutes, up to a moment when it waits in its cave.
+	const TIMES = Array.from({ length: 304 * 60 }, (_, step) => step * STEP)
+	const places = TIMES.map((time) => parrotAt("Dusk", time, 0))
+	// Each flight, from the picture where the parrot appears to the one where it vanishes.
+	const loops = places.reduce<NonNullable<(typeof places)[number]>[][]>(
+		(found, place, index) => {
+			if (place !== undefined) {
+				if (places[index - 1] === undefined) {
+					found.push([])
+				}
+				found.at(-1)?.push(place)
+			}
+			return found
+		},
+		[],
+	)
+
+	it("flies now and then, and is out of sight most of the time", () => {
+		const share = places.filter((place) => place).length / places.length
+		expect(share).toBeGreaterThan(0.1)
+		expect(share).toBeLessThan(0.4)
+
+		// Two loops a minute at least, and never the same wait.
+		expect(loops.length).toBeGreaterThanOrEqual(10)
+		const starts = places.flatMap((place, index) =>
+			place && !places[index - 1] ? [index * STEP] : [],
+		)
+		const waits = starts.slice(1).map((start, index) => {
+			return start - (starts[index] ?? 0)
+		})
+		expect(Math.max(...waits)).toBeLessThan(30)
+		expect(Math.max(...waits) - Math.min(...waits)).toBeGreaterThan(4)
+	})
+
+	it("starts and ends each loop in the dark of the cave", () => {
+		expect(loops).not.toHaveLength(0)
+		for (const loop of loops) {
+			for (const place of [loop[0], loop.at(-1)]) {
+				expect(place && fromVolcano(place)).toBeLessThan(DARK_WALL - 0.4)
+			}
+		}
+	})
+
+	it("goes through the opening of the cave, its wings folded, and through no rock", () => {
+		const sides = OPENING.map(([right]) => right)
+		const feet = cavePoint(0, 0, FRONT)
+		let passages = 0
+		for (const place of loops.flat()) {
+			const right =
+				(place.x - VOLCANO.x) * Math.sin(GROOVE_ANGLE) -
+				(place.z - VOLCANO.z) * Math.cos(GROOVE_ANGLE)
+			const away = fromVolcano(place)
+			if (away < FRONT + 0.1) {
+				passages += 1
+				expect(right - 0.16).toBeGreaterThan(Math.min(...sides))
+				expect(right + 0.16).toBeLessThan(Math.max(...sides))
+				expect(place.y - 0.16).toBeGreaterThan(feet.y)
+				expect(place.y + 0.16).toBeLessThan(feet.y + 0.68)
+				expect(place.spread).toBeLessThan(0.1)
+			} else if (away > FRONT + 1.2) {
+				expect(place.spread).toBeCloseTo(1)
+				expect(fromSlope(place)).toBeGreaterThan(PARROT_REACH)
+			}
+		}
+		expect(passages).toBeGreaterThan(loops.length)
+	})
+
+	it("makes a loop in the air over the lake, clear of the palm trees", () => {
+		expect(loops).not.toHaveLength(0)
+		for (const loop of loops) {
+			const farthest = Math.max(...loop.map(fromVolcano))
+			expect(farthest).toBeGreaterThan(VOLCANO.radius)
+			// It comes back on the other side of the way it went out.
+			const rights = loop.map(
+				({ x, z }) =>
+					(x - VOLCANO.x) * Math.sin(GROOVE_ANGLE) -
+					(z - VOLCANO.z) * Math.cos(GROOVE_ANGLE),
+			)
+			expect(Math.max(...rights)).toBeGreaterThan(1)
+			expect(Math.min(...rights)).toBeLessThan(-1)
+			for (const { x, y, z } of loop) {
+				for (const top of palmTops) {
+					expect(Math.hypot(x - top.x, y - top.y, z - top.z)).toBeGreaterThan(
+						PALM_LEAVES + PARROT_REACH / 2,
+					)
+				}
+			}
+		}
+	})
+
+	it("never jumps between two pictures, flies beak first, and is quicker on its way back", () => {
+		expect(loops).not.toHaveLength(0)
+		for (const loop of loops) {
+			const steps = loop.slice(1).map((place, index) => {
+				const before = loop[index] ?? place
+				const step = {
+					x: place.x - before.x,
+					y: place.y - before.y,
+					z: place.z - before.z,
+				}
+				const length = Math.hypot(step.x, step.y, step.z)
+				const ahead =
+					step.x * Math.sin(place.heading) + step.z * Math.cos(place.heading)
+				expect(length).toBeLessThan(0.12)
+				expect(ahead / Math.hypot(step.x, step.z)).toBeGreaterThan(0.95)
+				expect(Math.abs(place.bank)).toBeLessThan(0.9)
+				return length
+			})
+			const middle = Math.floor(steps.length / 2)
+			const sum = (part: number[]) => part.reduce((total, step) => total + step)
+			expect(sum(steps.slice(middle))).toBeGreaterThan(
+				sum(steps.slice(0, middle)) * 1.1,
+			)
+		}
+	})
+
+	it("is in its cave when the seaplane has just moored: the Fallback picture shows no parrot (AC6.2)", () => {
+		expect(places.some((place) => place)).toBe(true)
+		for (let time = MOORED - 0.5; time < MOORED + 2; time += 0.1) {
+			expect(parrotAt("Dusk", time, 0)).toBeUndefined()
+		}
+	})
+})
+
+describe("parrot at Night (spec 004, AC3.3)", () => {
+	it("is nowhere to be seen", () => {
+		expect(parrotAt("Day", 1, 0)).toBeDefined()
+		for (const time of FIVE_MINUTES) {
+			expect(parrotAt("Night", time, 0)).toBeUndefined()
 		}
 	})
 })
