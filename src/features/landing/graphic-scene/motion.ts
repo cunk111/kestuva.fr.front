@@ -66,6 +66,38 @@ const FLIGHT_BANK = 0.26
 // to the right. The seaplane then crosses the view from right to left, above the volcano.
 const FLIGHT_START = Math.PI - 0.5
 
+// Slow waves that never line up: the air lifts the seaplane and rocks it, and no two turns are the
+// same. "size" is in scene units for the height, in radians for the bank.
+type AirWave = { size: number; seconds: number; shift: number }
+const LIFTS: readonly AirWave[] = [
+	{ size: 0.48, seconds: 8.7, shift: 0.4 },
+	{ size: 0.2, seconds: 5.1, shift: 3.6 },
+]
+const ROCKING: readonly AirWave[] = [
+	{ size: 0.08, seconds: 6.7, shift: 1.1 },
+	{ size: 0.045, seconds: 3.9, shift: 4.2 },
+]
+
+function waveAt(waves: readonly AirWave[], time: number) {
+	return waves.reduce(
+		(sum, { size, seconds, shift }) =>
+			sum + size * Math.sin((time / seconds) * TURN + shift),
+		0,
+	)
+}
+
+// How fast a wave rises at that moment, per second.
+function riseAt(waves: readonly AirWave[], time: number) {
+	return waves.reduce(
+		(sum, { size, seconds, shift }) =>
+			sum +
+			((size * TURN) / seconds) * Math.cos((time / seconds) * TURN + shift),
+		0,
+	)
+}
+
+const FLIGHT_SPEED = (TURN * FLIGHT_RADIUS) / SECONDS_PER_CIRCLE
+
 // Where the seaplane is, in seconds since the Theme was shown. "viewAngle" is the angle of the view
 // at that moment. It flies by Day only, for now.
 export function seaplaneAt(
@@ -79,11 +111,12 @@ export function seaplaneAt(
 	const angle = viewAngle + FLIGHT_START + (time / SECONDS_PER_CIRCLE) * TURN
 	return {
 		x: Math.sin(angle) * FLIGHT_RADIUS,
-		y: FLIGHT_HEIGHT,
+		y: FLIGHT_HEIGHT + waveAt(LIFTS, time),
 		z: Math.cos(angle) * FLIGHT_RADIUS,
 		heading: angle + TURN / 4,
-		pitch: 0,
-		bank: FLIGHT_BANK,
+		// The nose points where the seaplane goes.
+		pitch: Math.atan2(riseAt(LIFTS, time), FLIGHT_SPEED),
+		bank: FLIGHT_BANK + waveAt(ROCKING, time),
 	}
 }
 
