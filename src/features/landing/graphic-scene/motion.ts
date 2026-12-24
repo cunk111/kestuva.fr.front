@@ -52,6 +52,8 @@ export type SeaplanePlace = {
 	y: number
 	z: number
 	heading: number
+	// Positive when the nose points up.
+	pitch: number
 	bank: number
 }
 
@@ -80,6 +82,7 @@ export function seaplaneAt(
 		y: FLIGHT_HEIGHT,
 		z: Math.cos(angle) * FLIGHT_RADIUS,
 		heading: angle + TURN / 4,
+		pitch: 0,
 		bank: FLIGHT_BANK,
 	}
 }
