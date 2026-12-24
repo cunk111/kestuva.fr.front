@@ -7,6 +7,8 @@ export type FallbackCapture = {
 	instant: string
 	// Where the random numbers of the page start, which decides where its cloud is (plan 003, D13).
 	seed: number
+	// How long the scene plays before the picture, in seconds (plan 004, D11).
+	sceneSeconds: number
 }
 
 // These seeds put a small cloud about 4° to the right of the middle of the picture, where it shows on
@@ -23,6 +25,7 @@ export const FALLBACK_CAPTURES: readonly FallbackCapture[] = [
 		timeZone: "Europe/Paris",
 		instant: "2027-03-20T13:00:00Z",
 		seed: SEED,
+		sceneSeconds: 0,
 	},
 	// Ten minutes after the sunset of the same day, at about 19:00 in Paris.
 	{
@@ -30,6 +33,7 @@ export const FALLBACK_CAPTURES: readonly FallbackCapture[] = [
 		timeZone: "Europe/Paris",
 		instant: "2027-03-20T18:10:00Z",
 		seed: DUSK_SEED,
+		sceneSeconds: 0,
 	},
 	// 23:00 in Paris, four days after a new moon: a waxing crescent lit on about a fifth of its disc.
 	{
@@ -37,5 +41,6 @@ export const FALLBACK_CAPTURES: readonly FallbackCapture[] = [
 		timeZone: "Europe/Paris",
 		instant: "2027-03-12T22:00:00Z",
 		seed: SEED,
+		sceneSeconds: 0,
 	},
 ]

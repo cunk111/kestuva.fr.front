@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest"
+import { STEP_SECONDS } from "../../../../e2e/step-time"
+import { FALLBACK_CAPTURES } from "../../../../scripts/fallback-captures"
+import { startingAngle } from "../starting-view"
+import { resolveSky } from "../theme/resolve-sky"
 import { STARTING_VIEW } from "../view-angle"
 import { cameraAim } from "./camera-aim"
 import { frameIsland, VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
@@ -744,6 +748,81 @@ describe("parrot at Night (spec 004, AC3.3)", () => {
 		for (const time of FIVE_MINUTES) {
 			expect(parrotAt("Night", time, 0)).toBeUndefined()
 		}
+	})
+})
+
+describe("the moments of the Fallback pictures (spec 004, AC6.2)", () => {
+	const captures = FALLBACK_CAPTURES.map(
+		({ theme, timeZone, instant, sceneSeconds }) => ({
+			theme,
+			sceneSeconds,
+			viewAngle: startingAngle(
+				theme,
+				resolveSky(new Date(instant), timeZone, theme, false),
+			),
+		}),
+	)
+	const WIDE = 2560 / 1440
+	const PORTRAIT = 1080 / 2340
+	const expectOnScreen = (
+		place: { x: number; y: number; z: number },
+		viewAngle: number,
+	) => {
+		for (const aspect of [WIDE, PORTRAIT]) {
+			const seen = onScreen(place, viewAngle, aspect)
+			expect(Math.abs(seen.x)).toBeLessThan(0.95)
+			expect(Math.abs(seen.y)).toBeLessThan(0.95)
+		}
+	}
+
+	it("show the seaplane, in flight by Day and moored at Dusk and Night", () => {
+		expect(captures).toHaveLength(3)
+		for (const { theme, sceneSeconds, viewAngle } of captures) {
+			const seaplane = seaplaneAt(theme, sceneSeconds, viewAngle)
+			expectOnScreen(seaplane, viewAngle)
+			if (theme === "Day") {
+				expect(seaplane.y).toBeGreaterThan(5)
+			} else {
+				expect(seaplane.x).toBeCloseTo(MOORING.x)
+				expect(seaplane.z).toBeCloseTo(MOORING.z)
+				expect(seaplane.isEngineRunning).toBe(false)
+			}
+		}
+	})
+
+	it("show the end of the dock at Dusk", () => {
+		const dusk = captures.find(({ theme }) => theme === "Dusk")
+		expect(dusk).toBeDefined()
+		expectOnScreen(
+			{
+				x: DOCK.x + Math.sin(DOCK.rotation) * DOCK.length,
+				y: DECK_HEIGHT,
+				z: DOCK.z + Math.cos(DOCK.rotation) * DOCK.length,
+			},
+			dusk?.viewAngle ?? Number.NaN,
+		)
+	})
+
+	it("show no fish and no parrot", () => {
+		const day = captures.find(({ theme }) => theme === "Day")
+		const dusk = captures.find(({ theme }) => theme === "Dusk")
+		for (let index = 0; index < FISH; index += 1) {
+			const fish = fishJumpAt(index, day?.sceneSeconds ?? Number.NaN)
+			expect(fish.y).toBeLessThan(LAKE_LEVEL - 0.4)
+			expect(fish.ripple).toBe(0)
+		}
+		// By Day, the parrot is behind the volcano at time 0: see the parrot by Day.
+		expect(day?.sceneSeconds).toBe(0)
+		// The script may be a picture or two early or late.
+		for (const shift of [-0.5, 0, 0.5]) {
+			expect(
+				parrotAt("Dusk", (dusk?.sceneSeconds ?? Number.NaN) + shift, 0),
+			).toBeUndefined()
+		}
+	})
+
+	it("come after steps that the scene follows without falling behind", () => {
+		expect(advanceTime(0, STEP_SECONDS)).toBe(STEP_SECONDS)
 	})
 })
 
