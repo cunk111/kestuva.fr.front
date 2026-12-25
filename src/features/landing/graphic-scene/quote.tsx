@@ -4,13 +4,16 @@ import { CanvasTexture, SRGBColorSpace } from "three"
 import { directionAt, turnToStartingView } from "../starting-view"
 import type { Theme } from "../theme/theme"
 
-// Throwaway trial, not covered by a spec: the quote floats far out at sea.
-// Every value can be tried in the address, for example /?angle=20&size=12&height=14
+// Throwaway trial, not covered by a spec: the quote floats far out at sea, as a cartouche.
+// Every value can be tried in the address, for example /?case=lower&width=50&angle=10&height=14
 
-const WORDS = "no man is an island"
 const FONT = "Quote"
-const PIXELS_PER_EM = 256
-const LINE_HEIGHT = 1.05
+const PIXELS_WIDE = 2048
+const MARGIN = 16
+// The space between the two lines, as a share of the width.
+const GAP = 0.07
+// The thickness of the upright strokes of this font, as a share of its size.
+const STEM = 0.028
 const COLORS: Readonly<Record<Theme, string>> = {
 	Day: "#17566f",
 	Dusk: "#3b1d4a",
@@ -22,25 +25,45 @@ function setting(name: string, standard: number) {
 	return value === null ? standard : Number(value)
 }
 
-function drawWords(lines: readonly string[]) {
+// Both lines are stretched to the same width. The first one is larger, so its strokes would be
+// thicker: the second one gets an outline that makes up for the difference.
+function drawWords(lines: readonly [string, string]) {
 	const canvas = document.createElement("canvas")
 	const context = canvas.getContext("2d")
 	if (context === null) {
 		throw new Error("The quote needs a 2D canvas")
 	}
-	const font = `100 ${PIXELS_PER_EM}px ${FONT}`
-	context.font = font
-	const margin = PIXELS_PER_EM / 8
-	const widest = Math.max(
-		...lines.map((line) => context.measureText(line).width),
-	)
-	canvas.width = Math.ceil(widest + 2 * margin)
-	canvas.height = Math.ceil(PIXELS_PER_EM * LINE_HEIGHT * lines.length)
-	// Resizing a canvas resets its font.
-	context.font = font
+	const measured = lines.map((text) => {
+		context.font = `100 1000px ${FONT}`
+		const ink = context.measureText(text)
+		const size =
+			PIXELS_WIDE / (ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight)
+		return {
+			text,
+			size: size * 1000,
+			left: ink.actualBoundingBoxLeft * size,
+			up: ink.actualBoundingBoxAscent * size,
+			down: ink.actualBoundingBoxDescent * size,
+		}
+	})
+	const thickest = Math.max(...measured.map(({ size }) => size * STEM))
+	const gap = PIXELS_WIDE * GAP
+	const inkHeight = measured.reduce((sum, { up, down }) => sum + up + down, gap)
+	canvas.width = PIXELS_WIDE + 2 * MARGIN
+	canvas.height = Math.ceil(inkHeight) + 2 * MARGIN
 	context.fillStyle = "#ffffff"
-	for (const [index, line] of lines.entries()) {
-		context.fillText(line, margin, PIXELS_PER_EM * (0.8 + index * LINE_HEIGHT))
+	context.strokeStyle = "#ffffff"
+	let top = MARGIN
+	for (const { text, size, left, up, down } of measured) {
+		// Resizing a canvas resets its font.
+		context.font = `100 ${size}px ${FONT}`
+		context.fillText(text, MARGIN + left, top + up)
+		const outline = thickest - size * STEM
+		if (outline > 0) {
+			context.lineWidth = outline
+			context.strokeText(text, MARGIN + left, top + up)
+		}
+		top += up + down + gap
 	}
 	const texture = new CanvasTexture(canvas)
 	texture.colorSpace = SRGBColorSpace
@@ -65,38 +88,38 @@ export function Quote({
 			})
 	}, [])
 
-	// A phone shows only 17° of the horizon: smaller words, in the middle. Its camera stands farther
+	// A phone shows only 17° of the horizon: the words go closer to the middle. Its camera stands farther
 	// and higher, so the horizon is higher too.
 	const isPortrait = useThree(({ size }) => size.width < size.height)
-	const lineCount = setting("lines", 1)
+	const isLowerCase =
+		new URLSearchParams(window.location.search).get("case") === "lower"
 	const drawn = useMemo(
 		() =>
 			isFontReady
-				? drawWords(lineCount === 2 ? ["no man", "is an island"] : [WORDS])
+				? drawWords([isLowerCase ? "no man" : "NO MAN", "is an island"])
 				: undefined,
-		[isFontReady, lineCount],
+		[isFontReady, isLowerCase],
 	)
 	if (drawn === undefined) {
 		return null
 	}
 
 	const distance = setting("distance", 170)
-	const size = setting("size", isPortrait ? 6.6 : 9)
+	const width = setting("width", isPortrait ? 32 : 34)
 	const [x, , z] = turnToStartingView(
-		directionAt(setting("angle", isPortrait ? 0 : 9), 0),
+		directionAt(setting("angle", isPortrait ? 2.7 : 6), 0),
 		startingAngle,
 	)
-	const tall = size * LINE_HEIGHT * lineCount
 	return (
 		<mesh
 			position={[
 				x * distance,
-				setting("height", isPortrait ? 17 : 12),
+				setting("height", isPortrait ? 20.3 : 15.6),
 				z * distance,
 			]}
 			rotation={[0, Math.atan2(-x, -z), 0]}
 		>
-			<planeGeometry args={[tall * drawn.aspect, tall]} />
+			<planeGeometry args={[width, width / drawn.aspect]} />
 			<meshBasicMaterial
 				map={drawn.texture}
 				color={COLORS[theme]}
