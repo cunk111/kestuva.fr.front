@@ -25,9 +25,9 @@ export type JourneyMoment = {
 const FULL_TURN = 2 * Math.PI
 // A shorter turn would hardly be seen: the view then makes a full one more.
 const SHORTEST_TURN = FULL_TURN / 4
-const SHORTEST_SECONDS = 2.6
-const MORE_SECONDS_PER_TURN = 1.6
-const RETURN_SECONDS = 1.2
+const SHORTEST_SECONDS = 1.9
+const MORE_SECONDS_PER_TURN = 1.1
+const RETURN_SECONDS = 0.9
 
 // Starts and stops without a jolt.
 function ease(share: number) {

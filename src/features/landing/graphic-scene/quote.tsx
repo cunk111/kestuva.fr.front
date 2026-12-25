@@ -3,6 +3,9 @@ import { useEffect, useMemo, useRef } from "react"
 import { CanvasTexture, type Mesh, SRGBColorSpace } from "three"
 import { directionAt, turnToStartingView } from "../starting-view"
 import type { Theme } from "../theme/theme"
+import { STARTING_HEIGHT } from "../view-angle"
+import { frameIsland } from "./camera-framing"
+import { ISLAND_RADIUS, VOLCANO } from "./island-layout"
 import {
 	AUTHOR,
 	createContext2D,
@@ -16,6 +19,9 @@ import { setting } from "./quote-setting"
 
 // Throwaway trial, not covered by a spec: the quote floats far out at sea, as a cartouche.
 // Every value can be tried in the address, for example /?width=50&angle=10&height=14
+
+// How far the words stood from the centre of the island before they could be moved.
+const FARTHEST = 170
 
 const PIXELS_WIDE = 2048
 const MARGIN = 16
@@ -97,6 +103,10 @@ export function Quote({
 		facesCamera,
 		size,
 		height,
+		distance,
+		moveX,
+		moveY,
+		hasRay,
 		font: fontIndex,
 	} = useQuoteLook()
 	const font = useQuoteFont(fontIndex)
@@ -117,47 +127,101 @@ export function Quote({
 	)
 	// The Height slider draws many textures.
 	useEffect(() => () => drawn?.texture.dispose(), [drawn])
-	const [x, , z] = turnToStartingView(
-		directionAt(setting("angle", isPortrait ? 2.7 : 6), 0),
+	const angle = setting("angle", isPortrait ? 2.7 : 6)
+	// From the camera of the starting view, the words look the same at any distance: they come closer
+	// along its line of sight, and shrink as much.
+	const { width: screenWidth, height: screenHeight } = useThree(
+		(state) => state.size,
+	)
+	const { distance: cameraDistance } = frameIsland({
+		islandRadius: ISLAND_RADIUS,
+		topHeight: VOLCANO.topHeight,
+		aspect: screenWidth / screenHeight,
+	})
+	const cameraAway = Math.cos(STARTING_HEIGHT) * cameraDistance
+	const cameraUp = Math.sin(STARTING_HEIGHT) * cameraDistance
+	const share = (cameraAway + distance) / (cameraAway + FARTHEST)
+	const farHeight = setting("height", isPortrait ? 20.3 : 15.6)
+	const farSide = Math.tan((angle * Math.PI) / 180) * FARTHEST
+	const [aheadX, , aheadZ] = turnToStartingView(
+		directionAt(0, 0),
 		startingAngle,
 	)
+	const [rightX, , rightZ] = turnToStartingView(
+		directionAt(90, 0),
+		startingAngle,
+	)
+	const side = farSide * share + moveX
+	const x = aheadX * distance + rightX * side
+	const y = cameraUp + (farHeight - cameraUp) * share + moveY
+	const z = aheadZ * distance + rightZ * side
 	const mesh = useRef<Mesh>(null)
 	// Facing the camera, the words stay parallel to the screen: upright and never slanted, even at its
-	// edges. Otherwise they face the island. TurningCamera has already moved the camera.
+	// edges. Otherwise they face the starting view. TurningCamera has already moved the camera.
 	useFrame(({ camera }) => {
 		if (facesCamera) {
 			mesh.current?.quaternion.copy(camera.quaternion)
 		} else {
-			mesh.current?.rotation.set(0, Math.atan2(-x, -z), 0)
+			mesh.current?.rotation.set(0, Math.atan2(-aheadX, -aheadZ), 0)
 		}
 	})
 	// While paused, a picture is drawn only when asked for.
 	const invalidate = useThree((state) => state.invalidate)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: another look needs a new picture.
-	useEffect(() => invalidate(), [facesCamera, invalidate])
+	useEffect(
+		() => invalidate(),
+		[facesCamera, distance, moveX, moveY, hasRay, invalidate],
+	)
 
 	if (isHtml || drawn === undefined) {
 		return null
 	}
 
-	const distance = setting("distance", 170)
-	const width = (setting("width", isPortrait ? 27 : 28) * size) / 100
+	const width = ((setting("width", isPortrait ? 27 : 28) * size) / 100) * share
 	return (
-		<mesh
-			ref={mesh}
-			position={[
-				x * distance,
-				setting("height", isPortrait ? 20.3 : 15.6),
-				z * distance,
-			]}
-		>
-			<planeGeometry args={[width, width / drawn.aspect]} />
-			<meshBasicMaterial
-				map={drawn.texture}
-				color={COLORS[theme]}
-				transparent
-				depthWrite={false}
-			/>
-		</mesh>
+		<>
+			<mesh ref={mesh} position={[x, y, z]}>
+				<planeGeometry args={[width, width / drawn.aspect]} />
+				<meshBasicMaterial
+					map={drawn.texture}
+					color={COLORS[theme]}
+					transparent
+					depthWrite={false}
+				/>
+			</mesh>
+			{hasRay && (
+				<Ray x={x} z={z} top={y - width / drawn.aspect / 2} share={share} />
+			)}
+		</>
+	)
+}
+
+// Shows where the words stand over the sea: straight down from their lower edge, to a ring on the
+// water. The island and the waves hide it as they would hide a real one.
+function Ray({
+	x,
+	z,
+	top,
+	share,
+}: {
+	x: number
+	z: number
+	top: number
+	// Thinner when closer, so that it looks the same on the screen.
+	share: number
+}) {
+	return (
+		<group position={[x, 0, z]}>
+			{top > 0 && (
+				<mesh position={[0, top / 2, 0]}>
+					<cylinderGeometry args={[0.2 * share, 0.2 * share, top, 6]} />
+					<meshBasicMaterial color="#ff1f1f" />
+				</mesh>
+			)}
+			<mesh position={[0, 1.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+				<ringGeometry args={[4 * share, 6 * share, 40]} />
+				<meshBasicMaterial color="#ff1f1f" />
+			</mesh>
+		</group>
 	)
 }
