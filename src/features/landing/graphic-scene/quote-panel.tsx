@@ -17,6 +17,7 @@ const SLIDERS = [
 		max: 200,
 		step: 5,
 	},
+	{ name: "rise", label: "Move up", min: 0, max: 100, step: 1 },
 ] as const
 
 // Throwaway trial: compares the looks of the quote without reloading the page.
@@ -26,6 +27,7 @@ export function QuotePanel() {
 		font: QUOTE_FONTS[look.font]?.label,
 		size: `${look.size} %`,
 		height: `${look.height} %`,
+		rise: `${look.rise} %`,
 	}
 	return (
 		<details
@@ -53,11 +55,16 @@ export function QuotePanel() {
 				</label>
 			))}
 			{SLIDERS.map(({ name, label, min, max, step }) => (
-				<label key={name} className="block px-3 py-1.5">
+				<label
+					key={name}
+					className="block px-3 py-1.5 has-disabled:text-slate-400"
+				>
 					{label}: {values[name]}
 					<input
 						type="range"
 						className="block w-full cursor-pointer"
+						// The text in the scene is already against the top of the screen.
+						disabled={name === "rise" && !look.isHtml}
 						min={min}
 						max={max}
 						step={step}

@@ -18,7 +18,14 @@ const COLORS: Readonly<Record<Theme, string>> = {
 // there, so they stand above the island instead. The place can be tried in the address, in percent:
 // /?left=20&top=50
 export function HtmlQuote({ theme }: { theme: Theme }) {
-	const { isHtml, isLowerCase, size, height, font: fontIndex } = useQuoteLook()
+	const {
+		isHtml,
+		isLowerCase,
+		size,
+		height,
+		rise,
+		font: fontIndex,
+	} = useQuoteLook()
 	const font = useQuoteFont(fontIndex)
 	const stretch = height / 100
 	const lines = useMemo(() => {
@@ -69,15 +76,21 @@ export function HtmlQuote({ theme }: { theme: Theme }) {
 
 	const isPortrait = window.innerWidth < window.innerHeight
 	const width = ((isPortrait ? 22 : 27) * size) / 100
+	const top = setting("top", isPortrait ? 38.2 : 50)
+	const up = rise / 100
+	// On a phone, just below the Theme toggle, which takes nearly the whole width.
+	const highest = isPortrait ? 4 : 1
 	const left = setting("left", isPortrait ? 38.2 : 15)
 	return (
 		<p
 			// Dragging the scene also works on the words.
-			className="pointer-events-none absolute z-10 -translate-1/2 whitespace-nowrap text-center"
+			className="pointer-events-none absolute z-10 whitespace-nowrap text-center"
 			style={{
 				// Large words move to the right rather than out of the screen.
 				left: `max(${left}%, ${width / 2}vh + 1rem)`,
-				top: `${setting("top", isPortrait ? 38.2 : 50)}%`,
+				// From its middle at the starting place to its top edge near the top of the screen.
+				top: `calc(${top * (1 - up)}% + ${highest * up}rem)`,
+				translate: `-50% ${-50 * (1 - up)}%`,
 				color: COLORS[theme],
 				fontFamily: `"${font.family}"`,
 				fontSize: `${width}vh`,

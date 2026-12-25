@@ -12,6 +12,8 @@ export type QuoteLook = {
 	size: number
 	// How far the first line alone is stretched upwards, in percent, at the same width.
 	height: number
+	// How far the HTML text is moved up, in percent: 100 is against the top of the screen.
+	rise: number
 }
 
 let look: QuoteLook = {
@@ -21,6 +23,7 @@ let look: QuoteLook = {
 	font: 0,
 	size: 100,
 	height: 100,
+	rise: 0,
 }
 const listeners = new Set<() => void>()
 
