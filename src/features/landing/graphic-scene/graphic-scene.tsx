@@ -13,6 +13,7 @@ import { VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
 import { Island } from "./island"
 import { Lighting } from "./lighting"
 import { Parrot } from "./parrot"
+import { Quote } from "./quote"
 import { SceneTime } from "./scene-time"
 import { Sea } from "./sea"
 import { Seaplane } from "./seaplane"
@@ -84,6 +85,7 @@ export function GraphicScene({
 				<Island settings={settings} />
 				<Seaplane waveHeight={settings.sea.waveHeight} />
 				<Parrot />
+				<Quote theme={theme} startingAngle={startingAngle} />
 			</SceneTime>
 			<FirstPicture onDrawn={onReady} />
 		</Canvas>
