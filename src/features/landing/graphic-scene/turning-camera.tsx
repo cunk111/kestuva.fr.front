@@ -24,9 +24,9 @@ export function TurningCamera({
 }: {
 	// Read once, when the scene starts: the view does not move when the Theme changes (AC6.13).
 	startingAngle: number
-	// Steps to the right asked for with the Rotation controls since the page opened.
+	// Steps to the right asked for with the Rotation controls or the arrow keys since the page opened.
 	steps: number
-	// Steps up asked for with the Tilt controls since the page opened.
+	// Steps up asked for with the Tilt controls or the arrow keys since the page opened.
 	tilts: number
 	isPaused: boolean
 	onTiltLimitChange: (limit: TiltLimit | undefined) => void
@@ -120,11 +120,22 @@ export function TurningCamera({
 			}
 		}
 
+		// A click on the scene takes the focus off any control, so that the arrow keys move the view. The
+		// scene does not get it: its frame would appear at the next key.
+		function releaseFocus(event: MouseEvent) {
+			event.preventDefault()
+			if (document.activeElement instanceof HTMLElement) {
+				document.activeElement.blur()
+			}
+		}
+
+		canvas.addEventListener("mousedown", releaseFocus)
 		canvas.addEventListener("pointerdown", start)
 		canvas.addEventListener("pointermove", move)
 		canvas.addEventListener("pointerup", end)
 		canvas.addEventListener("pointercancel", end)
 		return () => {
+			canvas.removeEventListener("mousedown", releaseFocus)
 			canvas.removeEventListener("pointerdown", start)
 			canvas.removeEventListener("pointermove", move)
 			canvas.removeEventListener("pointerup", end)

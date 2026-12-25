@@ -16,6 +16,7 @@ import { resolveTheme } from "./theme/resolve-theme"
 import type { Theme } from "./theme/theme"
 import { ThemeToggle } from "./theme-toggle"
 import { TiltControls } from "./tilt-controls"
+import { useArrowKeys } from "./use-arrow-keys"
 import type { TiltLimit } from "./view-angle"
 
 // Loaded on its own, in the browser only: three.js is heavy and needs WebGL. The spinner covers
@@ -54,9 +55,10 @@ export function LandingView() {
 	const [isReady, setIsReady] = useState(false)
 	// Never stored: the scene moves again after a reload (AC5.10).
 	const [isPaused, setIsPaused] = useState(false)
-	// How many steps to the right the Rotation controls have asked for, less those to the left.
+	// How many steps to the right the Rotation controls and the arrow keys have asked for, less those
+	// to the left.
 	const [steps, setSteps] = useState(0)
-	// The same for the Tilt controls, up less down, and the limit the view stands at (plan 002, D13).
+	// The same for the Tilt controls and the arrow keys, up less down, and the limit the view stands at (plan 002, D13).
 	const [tilts, setTilts] = useState(0)
 	const [tiltLimit, setTiltLimit] = useState<TiltLimit>()
 
@@ -81,6 +83,15 @@ export function LandingView() {
 		}
 	}
 
+	const turn = (more: number) => setSteps((current) => current + more)
+	const tilt = (more: number) => setTilts((current) => current + more)
+
+	useArrowKeys({
+		isActive: isReady && !showsPicture,
+		onTurn: turn,
+		onTilt: tilt,
+	})
+
 	return (
 		<div className="relative h-dvh overflow-hidden bg-sky-50">
 			{theme !== undefined && (
@@ -101,41 +112,50 @@ export function LandingView() {
 						// After the toggles in the keyboard order, before the scene. The Rotation controls stay
 						// at the centre, and the Tilt controls come just after them.
 						<div className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2">
-							<RotationControls
-								onTurn={(more) => setSteps((current) => current + more)}
-							/>
+							<RotationControls onTurn={turn} />
 							<div className="absolute top-0 left-full ml-2">
-								<TiltControls
-									onTilt={(more) => setTilts((current) => current + more)}
-									limit={tiltLimit}
-								/>
+								<TiltControls onTilt={tilt} limit={tiltLimit} />
 							</div>
 						</div>
 					)}
 					<div
-						className="absolute inset-0"
-						// Before the first picture is drawn, there is nothing to describe yet.
-						{...(isReady && theme !== undefined
-							? { role: "img", "aria-label": describeScene(theme, sky) }
-							: { "aria-hidden": true })}
+						// The frame of the focus is over the scene, dark and white to be seen on any Theme.
+						className="absolute inset-0 outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-1 focus-visible:after:border-4 focus-visible:after:border-white focus-visible:after:outline-4 focus-visible:after:outline-slate-900 focus-visible:after:outline-solid"
+						// An application, so that screen readers leave the arrow keys to the view (plan 006, D6).
+						{...(isReady
+							? {
+									role: "application",
+									"aria-label":
+										"View of the island: turn and tilt it with the arrow keys",
+									tabIndex: 0,
+								}
+							: {})}
 					>
-						{theme !== undefined &&
-							sky !== undefined &&
-							cloud !== undefined && (
-								<SceneBoundary onFail={() => setShowsPicture(true)}>
-									<GraphicScene
-										theme={theme}
-										sky={sky}
-										cloud={cloud}
-										startingAngle={startingAngle}
-										isPaused={isPaused}
-										steps={steps}
-										tilts={tilts}
-										onTiltLimitChange={setTiltLimit}
-										onReady={() => setIsReady(true)}
-									/>
-								</SceneBoundary>
-							)}
+						<div
+							className="absolute inset-0"
+							// Before the first picture is drawn, there is nothing to describe yet.
+							{...(isReady && theme !== undefined
+								? { role: "img", "aria-label": describeScene(theme, sky) }
+								: { "aria-hidden": true })}
+						>
+							{theme !== undefined &&
+								sky !== undefined &&
+								cloud !== undefined && (
+									<SceneBoundary onFail={() => setShowsPicture(true)}>
+										<GraphicScene
+											theme={theme}
+											sky={sky}
+											cloud={cloud}
+											startingAngle={startingAngle}
+											isPaused={isPaused}
+											steps={steps}
+											tilts={tilts}
+											onTiltLimitChange={setTiltLimit}
+											onReady={() => setIsReady(true)}
+										/>
+									</SceneBoundary>
+								)}
+						</div>
 					</div>
 					{!isReady && (
 						// Under reduced motion there is no scene to wait for, so no spinner either, even for the
