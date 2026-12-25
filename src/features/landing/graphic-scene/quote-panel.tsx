@@ -1,0 +1,66 @@
+import { QUOTE_FONTS } from "./quote-font"
+import { changeQuoteLook, useQuoteLook } from "./quote-look"
+
+const TOGGLES = [
+	{ name: "isLowerCase", label: "Lowercase" },
+	{ name: "facesCamera", label: "Face the camera" },
+	{ name: "isHtml", label: "HTML overlay" },
+] as const
+
+const SLIDERS = [
+	{ name: "font", label: "Font", min: 0, max: QUOTE_FONTS.length - 1, step: 1 },
+	{ name: "size", label: "Size", min: 50, max: 200, step: 5 },
+] as const
+
+// Throwaway trial: compares the looks of the quote without reloading the page.
+export function QuotePanel() {
+	const look = useQuoteLook()
+	const values = {
+		font: QUOTE_FONTS[look.font]?.label,
+		size: `${look.size} %`,
+	}
+	return (
+		<details
+			open
+			className="absolute bottom-20 left-4 z-10 w-56 rounded-xl bg-white p-1 text-slate-900 text-sm shadow-md sm:bottom-6"
+		>
+			<summary className="cursor-pointer rounded-lg px-3 py-1.5 hover:bg-slate-100">
+				Quote
+			</summary>
+			{TOGGLES.map(({ name, label }) => (
+				<label
+					key={name}
+					className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 hover:bg-slate-100 has-disabled:cursor-default has-disabled:text-slate-400"
+				>
+					<input
+						type="checkbox"
+						// HTML text always faces the screen.
+						disabled={name === "facesCamera" && look.isHtml}
+						checked={look[name]}
+						onChange={(event) =>
+							changeQuoteLook({ [name]: event.target.checked })
+						}
+					/>
+					{label}
+				</label>
+			))}
+			{SLIDERS.map(({ name, label, min, max, step }) => (
+				<label key={name} className="block px-3 py-1.5">
+					{label}: {values[name]}
+					<input
+						type="range"
+						className="block w-full cursor-pointer"
+						min={min}
+						max={max}
+						step={step}
+						value={look[name]}
+						aria-valuetext={values[name]}
+						onChange={(event) =>
+							changeQuoteLook({ [name]: event.target.valueAsNumber })
+						}
+					/>
+				</label>
+			))}
+		</details>
+	)
+}

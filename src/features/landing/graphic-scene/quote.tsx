@@ -4,13 +4,14 @@ import { CanvasTexture, type Mesh, SRGBColorSpace } from "three"
 import { directionAt, turnToStartingView } from "../starting-view"
 import type { Theme } from "../theme/theme"
 import {
-	QUOTE_COLORS,
-	QUOTE_FONT,
-	QUOTE_STEM,
+	createContext2D,
+	fontOf,
+	measureInk,
+	type QuoteFont,
 	useQuoteFont,
 } from "./quote-font"
+import { useQuoteLook } from "./quote-look"
 import { setting } from "./quote-setting"
-import type { QuoteLook } from "./quote-toggles"
 
 // Throwaway trial, not covered by a spec: the quote floats far out at sea, as a cartouche.
 // Every value can be tried in the address, for example /?width=50&angle=10&height=14
@@ -19,29 +20,29 @@ const PIXELS_WIDE = 2048
 const MARGIN = 16
 // The space between the two lines, as a share of the width.
 const GAP = 0.07
+const COLORS: Readonly<Record<Theme, string>> = {
+	Day: "#17566f",
+	Dusk: "#3b1d4a",
+	Night: "#eef3ff",
+}
 
 // Both lines are stretched to the same width. The first one is larger, so its strokes would be
 // thicker: the second one gets an outline that makes up for the difference.
-function drawWords(lines: readonly [string, string]) {
-	const canvas = document.createElement("canvas")
-	const context = canvas.getContext("2d")
-	if (context === null) {
-		throw new Error("The quote needs a 2D canvas")
-	}
+function drawWords(font: QuoteFont, lines: readonly string[]) {
+	const context = createContext2D()
+	const { canvas } = context
 	const measured = lines.map((text) => {
-		context.font = `100 1000px ${QUOTE_FONT}`
-		const ink = context.measureText(text)
-		const size =
-			PIXELS_WIDE / (ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight)
+		const ink = measureInk(context, font, text)
+		const size = PIXELS_WIDE / ink.width
 		return {
 			text,
-			size: size * 1000,
-			left: ink.actualBoundingBoxLeft * size,
-			up: ink.actualBoundingBoxAscent * size,
-			down: ink.actualBoundingBoxDescent * size,
+			size,
+			left: ink.left * size,
+			up: ink.up * size,
+			down: ink.down * size,
 		}
 	})
-	const thickest = Math.max(...measured.map(({ size }) => size * QUOTE_STEM))
+	const thickest = Math.max(...measured.map(({ size }) => size * font.stem))
 	const gap = PIXELS_WIDE * GAP
 	const inkHeight = measured.reduce((sum, { up, down }) => sum + up + down, gap)
 	canvas.width = PIXELS_WIDE + 2 * MARGIN
@@ -50,10 +51,9 @@ function drawWords(lines: readonly [string, string]) {
 	context.strokeStyle = "#ffffff"
 	let top = MARGIN
 	for (const { text, size, left, up, down } of measured) {
-		// Resizing a canvas resets its font.
-		context.font = `100 ${size}px ${QUOTE_FONT}`
+		context.font = fontOf(font.family, size)
 		context.fillText(text, MARGIN + left, top + up)
-		const outline = thickest - size * QUOTE_STEM
+		const outline = thickest - size * font.stem
 		if (outline > 0) {
 			context.lineWidth = outline
 			context.strokeText(text, MARGIN + left, top + up)
@@ -69,23 +69,28 @@ function drawWords(lines: readonly [string, string]) {
 export function Quote({
 	theme,
 	startingAngle,
-	look: { isLowerCase, facesCamera },
 }: {
 	theme: Theme
 	startingAngle: number
-	look: QuoteLook
 }) {
-	const isFontReady = useQuoteFont()
+	const {
+		isHtml,
+		isLowerCase,
+		facesCamera,
+		size,
+		font: fontIndex,
+	} = useQuoteLook()
+	const font = useQuoteFont(fontIndex)
 
 	// A phone shows only 17° of the horizon: the words go closer to the middle. Its camera stands farther
 	// and higher, so the horizon is higher too.
 	const isPortrait = useThree(({ size }) => size.width < size.height)
 	const drawn = useMemo(
 		() =>
-			isFontReady
-				? drawWords([isLowerCase ? "no man" : "NO MAN", "is an island"])
+			font !== undefined
+				? drawWords(font, [isLowerCase ? "no man" : "NO MAN", "is an island"])
 				: undefined,
-		[isFontReady, isLowerCase],
+		[font, isLowerCase],
 	)
 	const [x, , z] = turnToStartingView(
 		directionAt(setting("angle", isPortrait ? 2.7 : 6), 0),
@@ -106,12 +111,12 @@ export function Quote({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: another look needs a new picture.
 	useEffect(() => invalidate(), [facesCamera, invalidate])
 
-	if (drawn === undefined) {
+	if (isHtml || drawn === undefined) {
 		return null
 	}
 
 	const distance = setting("distance", 170)
-	const width = setting("width", isPortrait ? 32 : 34)
+	const width = (setting("width", isPortrait ? 32 : 34) * size) / 100
 	return (
 		<mesh
 			ref={mesh}
@@ -124,7 +129,7 @@ export function Quote({
 			<planeGeometry args={[width, width / drawn.aspect]} />
 			<meshBasicMaterial
 				map={drawn.texture}
-				color={QUOTE_COLORS[theme]}
+				color={COLORS[theme]}
 				transparent
 				depthWrite={false}
 			/>

@@ -1,7 +1,7 @@
 "use client"
 
 import { Canvas, useFrame } from "@react-three/fiber"
-import { useRef, useState } from "react"
+import { useRef } from "react"
 import { PCFShadowMap } from "three"
 import type { Cloud } from "../cloud-place"
 import { lightDirection, skyDirection } from "../starting-view"
@@ -15,7 +15,7 @@ import { Island } from "./island"
 import { Lighting } from "./lighting"
 import { Parrot } from "./parrot"
 import { Quote } from "./quote"
-import { type QuoteLook, QuoteToggles } from "./quote-toggles"
+import { QuotePanel } from "./quote-panel"
 import { SceneTime } from "./scene-time"
 import { Sea } from "./sea"
 import { Seaplane } from "./seaplane"
@@ -61,11 +61,6 @@ export function GraphicScene({
 	const settings = themeSettings(theme, sky)
 	const body = skyDirection(theme, sky)
 	const light = lightDirection(body)
-	const [quoteLook, setQuoteLook] = useState<QuoteLook>({
-		isLowerCase: false,
-		facesCamera: false,
-		isHtml: false,
-	})
 	return (
 		<>
 			<Canvas
@@ -93,20 +88,12 @@ export function GraphicScene({
 					<Island settings={settings} />
 					<Seaplane waveHeight={settings.sea.waveHeight} />
 					<Parrot />
-					{!quoteLook.isHtml && (
-						<Quote
-							theme={theme}
-							startingAngle={startingAngle}
-							look={quoteLook}
-						/>
-					)}
+					<Quote theme={theme} startingAngle={startingAngle} />
 				</SceneTime>
 				<FirstPicture onDrawn={onReady} />
 			</Canvas>
-			{quoteLook.isHtml && (
-				<HtmlQuote theme={theme} isLowerCase={quoteLook.isLowerCase} />
-			)}
-			<QuoteToggles look={quoteLook} onLookChange={setQuoteLook} />
+			<HtmlQuote theme={theme} />
+			<QuotePanel />
 		</>
 	)
 }
