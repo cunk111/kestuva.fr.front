@@ -10,6 +10,7 @@ import type { Sky as ResolvedSky } from "../theme/resolve-sky"
 import type { Theme } from "../theme/theme"
 import type { TiltLimit } from "../view-angle"
 import { VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
+import { HtmlQuote } from "./html-quote"
 import { Island } from "./island"
 import { Lighting } from "./lighting"
 import { Parrot } from "./parrot"
@@ -63,6 +64,7 @@ export function GraphicScene({
 	const [quoteLook, setQuoteLook] = useState<QuoteLook>({
 		isLowerCase: false,
 		facesCamera: false,
+		isHtml: false,
 	})
 	return (
 		<>
@@ -91,10 +93,19 @@ export function GraphicScene({
 					<Island settings={settings} />
 					<Seaplane waveHeight={settings.sea.waveHeight} />
 					<Parrot />
-					<Quote theme={theme} startingAngle={startingAngle} look={quoteLook} />
+					{!quoteLook.isHtml && (
+						<Quote
+							theme={theme}
+							startingAngle={startingAngle}
+							look={quoteLook}
+						/>
+					)}
 				</SceneTime>
 				<FirstPicture onDrawn={onReady} />
 			</Canvas>
+			{quoteLook.isHtml && (
+				<HtmlQuote theme={theme} isLowerCase={quoteLook.isLowerCase} />
+			)}
 			<QuoteToggles look={quoteLook} onLookChange={setQuoteLook} />
 		</>
 	)
