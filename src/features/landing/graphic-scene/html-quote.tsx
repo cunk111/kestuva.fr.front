@@ -4,11 +4,11 @@ import { AUTHOR, createContext2D, measureInk, useQuoteFont } from "./quote-font"
 import { useQuoteLook } from "./quote-look"
 import { setting } from "./quote-setting"
 
-// These words lie over the sea: dark by Day, where the sun whitens the water on this side, and pale
+// These words lie over the sea: red by Day, where the sun whitens the water on this side, and pale
 // at Dusk and Night.
 const COLORS: Readonly<Record<Theme, string>> = {
-	// The dark red of the seaplane: its bright red is too pale for such thin strokes.
-	Day: "#8a2026",
+	// The bright red of the seaplane, chosen by Tom over its dark red.
+	Day: "#cf2f27",
 	Dusk: "#fff1dc",
 	Night: "#eef3ff",
 }
