@@ -44,6 +44,12 @@ export function measureInk(
 			(ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight) / PIXELS_PER_EM,
 		up: ink.actualBoundingBoxAscent / PIXELS_PER_EM,
 		down: ink.actualBoundingBoxDescent / PIXELS_PER_EM,
+		// From the top of an HTML line that is 1em high.
+		baseline:
+			(1 +
+				(ink.fontBoundingBoxAscent - ink.fontBoundingBoxDescent) /
+					PIXELS_PER_EM) /
+			2,
 	}
 }
 

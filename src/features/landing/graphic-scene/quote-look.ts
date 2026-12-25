@@ -10,7 +10,7 @@ export type QuoteLook = {
 	font: number
 	// In percent of the size the trial started with.
 	size: number
-	// How far the letters are stretched upwards, in percent, at the same width.
+	// How far the first line alone is stretched upwards, in percent, at the same width.
 	height: number
 }
 

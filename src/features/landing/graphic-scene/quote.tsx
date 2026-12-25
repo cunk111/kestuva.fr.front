@@ -29,13 +29,19 @@ const COLORS: Readonly<Record<Theme, string>> = {
 
 // Both lines are stretched to the same width. The first one is larger, so its strokes would be
 // thicker: the second one gets an outline that makes up for the difference.
-function drawWords(font: QuoteFont, lines: readonly string[]) {
+function drawWords(
+	font: QuoteFont,
+	lines: readonly string[],
+	// How many times taller the first line is.
+	stretch: number,
+) {
 	const context = createContext2D()
 	const { canvas } = context
 	const measured = [
 		...lines.map((text) => ({ text, shareOfWidth: 1, shareOfStem: 1 })),
 		AUTHOR,
-	].map(({ text, shareOfWidth, shareOfStem }) => {
+	].map(({ text, shareOfWidth, shareOfStem }, index) => {
+		const tall = index === 0 ? stretch : 1
 		const ink = measureInk(context, font, text)
 		const size = (PIXELS_WIDE * shareOfWidth) / ink.width
 		return {
@@ -44,8 +50,9 @@ function drawWords(font: QuoteFont, lines: readonly string[]) {
 			shareOfStem,
 			// From the left edge of the texture, so that the ink ends at its right margin.
 			start: MARGIN + PIXELS_WIDE * (1 - shareOfWidth) + ink.left * size,
-			up: ink.up * size,
-			down: ink.down * size,
+			up: ink.up * size * tall,
+			down: ink.down * size * tall,
+			tall,
 		}
 	})
 	const thickest = Math.max(...measured.map(({ size }) => size * font.stem))
@@ -59,13 +66,15 @@ function drawWords(font: QuoteFont, lines: readonly string[]) {
 	context.fillStyle = "#ffffff"
 	context.strokeStyle = "#ffffff"
 	let top = MARGIN
-	for (const { text, size, start, up, down, shareOfStem } of measured) {
+	for (const { text, size, start, up, down, tall, shareOfStem } of measured) {
 		context.font = fontOf(font.family, size)
-		context.fillText(text, start, top + up)
+		// Around the baseline.
+		context.setTransform(1, 0, 0, tall, 0, top + up)
+		context.fillText(text, start, 0)
 		const outline = thickest * shareOfStem - size * font.stem
 		if (outline > 0) {
 			context.lineWidth = outline
-			context.strokeText(text, start, top + up)
+			context.strokeText(text, start, 0)
 		}
 		top += up + down + gap
 	}
@@ -98,10 +107,16 @@ export function Quote({
 	const drawn = useMemo(
 		() =>
 			font !== undefined
-				? drawWords(font, [isLowerCase ? "no man" : "NO MAN", "is an island"])
+				? drawWords(
+						font,
+						[isLowerCase ? "no man" : "NO MAN", "is an island"],
+						height / 100,
+					)
 				: undefined,
-		[font, isLowerCase],
+		[font, isLowerCase, height],
 	)
+	// The Height slider draws many textures.
+	useEffect(() => () => drawn?.texture.dispose(), [drawn])
 	const [x, , z] = turnToStartingView(
 		directionAt(setting("angle", isPortrait ? 2.7 : 6), 0),
 		startingAngle,
@@ -136,7 +151,7 @@ export function Quote({
 				z * distance,
 			]}
 		>
-			<planeGeometry args={[width, (width / drawn.aspect) * (height / 100)]} />
+			<planeGeometry args={[width, width / drawn.aspect]} />
 			<meshBasicMaterial
 				map={drawn.texture}
 				color={COLORS[theme]}

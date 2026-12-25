@@ -19,24 +19,34 @@ const COLORS: Readonly<Record<Theme, string>> = {
 export function HtmlQuote({ theme }: { theme: Theme }) {
 	const { isHtml, isLowerCase, size, height, font: fontIndex } = useQuoteLook()
 	const font = useQuoteFont(fontIndex)
+	const stretch = height / 100
 	const lines = useMemo(() => {
 		if (font === undefined) {
 			return undefined
 		}
 		const context = createContext2D()
 		const measured = [isLowerCase ? "no man" : "NO MAN", "is an island"].map(
-			(text) => ({ text, width: measureInk(context, font, text).width }),
+			(text) => ({ text, ...measureInk(context, font, text) }),
 		)
 		// Both lines are as wide as the paragraph's em. The smaller one gets an outline that makes its
 		// strokes as thick as those of the larger one.
 		const narrowest = Math.min(...measured.map(({ width }) => width))
 		const author = measureInk(context, font, AUTHOR.text).width
 		return [
-			...measured.map(({ text, width }) => ({
+			...measured.map(({ text, width, up, baseline }, index) => ({
 				text,
 				size: 1 / width,
 				outline: font.stem * (width / narrowest - 1),
 				className: "block leading-none",
+				// Upwards from its baseline, with as much room added above.
+				style:
+					index === 0
+						? {
+								scale: `1 ${stretch}`,
+								transformOrigin: `50% ${baseline}em`,
+								marginTop: `${up * (stretch - 1)}em`,
+							}
+						: undefined,
 			})),
 			{
 				text: AUTHOR.text,
@@ -48,9 +58,10 @@ export function HtmlQuote({ theme }: { theme: Theme }) {
 							1),
 				),
 				className: "mt-[0.4em] block text-right leading-none",
+				style: undefined,
 			},
 		]
-	}, [font, isLowerCase])
+	}, [font, isLowerCase, stretch])
 	if (!isHtml || font === undefined || lines === undefined) {
 		return null
 	}
@@ -69,8 +80,6 @@ export function HtmlQuote({ theme }: { theme: Theme }) {
 				color: COLORS[theme],
 				fontFamily: `"${font.family}"`,
 				fontSize: `${width}vh`,
-				// Around the middle of the words, so they stay in place.
-				scale: `1 ${height / 100}`,
 			}}
 		>
 			{lines.map((line) => (
@@ -78,6 +87,7 @@ export function HtmlQuote({ theme }: { theme: Theme }) {
 					key={line.text}
 					className={line.className}
 					style={{
+						...line.style,
 						fontSize: `${line.size}em`,
 						WebkitTextStroke: `${line.outline}em`,
 					}}
