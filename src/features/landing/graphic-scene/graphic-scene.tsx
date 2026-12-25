@@ -1,7 +1,7 @@
 "use client"
 
 import { Canvas, useFrame } from "@react-three/fiber"
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { PCFShadowMap } from "three"
 import type { Cloud } from "../cloud-place"
 import { lightDirection, skyDirection } from "../starting-view"
@@ -14,6 +14,7 @@ import { Island } from "./island"
 import { Lighting } from "./lighting"
 import { Parrot } from "./parrot"
 import { Quote } from "./quote"
+import { type QuoteLook, QuoteToggles } from "./quote-toggles"
 import { SceneTime } from "./scene-time"
 import { Sea } from "./sea"
 import { Seaplane } from "./seaplane"
@@ -59,35 +60,42 @@ export function GraphicScene({
 	const settings = themeSettings(theme, sky)
 	const body = skyDirection(theme, sky)
 	const light = lightDirection(body)
+	const [quoteLook, setQuoteLook] = useState<QuoteLook>({
+		isLowerCase: false,
+		facesCamera: false,
+	})
 	return (
-		<Canvas
-			// While paused, a picture is drawn only when something else changes, such as the Theme or
-			// the view.
-			frameloop={isPaused ? "demand" : "always"}
-			dpr={[1, 2]}
-			flat
-			shadows={{ type: PCFShadowMap }}
-			// Swiping up or down and pinching stay with the page (AC6.8).
-			className="cursor-grab active:cursor-grabbing [&_canvas]:touch-pan-y [&_canvas]:touch-pinch-zoom"
-			camera={{ fov: VERTICAL_FIELD_OF_VIEW_DEGREES, near: 0.5, far: 1000 }}
-		>
-			<TurningCamera
-				startingAngle={startingAngle}
-				steps={steps}
-				tilts={tilts}
-				isPaused={isPaused}
-				onTiltLimitChange={onTiltLimitChange}
-			/>
-			<SceneTime theme={theme} isPaused={isPaused}>
-				<Sky settings={settings} sky={sky} direction={body} cloud={cloud} />
-				<Lighting settings={settings} direction={light} />
-				<Sea settings={settings} startingAngle={startingAngle} body={body} />
-				<Island settings={settings} />
-				<Seaplane waveHeight={settings.sea.waveHeight} />
-				<Parrot />
-				<Quote theme={theme} startingAngle={startingAngle} />
-			</SceneTime>
-			<FirstPicture onDrawn={onReady} />
-		</Canvas>
+		<>
+			<Canvas
+				// While paused, a picture is drawn only when something else changes, such as the Theme or
+				// the view.
+				frameloop={isPaused ? "demand" : "always"}
+				dpr={[1, 2]}
+				flat
+				shadows={{ type: PCFShadowMap }}
+				// Swiping up or down and pinching stay with the page (AC6.8).
+				className="cursor-grab active:cursor-grabbing [&_canvas]:touch-pan-y [&_canvas]:touch-pinch-zoom"
+				camera={{ fov: VERTICAL_FIELD_OF_VIEW_DEGREES, near: 0.5, far: 1000 }}
+			>
+				<TurningCamera
+					startingAngle={startingAngle}
+					steps={steps}
+					tilts={tilts}
+					isPaused={isPaused}
+					onTiltLimitChange={onTiltLimitChange}
+				/>
+				<SceneTime theme={theme} isPaused={isPaused}>
+					<Sky settings={settings} sky={sky} direction={body} cloud={cloud} />
+					<Lighting settings={settings} direction={light} />
+					<Sea settings={settings} startingAngle={startingAngle} body={body} />
+					<Island settings={settings} />
+					<Seaplane waveHeight={settings.sea.waveHeight} />
+					<Parrot />
+					<Quote theme={theme} startingAngle={startingAngle} look={quoteLook} />
+				</SceneTime>
+				<FirstPicture onDrawn={onReady} />
+			</Canvas>
+			<QuoteToggles look={quoteLook} onLookChange={setQuoteLook} />
+		</>
 	)
 }
