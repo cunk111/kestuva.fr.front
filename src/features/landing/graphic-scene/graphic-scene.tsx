@@ -46,6 +46,8 @@ export function GraphicScene({
 	tilts,
 	onTiltLimitChange,
 	onReady,
+	isSigningIn,
+	onPortholeMove,
 }: {
 	theme: Theme
 	sky: ResolvedSky
@@ -57,6 +59,9 @@ export function GraphicScene({
 	tilts: number
 	onTiltLimitChange: (limit: TiltLimit | undefined) => void
 	onReady: () => void
+	// The view then goes to the porthole of the sign-in, and the quote and its panel give way.
+	isSigningIn: boolean
+	onPortholeMove: (framing: number) => void
 }) {
 	const settings = themeSettings(theme, sky)
 	const body = skyDirection(theme, sky)
@@ -80,6 +85,8 @@ export function GraphicScene({
 					tilts={tilts}
 					isPaused={isPaused}
 					onTiltLimitChange={onTiltLimitChange}
+					isAtPorthole={isSigningIn}
+					onPortholeMove={onPortholeMove}
 				/>
 				<SceneTime theme={theme} isPaused={isPaused}>
 					<Sky settings={settings} sky={sky} direction={body} cloud={cloud} />
@@ -88,12 +95,19 @@ export function GraphicScene({
 					<Island settings={settings} />
 					<Seaplane waveHeight={settings.sea.waveHeight} />
 					<Parrot />
-					<Quote theme={theme} startingAngle={startingAngle} />
+					{!isSigningIn && (
+						<Quote theme={theme} startingAngle={startingAngle} />
+					)}
 				</SceneTime>
 				<FirstPicture onDrawn={onReady} />
 			</Canvas>
-			<HtmlQuote theme={theme} />
-			<QuotePanel />
+			<div
+				inert={isSigningIn}
+				className={`transition-opacity duration-500 ${isSigningIn ? "opacity-0" : ""}`}
+			>
+				<HtmlQuote theme={theme} />
+				<QuotePanel />
+			</div>
 		</>
 	)
 }

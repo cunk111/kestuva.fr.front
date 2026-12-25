@@ -4,7 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { LandingView } from "./landing-view"
 
 // jsdom has no WebGL: a stand-in replaces the scene and lets the test say when it is ready.
-const scene = vi.hoisted(() => ({ onReady: () => {}, fails: false }))
+const scene = vi.hoisted(() => ({
+	onReady: () => {},
+	move: (_framing: number) => {},
+	fails: false,
+}))
 // What the device can do is tested in scene-support.test.ts.
 const device = vi.hoisted(() => ({ canShowScene: true }))
 vi.mock("./scene-support", () => ({
@@ -17,17 +21,21 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		steps?: number
 		cloud?: object
 		onReady: () => void
+		isSigningIn: boolean
+		onPortholeMove: (framing: number) => void
 	}) => {
 		if (scene.fails) {
 			throw new Error("The scene cannot start.")
 		}
 		scene.onReady = props.onReady
+		scene.move = props.onPortholeMove
 		return (
 			<canvas
 				data-testid="scene"
 				data-theme={props.theme}
 				data-paused={props.isPaused}
 				data-steps={props.steps}
+				data-signing-in={props.isSigningIn}
 				data-cloud={JSON.stringify(props.cloud)}
 			/>
 		)
@@ -204,7 +212,7 @@ describe("LandingView", () => {
 		expect(screen.queryByRole("status")).toBeNull()
 	})
 
-	it("has a Theme toggle for the Fallback picture, and no other control (AC4.6, AC5.11, AC6.10)", () => {
+	it("has a Theme toggle and the menu for the Fallback picture, and no other control (AC4.6, AC5.11, AC6.10)", () => {
 		openAt("2026-06-21T12:00:00+02:00", "Europe/Paris")
 		device.canShowScene = false
 		render(<LandingView />)
@@ -213,6 +221,60 @@ describe("LandingView", () => {
 
 		const picture = screen.queryByRole("img", { name: /at dusk/i })
 		expect(picture?.getAttribute("src")).toBe("/fallback/dusk.webp")
-		expect(screen.queryAllByRole("button")).toHaveLength(0)
+		expect(screen.getAllByRole("button")).toEqual([
+			screen.getByRole("button", { name: "Menu" }),
+		])
+	})
+
+	describe("sign-in", () => {
+		async function chooseSignIn() {
+			fireEvent.click(screen.getByRole("button", { name: "Menu" }))
+			fireEvent.click(await screen.findByRole("menuitem", { name: "Sign in" }))
+		}
+		const form = () => screen.queryByRole("region", { name: "Come ashore" })
+		const controls = () =>
+			screen.getByRole("radiogroup", { hidden: true }).closest("[inert]")
+
+		it("sends the view to the porthole, and shows the form once it is there", async () => {
+			render(<LandingView />)
+			const canvas = await screen.findByTestId("scene")
+			act(() => scene.onReady())
+
+			await chooseSignIn()
+			expect(canvas.dataset.signingIn).toBe("true")
+			expect(controls()).not.toBeNull()
+			expect(form()?.hasAttribute("inert")).toBe(true)
+
+			act(() => scene.move(1))
+			expect(form()?.hasAttribute("inert")).toBe(false)
+			expect(document.activeElement?.textContent).toBe("Come ashore")
+		})
+
+		it("goes back to the island with Escape, even on the way", async () => {
+			render(<LandingView />)
+			const canvas = await screen.findByTestId("scene")
+			act(() => scene.onReady())
+			await chooseSignIn()
+			act(() => scene.move(0.4))
+
+			fireEvent.keyDown(window, { key: "Escape" })
+			expect(canvas.dataset.signingIn).toBe("false")
+			act(() => scene.move(0))
+
+			expect(form()).toBeNull()
+			expect(controls()).toBeNull()
+		})
+
+		it("opens at once over the Fallback picture", async () => {
+			device.canShowScene = false
+			render(<LandingView />)
+			await chooseSignIn()
+
+			expect(form()?.hasAttribute("inert")).toBe(false)
+			fireEvent.click(
+				screen.getByRole("button", { name: "Continue without signing in" }),
+			)
+			expect(form()).toBeNull()
+		})
 	})
 })

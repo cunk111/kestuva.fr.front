@@ -1,15 +1,21 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import {
+	PortholeSignIn,
+	type SignInPhase,
+} from "@/features/sign-in/porthole-sign-in"
+import { CloseSignIn } from "./close-sign-in"
 import { type Cloud, placeCloud } from "./cloud-place"
-import { FallbackPicture } from "./fallback-picture"
+import { FallbackPicture, fallbackFile } from "./fallback-picture"
 import { LoadingSpinner } from "./loading-spinner"
 import { PauseToggle } from "./pause-toggle"
 import { RotationControls } from "./rotation-controls"
 import { SceneBoundary } from "./scene-boundary"
 import { describeScene } from "./scene-description"
 import { canShowGraphicScene } from "./scene-support"
+import { SiteMenu } from "./site-menu"
 import { skyDirection, startingAngle as startingAngleOf } from "./starting-view"
 import { resolveSky, type Sky } from "./theme/resolve-sky"
 import { resolveTheme } from "./theme/resolve-theme"
@@ -59,6 +65,10 @@ export function LandingView() {
 	// The same for the Tilt controls, up less down, and the limit the view stands at (plan 002, D13).
 	const [tilts, setTilts] = useState(0)
 	const [tiltLimit, setTiltLimit] = useState<TiltLimit>()
+	// The way to the sign-in and back. Undefined while the island has the whole screen.
+	const [signIn, setSignIn] = useState<SignInPhase>()
+	const overlay = useRef<HTMLDivElement>(null)
+	const isSigningIn = signIn === "opening" || signIn === "open"
 
 	// Once, on opening: the Theme does not follow the sun afterwards (AC2.5).
 	useEffect(() => {
@@ -81,12 +91,46 @@ export function LandingView() {
 		}
 	}
 
+	// A picture cannot travel: without the scene, or before it, the porthole is there at once.
+	const canTravel = isReady && !showsPicture
+
+	function openSignIn() {
+		setSignIn(canTravel ? "opening" : "open")
+	}
+
+	function closeSignIn() {
+		setSignIn(canTravel ? "closing" : undefined)
+	}
+
+	// The camera calls this with every picture of the way.
+	function followJourney(framing: number) {
+		overlay.current?.style.setProperty("--journey", String(framing))
+		if (framing === 1) {
+			setSignIn((phase) => (phase === "opening" ? "open" : phase))
+		} else if (framing === 0) {
+			setSignIn((phase) => (phase === "closing" ? undefined : phase))
+		}
+	}
+
 	return (
 		<div className="relative h-dvh overflow-hidden bg-sky-50">
 			{theme !== undefined && (
-				// First in the page, so first in the keyboard order (AC5.2); above the spinner and the
-				// scene, so visible while the scene loads.
-				<div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+				// First in the page, so first in the keyboard order (AC5.2), and above the sign-in.
+				<div className="absolute top-3 right-3 z-30">
+					{isSigningIn ? (
+						<CloseSignIn onClose={closeSignIn} />
+					) : (
+						<SiteMenu onSignIn={openSignIn} />
+					)}
+				</div>
+			)}
+			{theme !== undefined && (
+				// Above the spinner and the scene, so visible while the scene loads. On a narrow screen, the
+				// Rotation and Tilt controls have no room beside it: they stand above it.
+				<div
+					inert={isSigningIn}
+					className={`absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 transition-opacity duration-500 lg:right-4 lg:left-auto lg:translate-x-0 ${isSigningIn ? "opacity-0" : ""}`}
+				>
 					<ThemeToggle theme={theme} onThemeChange={chooseTheme} />
 					{!showsPicture && (
 						<PauseToggle isPaused={isPaused} onPausedChange={setIsPaused} />
@@ -100,7 +144,10 @@ export function LandingView() {
 					{isReady && (
 						// After the toggles in the keyboard order, before the scene. The Rotation controls stay
 						// at the centre, and the Tilt controls come just after them.
-						<div className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2">
+						<div
+							inert={isSigningIn}
+							className={`absolute bottom-20 left-1/2 z-10 -translate-x-1/2 transition-opacity duration-500 lg:bottom-6 ${isSigningIn ? "opacity-0" : ""}`}
+						>
 							<RotationControls
 								onTurn={(more) => setSteps((current) => current + more)}
 							/>
@@ -133,6 +180,8 @@ export function LandingView() {
 										tilts={tilts}
 										onTiltLimitChange={setTiltLimit}
 										onReady={() => setIsReady(true)}
+										isSigningIn={isSigningIn}
+										onPortholeMove={followJourney}
 									/>
 								</SceneBoundary>
 							)}
@@ -145,6 +194,15 @@ export function LandingView() {
 						</div>
 					)}
 				</>
+			)}
+			{theme !== undefined && signIn !== undefined && (
+				<PortholeSignIn
+					theme={theme}
+					phase={signIn}
+					overlay={overlay}
+					picture={canTravel ? undefined : fallbackFile(theme)}
+					onLeave={closeSignIn}
+				/>
 			)}
 		</div>
 	)

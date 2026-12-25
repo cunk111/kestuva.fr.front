@@ -8,6 +8,10 @@ const FILES: Readonly<Record<Theme, string>> = {
 	Night: "/fallback/night",
 }
 
+export function fallbackFile(theme: Theme) {
+	return `${FILES[theme]}.webp`
+}
+
 export function FallbackPicture({ theme }: { theme: Theme }) {
 	const file = FILES[theme]
 	return (
@@ -18,7 +22,7 @@ export function FallbackPicture({ theme }: { theme: Theme }) {
 				srcSet={`${file}-portrait.webp`}
 			/>
 			<img
-				src={`${file}.webp`}
+				src={fallbackFile(theme)}
 				alt={describeScene(theme)}
 				className="absolute inset-0 size-full object-cover"
 			/>

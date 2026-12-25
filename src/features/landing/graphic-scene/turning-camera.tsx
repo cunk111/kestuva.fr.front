@@ -1,9 +1,18 @@
 import { useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useLayoutEffect, useRef } from "react"
+import { PerspectiveCamera } from "three"
+import { portholeLayout } from "@/features/sign-in/porthole-layout"
+import {
+	goToPorthole,
+	type Journey,
+	leavePorthole,
+	momentOf,
+} from "../porthole-journey"
 import {
 	advanceView,
 	dragTilt,
 	dragView,
+	STARTING_HEIGHT,
 	STARTING_VIEW,
 	stepView,
 	type TiltLimit,
@@ -13,6 +22,7 @@ import {
 import { cameraAim } from "./camera-aim"
 import { frameIsland } from "./camera-framing"
 import { ISLAND_RADIUS, VOLCANO } from "./island-layout"
+import { frameInPorthole } from "./porthole-framing"
 
 // Moves the camera on a sphere around the island: its distance never changes (AC6.3, AC4.1).
 export function TurningCamera({
@@ -21,6 +31,8 @@ export function TurningCamera({
 	tilts,
 	isPaused,
 	onTiltLimitChange,
+	isAtPorthole,
+	onPortholeMove,
 }: {
 	// Read once, when the scene starts: the view does not move when the Theme changes (AC6.13).
 	startingAngle: number
@@ -30,6 +42,10 @@ export function TurningCamera({
 	tilts: number
 	isPaused: boolean
 	onTiltLimitChange: (limit: TiltLimit | undefined) => void
+	// Whether the view goes to the porthole of the sign-in and stays there.
+	isAtPorthole: boolean
+	// Called with every picture of the way there and back, from 0 (away) to 1 (there).
+	onPortholeMove: (framing: number) => void
 }) {
 	const camera = useThree((state) => state.camera)
 	const canvas = useThree((state) => state.gl.domElement)
@@ -42,6 +58,11 @@ export function TurningCamera({
 	const limit = useRef<TiltLimit | undefined>(undefined)
 	const reportLimit = useRef(onTiltLimitChange)
 	reportLimit.current = onTiltLimitChange
+	const journey = useRef<Journey | undefined>(undefined)
+	const framing = useRef(0)
+	const wasAtPorthole = useRef(false)
+	const reportMove = useRef(onPortholeMove)
+	reportMove.current = onPortholeMove
 
 	function checkLimit() {
 		const now = tiltLimit(view.current)
@@ -50,6 +71,26 @@ export function TurningCamera({
 			reportLimit.current(now)
 		}
 	}
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: checkLimit only reads refs.
+	useEffect(() => {
+		if (isAtPorthole === wasAtPorthole.current) {
+			return
+		}
+		wasAtPorthole.current = isAtPorthole
+		// What remains of a step would move the view away from the porthole.
+		view.current = {
+			...view.current,
+			stepLeft: 0,
+			heightLeft: 0,
+			isGliding: false,
+		}
+		journey.current = isAtPorthole
+			? goToPorthole(view.current, framing.current, STARTING_HEIGHT)
+			: leavePorthole(view.current, framing.current)
+		checkLimit()
+		invalidate()
+	}, [isAtPorthole, invalidate])
 
 	const { distance, shareOfHeight } = frameIsland({
 		islandRadius: ISLAND_RADIUS,
@@ -88,7 +129,7 @@ export function TurningCamera({
 
 		function start(event: PointerEvent) {
 			// Only the main mouse button or the first finger.
-			if (event.isPrimary && event.button === 0) {
+			if (event.isPrimary && event.button === 0 && !wasAtPorthole.current) {
 				lastX = event.clientX
 				lastY = event.pointerType === "mouse" ? event.clientY : undefined
 				// The drag goes on when the pointer passes over a control or leaves the window.
@@ -96,6 +137,10 @@ export function TurningCamera({
 			}
 		}
 		function move(event: PointerEvent) {
+			if (wasAtPorthole.current) {
+				lastX = undefined
+				lastY = undefined
+			}
 			if (event.isPrimary && lastX !== undefined) {
 				const pixels = event.clientX - lastX
 				lastX = event.clientX
@@ -133,13 +178,44 @@ export function TurningCamera({
 	}, [canvas, islandRadiusInPixels, invalidate])
 
 	useFrame((_, elapsed) => {
-		view.current = advanceView(view.current, elapsed, isPaused)
+		if (journey.current !== undefined) {
+			// No picture is drawn before the journey while paused, so its first step is a short one.
+			const isFirst = journey.current.elapsed === 0
+			journey.current.elapsed += isFirst ? Math.min(elapsed, 1 / 60) : elapsed
+			const moment = momentOf(journey.current)
+			view.current = {
+				...view.current,
+				angle: moment.angle,
+				height: moment.height,
+			}
+			framing.current = moment.framing
+			if (moment.isOver) {
+				journey.current = undefined
+				checkLimit()
+			}
+			reportMove.current(moment.framing)
+			invalidate()
+		} else if (!wasAtPorthole.current) {
+			view.current = advanceView(view.current, elapsed, isPaused)
+		}
 
 		const { angle, height: elevation, isGliding } = view.current
 		const height = Math.sin(elevation) * distance
 		const away = Math.cos(elevation) * distance
 		camera.position.set(Math.sin(angle) * away, height, Math.cos(angle) * away)
 		camera.lookAt(0, height - Math.tan(cameraAim(elevation)) * away, 0)
+
+		if (camera instanceof PerspectiveCamera) {
+			const { width, height: screenHeight } = size
+			const { zoom, x, y } = frameInPorthole(
+				portholeLayout(width, screenHeight),
+				{ width, height: screenHeight, distance },
+				framing.current,
+			)
+			camera.zoom = zoom
+			// The island moves right and down on the screen when the window on the scene moves left and up.
+			camera.setViewOffset(width, screenHeight, -x, -y, width, screenHeight)
+		}
 
 		if (isGliding) {
 			invalidate()

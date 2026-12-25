@@ -32,7 +32,7 @@ export function QuotePanel() {
 	return (
 		<details
 			open
-			className="absolute bottom-20 left-4 z-10 w-56 rounded-xl bg-white p-1 text-slate-900 text-sm shadow-md sm:bottom-6"
+			className="absolute bottom-32 left-4 z-10 w-56 rounded-xl bg-white p-1 text-slate-900 text-sm shadow-md lg:bottom-6"
 		>
 			<summary className="cursor-pointer rounded-lg px-3 py-1.5 hover:bg-slate-100">
 				Quote
