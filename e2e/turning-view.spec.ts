@@ -146,6 +146,46 @@ test.describe("Turning around the island", () => {
 		await expect.poll(async () => (await stars(page)).equals(before)).toBe(true)
 	})
 
+	test("turns and tilts with the arrow keys while paused, there and back (spec 006, AC2.1, AC2.2, AC3.5)", async ({
+		page,
+	}) => {
+		await openAtNight(page)
+		await pause(page)
+		const before = await stars(page)
+
+		for (const { there, back } of [
+			{ there: "ArrowLeft", back: "ArrowRight" },
+			{ there: "ArrowUp", back: "ArrowDown" },
+		]) {
+			await page.keyboard.press(there)
+			await expectToStopTurning(page)
+			expect((await stars(page)).equals(before)).toBe(false)
+			await page.keyboard.press(back)
+			await expect
+				.poll(async () => (await stars(page)).equals(before))
+				.toBe(true)
+		}
+	})
+
+	test("gives the arrow keys back to the view after a click on the scene (spec 006, AC2.3)", async ({
+		page,
+	}) => {
+		await openAtNight(page)
+		await pause(page)
+		const night = page.getByRole("radio", { name: "Night" })
+		await night.click()
+		await expect(night).toBeFocused()
+		const before = await stars(page)
+
+		await page.mouse.click(SMALL_SCREEN.width / 2, SMALL_SCREEN.height / 2)
+		await expect(night).not.toBeFocused()
+		await page.keyboard.press("ArrowRight")
+
+		await expectToStopTurning(page)
+		await expect(night).toBeChecked()
+		expect((await stars(page)).equals(before)).toBe(false)
+	})
+
 	test("has its Rotation controls near the bottom centre, large enough to tap", async ({
 		page,
 	}) => {

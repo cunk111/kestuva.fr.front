@@ -189,6 +189,11 @@ test.describe("Keyboard focus", () => {
 					const button = page.getByRole("button", { name })
 					return { name, focused: button, shown: button }
 				}),
+				{
+					name: "Graphic Scene",
+					focused: page.getByRole("application"),
+					shown: page.getByRole("application"),
+				},
 			]
 
 			for (const { name, focused, shown } of controls) {

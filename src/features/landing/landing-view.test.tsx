@@ -15,6 +15,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		theme?: string
 		isPaused?: boolean
 		steps?: number
+		tilts?: number
 		cloud?: object
 		onReady: () => void
 	}) => {
@@ -28,6 +29,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 				data-theme={props.theme}
 				data-paused={props.isPaused}
 				data-steps={props.steps}
+				data-tilts={props.tilts}
 				data-cloud={JSON.stringify(props.cloud)}
 			/>
 		)
@@ -167,6 +169,37 @@ describe("LandingView", () => {
 		expect(press("Turn view right")).toBe("1")
 		expect(press("Turn view right")).toBe("2")
 		expect(press("Turn view left")).toBe("1")
+	})
+
+	it("turns and tilts the view with the arrow keys, once there is a view to move (AC2.1, AC2.2)", async () => {
+		render(<LandingView />)
+		const canvas = await screen.findByTestId("scene")
+		const press = (key: string) => {
+			fireEvent.keyDown(document.body, { key })
+			return [canvas.dataset.steps, canvas.dataset.tilts]
+		}
+		expect(press("ArrowRight")).toEqual(["0", "0"])
+
+		act(() => scene.onReady())
+		expect(press("ArrowRight")).toEqual(["1", "0"])
+		expect(press("ArrowRight")).toEqual(["2", "0"])
+		expect(press("ArrowLeft")).toEqual(["1", "0"])
+		expect(press("ArrowUp")).toEqual(["1", "1"])
+		expect(press("ArrowDown")).toEqual(["1", "0"])
+	})
+
+	it("is one stop of the Tab key, which announces the arrow keys, then the island (AC2.5, AC2.6)", async () => {
+		render(<LandingView />)
+		await screen.findByTestId("scene")
+		expect(screen.queryByRole("application")).toBeNull()
+
+		act(() => scene.onReady())
+
+		const view = screen.queryByRole("application", { name: /arrow keys/i })
+		expect(view?.tabIndex).toBe(0)
+		expect(
+			view?.contains(screen.getByRole("img", { name: /pirate island/i })),
+		).toBe(true)
 	})
 
 	it("has no Rotation controls until there is a view to turn", async () => {
