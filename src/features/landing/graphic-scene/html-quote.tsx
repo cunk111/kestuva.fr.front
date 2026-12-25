@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import type { Theme } from "../theme/theme"
-import { createContext2D, measureInk, useQuoteFont } from "./quote-font"
+import { AUTHOR, createContext2D, measureInk, useQuoteFont } from "./quote-font"
 import { useQuoteLook } from "./quote-look"
 import { setting } from "./quote-setting"
 
@@ -30,11 +30,26 @@ export function HtmlQuote({ theme }: { theme: Theme }) {
 		// Both lines are as wide as the paragraph's em. The smaller one gets an outline that makes its
 		// strokes as thick as those of the larger one.
 		const narrowest = Math.min(...measured.map(({ width }) => width))
-		return measured.map(({ text, width }) => ({
-			text,
-			size: 1 / width,
-			outline: font.stem * (width / narrowest - 1),
-		}))
+		const author = measureInk(context, font, AUTHOR.text).width
+		return [
+			...measured.map(({ text, width }) => ({
+				text,
+				size: 1 / width,
+				outline: font.stem * (width / narrowest - 1),
+				className: "block leading-none",
+			})),
+			{
+				text: AUTHOR.text,
+				size: AUTHOR.shareOfWidth / author,
+				outline: Math.max(
+					0,
+					font.stem *
+						((AUTHOR.shareOfStem * author) / (AUTHOR.shareOfWidth * narrowest) -
+							1),
+				),
+				className: "mt-[0.4em] block text-right leading-none",
+			},
+		]
 	}, [font, isLowerCase])
 	if (!isHtml || font === undefined || lines === undefined) {
 		return null
@@ -61,7 +76,7 @@ export function HtmlQuote({ theme }: { theme: Theme }) {
 			{lines.map((line) => (
 				<span
 					key={line.text}
-					className="block leading-none"
+					className={line.className}
 					style={{
 						fontSize: `${line.size}em`,
 						WebkitTextStroke: `${line.outline}em`,

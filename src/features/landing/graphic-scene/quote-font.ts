@@ -10,6 +10,14 @@ export const QUOTE_FONTS = [
 	{ label: "Newsreader ExtraLight", file: "newsreader-200" },
 ] as const
 
+// Under the two lines and aligned with their right end. Its strokes are a little thinner than theirs:
+// at this size, the same thickness would look bold.
+export const AUTHOR = {
+	text: "— John Donne",
+	shareOfWidth: 0.45,
+	shareOfStem: 0.6,
+}
+
 const PIXELS_PER_EM = 1000
 
 export type QuoteFont = {

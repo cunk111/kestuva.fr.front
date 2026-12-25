@@ -4,6 +4,7 @@ import { CanvasTexture, type Mesh, SRGBColorSpace } from "three"
 import { directionAt, turnToStartingView } from "../starting-view"
 import type { Theme } from "../theme/theme"
 import {
+	AUTHOR,
 	createContext2D,
 	fontOf,
 	measureInk,
@@ -31,32 +32,40 @@ const COLORS: Readonly<Record<Theme, string>> = {
 function drawWords(font: QuoteFont, lines: readonly string[]) {
 	const context = createContext2D()
 	const { canvas } = context
-	const measured = lines.map((text) => {
+	const measured = [
+		...lines.map((text) => ({ text, shareOfWidth: 1, shareOfStem: 1 })),
+		AUTHOR,
+	].map(({ text, shareOfWidth, shareOfStem }) => {
 		const ink = measureInk(context, font, text)
-		const size = PIXELS_WIDE / ink.width
+		const size = (PIXELS_WIDE * shareOfWidth) / ink.width
 		return {
 			text,
 			size,
-			left: ink.left * size,
+			shareOfStem,
+			// From the left edge of the texture, so that the ink ends at its right margin.
+			start: MARGIN + PIXELS_WIDE * (1 - shareOfWidth) + ink.left * size,
 			up: ink.up * size,
 			down: ink.down * size,
 		}
 	})
 	const thickest = Math.max(...measured.map(({ size }) => size * font.stem))
 	const gap = PIXELS_WIDE * GAP
-	const inkHeight = measured.reduce((sum, { up, down }) => sum + up + down, gap)
+	const inkHeight = measured.reduce(
+		(sum, { up, down }) => sum + up + down + gap,
+		-gap,
+	)
 	canvas.width = PIXELS_WIDE + 2 * MARGIN
 	canvas.height = Math.ceil(inkHeight) + 2 * MARGIN
 	context.fillStyle = "#ffffff"
 	context.strokeStyle = "#ffffff"
 	let top = MARGIN
-	for (const { text, size, left, up, down } of measured) {
+	for (const { text, size, start, up, down, shareOfStem } of measured) {
 		context.font = fontOf(font.family, size)
-		context.fillText(text, MARGIN + left, top + up)
-		const outline = thickest - size * font.stem
+		context.fillText(text, start, top + up)
+		const outline = thickest * shareOfStem - size * font.stem
 		if (outline > 0) {
 			context.lineWidth = outline
-			context.strokeText(text, MARGIN + left, top + up)
+			context.strokeText(text, start, top + up)
 		}
 		top += up + down + gap
 	}
@@ -117,7 +126,7 @@ export function Quote({
 	}
 
 	const distance = setting("distance", 170)
-	const width = (setting("width", isPortrait ? 32 : 34) * size) / 100
+	const width = (setting("width", isPortrait ? 27 : 28) * size) / 100
 	return (
 		<mesh
 			ref={mesh}
