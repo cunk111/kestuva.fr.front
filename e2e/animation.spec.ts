@@ -85,7 +85,7 @@ test.describe("Animation and Pause toggle", () => {
 		expect(day.equals(await page.screenshot())).toBe(false)
 	})
 
-	test("is next to the Theme toggle, near the top right corner (AC5.9)", async ({
+	test("is next to the Theme toggle, near the bottom right corner (AC5.9)", async ({
 		page,
 	}) => {
 		await open(page)
@@ -97,7 +97,7 @@ test.describe("Animation and Pause toggle", () => {
 			throw new Error("A control has no place on the page.")
 		}
 		expect(pause.x).toBeGreaterThan(viewport.width / 2)
-		expect(pause.y).toBeLessThan(viewport.height / 4)
+		expect(pause.y).toBeGreaterThan(viewport.height * 0.75)
 		expect(pause.x - (theme.x + theme.width)).toBeGreaterThanOrEqual(0)
 		expect(pause.x - (theme.x + theme.width)).toBeLessThan(40)
 	})
@@ -107,8 +107,10 @@ test.describe("Animation and Pause toggle", () => {
 	}) => {
 		await open(page)
 
-		await page.keyboard.press("Tab")
-		await page.keyboard.press("Tab")
+		// The menu, the Theme toggle, then the Pause toggle.
+		for (let stop = 0; stop < 3; stop += 1) {
+			await page.keyboard.press("Tab")
+		}
 		await expect(pauseToggle(page)).toBeFocused()
 		await page.keyboard.press("Space")
 

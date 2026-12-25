@@ -169,6 +169,14 @@ describe("seaplane by Day (spec 004, AC1.1)", () => {
 		}
 	})
 
+	it("flies on another circle and at another height when asked to", () => {
+		for (const time of ONE_TURN) {
+			const { x, y, z } = seaplaneAt("Day", time, 0, 20, 12)
+			expect(Math.hypot(x, z)).toBeCloseTo(20)
+			expect(Math.abs(y - 12)).toBeLessThan(1)
+		}
+	})
+
 	it("makes a full turn in about 40 seconds, at a steady speed", () => {
 		const start = dayAt(0)
 		const half = dayAt(TURN_SECONDS / 2)

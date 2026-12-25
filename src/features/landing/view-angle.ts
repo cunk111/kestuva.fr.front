@@ -2,14 +2,14 @@
 // turn, and grows as the view goes to the right.
 export type View = {
 	angle: number
-	// What remains to turn after a press on a Rotation control.
+	// What remains to turn after a press on an arrow key.
 	stepLeft: number
 	// Whether a picture of this step has already been drawn.
 	isGliding: boolean
 	// Until the Visitor turns the view themselves, it turns slowly on its own (AC6.7, AC6.11).
 	isLeftAlone: boolean
 	// How high the view stands, as an angle seen from the centre of the island, in radians (plan 002,
-	// D12), and what remains to tilt after a press on a Tilt control.
+	// D12), and what remains to tilt after a press on an arrow key.
 	height: number
 	heightLeft: number
 }
@@ -30,15 +30,10 @@ export const STARTING_VIEW: View = {
 	heightLeft: 0,
 }
 
-// The limit the view stands at, or is gliding to: its Tilt control can go no further (D13).
-export type TiltLimit = "lowest" | "highest"
-
 const FULL_TURN = 2 * Math.PI
 const STEP = FULL_TURN / 8
 // Tom adjusts this step by eye (D12).
 const TILT_STEP = 10 * DEGREE
-// Close enough to a limit to count as standing on it.
-const AT_LIMIT = 1e-9
 // Tom adjusts this speed by eye: a full turn in 2 minutes.
 const SLOW_TURN_PER_SECOND = FULL_TURN / 120
 
@@ -152,12 +147,4 @@ export function dragTilt(
 		height: clampHeight(view.height + pixels / islandRadiusInPixels),
 		heightLeft: 0,
 	}
-}
-
-export function tiltLimit(view: View): TiltLimit | undefined {
-	const target = view.height + view.heightLeft
-	if (target >= HIGHEST_HEIGHT - AT_LIMIT) {
-		return "highest"
-	}
-	return target <= LOWEST_HEIGHT + AT_LIMIT ? "lowest" : undefined
 }

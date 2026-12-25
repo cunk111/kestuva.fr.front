@@ -43,6 +43,11 @@ const { steps, files, seeds, fakeContext } = vi.hoisted(() => {
 					steps.push("scene ready")
 				},
 			}),
+			keyboard: {
+				press: async (key: string) => {
+					steps.push(`press ${key}`)
+				},
+			},
 			waitForTimeout: async () => {},
 			screenshot: async ({ style }: { style: string }) => {
 				steps.push(style.includes("display: none") ? "bare shot" : "shot")
@@ -133,9 +138,9 @@ it("writes each Theme for a wide and a tall screen, opened at its moment in Pari
 		`open http://localhost:3000 640 ${DUSK}`,
 		"click Pause animation",
 		"scene ready",
-		"click Turn view left",
+		"press ArrowLeft",
 		"play 20",
-		"click Turn view right",
+		"press ArrowRight",
 		"play 20",
 		"click Pause animation",
 		"play 750",

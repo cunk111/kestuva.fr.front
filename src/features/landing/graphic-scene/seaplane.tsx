@@ -1,4 +1,5 @@
-import { useMemo, useRef } from "react"
+import { useThree } from "@react-three/fiber"
+import { useEffect, useMemo, useRef } from "react"
 import {
 	BufferAttribute,
 	BufferGeometry,
@@ -22,6 +23,7 @@ import {
 	type Random,
 } from "./low-poly"
 import { seaplaneAt } from "./motion"
+import { useQuoteLook } from "./quote-look"
 import { useThemeMotion } from "./scene-time"
 import { floatAt } from "./sea-waves"
 
@@ -371,11 +373,22 @@ export function Seaplane({ waveHeight }: { waveHeight: number }) {
 	const seaplane = useRef<Group>(null)
 	const spinning = useRef<Mesh>(null)
 	const stopped = useRef<Mesh>(null)
+	const { seaplaneDistance, seaplaneHeight } = useQuoteLook()
+	// While paused, a picture is drawn only when asked for.
+	const invalidate = useThree((state) => state.invalidate)
+	// biome-ignore lint/correctness/useExhaustiveDependencies: another circle needs a new picture.
+	useEffect(() => invalidate(), [seaplaneDistance, seaplaneHeight, invalidate])
 	useThemeMotion((theme, time, viewAngle, sceneTime) => {
 		if (!seaplane.current || !spinning.current || !stopped.current) {
 			return
 		}
-		const place = seaplaneAt(theme, time, viewAngle)
+		const place = seaplaneAt(
+			theme,
+			time,
+			viewAngle,
+			seaplaneDistance,
+			seaplaneHeight,
+		)
 		const { afloat, isEngineRunning } = place
 		const water =
 			afloat > 0

@@ -18,7 +18,9 @@ async function expectFallbackPicture(page: Page, theme: RegExp, file: RegExp) {
 		.toMatch(file)
 	await expect(page.locator("canvas")).toHaveCount(0)
 	await expect(page.getByRole("status")).toHaveCount(0)
-	await expect(page.getByRole("button")).toHaveCount(0)
+	// Nothing to pause: only the menu remains.
+	await expect(page.getByRole("button")).toHaveCount(1)
+	await expect(page.getByRole("button", { name: "Menu" })).toBeVisible()
 }
 
 test.describe("Fallback picture", () => {

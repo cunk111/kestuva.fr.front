@@ -70,19 +70,17 @@ for (const { name, viewport } of SCREENS) {
 			test.setTimeout(90_000)
 			await openScene(page)
 			await pauseToggle(page).click()
-			const tilt = (way: string) =>
-				page.getByRole("button", { name: `Tilt view ${way}` })
 
 			for (let step = 0; step < 2; step += 1) {
-				await tilt("down").click()
+				await page.keyboard.press("ArrowDown")
 			}
-			await expect(tilt("down")).toHaveAttribute("aria-disabled", "true")
 			await expectNoViolationInAnyTheme(page)
 
+			// The Theme toggle has the focus, and keeps its arrow keys.
+			await pauseToggle(page).focus()
 			for (let step = 0; step < 9; step += 1) {
-				await tilt("up").click()
+				await page.keyboard.press("ArrowUp")
 			}
-			await expect(tilt("up")).toHaveAttribute("aria-disabled", "true")
 			await expectNoViolationInAnyTheme(page)
 		})
 
@@ -180,15 +178,14 @@ test.describe("Keyboard focus", () => {
 					shown: page.locator("label", { has: option }),
 				},
 				...[
-					"Pause animation",
-					"Turn view left",
-					"Turn view right",
-					"Tilt view up",
-					"Tilt view down",
-				].map((name) => {
-					const button = page.getByRole("button", { name })
-					return { name, focused: button, shown: button }
-				}),
+					page.getByRole("button", { name: "Menu" }),
+					pauseToggle(page),
+					page.getByRole("application"),
+				].map((control) => ({
+					name: String(control),
+					focused: control,
+					shown: control,
+				})),
 			]
 
 			for (const { name, focused, shown } of controls) {

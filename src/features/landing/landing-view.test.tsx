@@ -4,7 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { LandingView } from "./landing-view"
 
 // jsdom has no WebGL: a stand-in replaces the scene and lets the test say when it is ready.
-const scene = vi.hoisted(() => ({ onReady: () => {}, fails: false }))
+const scene = vi.hoisted(() => ({
+	onReady: () => {},
+	move: (_framing: number) => {},
+	fails: false,
+}))
 // What the device can do is tested in scene-support.test.ts.
 const device = vi.hoisted(() => ({ canShowScene: true }))
 vi.mock("./scene-support", () => ({
@@ -15,19 +19,25 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		theme?: string
 		isPaused?: boolean
 		steps?: number
+		tilts?: number
 		cloud?: object
 		onReady: () => void
+		isSigningIn: boolean
+		onPortholeMove: (framing: number) => void
 	}) => {
 		if (scene.fails) {
 			throw new Error("The scene cannot start.")
 		}
 		scene.onReady = props.onReady
+		scene.move = props.onPortholeMove
 		return (
 			<canvas
 				data-testid="scene"
 				data-theme={props.theme}
 				data-paused={props.isPaused}
 				data-steps={props.steps}
+				data-tilts={props.tilts}
+				data-signing-in={props.isSigningIn}
 				data-cloud={JSON.stringify(props.cloud)}
 			/>
 		)
@@ -151,32 +161,56 @@ describe("LandingView", () => {
 		expect(canvas.dataset.paused).toBe("false")
 	})
 
-	it("turns the view one step at a time with the Rotation controls (AC6.4)", async () => {
+	it("turns and tilts the view one step at a time with the arrow keys (AC6.4, spec 002 AC4.3)", async () => {
+		render(<LandingView />)
+		const canvas = await screen.findByTestId("scene")
+		const press = (key: string, target: Element = document.body) => {
+			fireEvent.keyDown(target, { key })
+			return [canvas.dataset.steps, canvas.dataset.tilts]
+		}
+		expect(press("ArrowRight")).toEqual(["0", "0"])
+
+		act(() => scene.onReady())
+		expect(press("ArrowRight")).toEqual(["1", "0"])
+		const view = screen.getByRole("application", { name: /arrow keys/i })
+		expect(view.tabIndex).toBe(0)
+		expect(press("ArrowRight", view)).toEqual(["2", "0"])
+		expect(press("ArrowLeft", view)).toEqual(["1", "0"])
+		expect(press("ArrowUp", view)).toEqual(["1", "1"])
+		expect(press("ArrowDown", view)).toEqual(["1", "0"])
+	})
+
+	it("leaves the arrow keys to the other controls and to the browser", async () => {
 		render(<LandingView />)
 		const canvas = await screen.findByTestId("scene")
 		act(() => scene.onReady())
-		const press = (name: string) => {
-			const button = screen.queryByRole("button", { name })
-			expect(button).not.toBeNull()
-			if (button !== null) {
-				fireEvent.click(button)
-			}
-			return canvas.dataset.steps
-		}
 
-		expect(press("Turn view right")).toBe("1")
-		expect(press("Turn view right")).toBe("2")
-		expect(press("Turn view left")).toBe("1")
+		fireEvent.keyDown(screen.getByRole("radio", { name: "Dusk" }), {
+			key: "ArrowRight",
+		})
+		fireEvent.keyDown(document.body, { key: "ArrowLeft", altKey: true })
+		fireEvent.keyDown(document.body, { key: "ArrowUp", repeat: true })
+		fireEvent.keyDown(screen.getByRole("button", { name: "Menu" }), {
+			key: "ArrowDown",
+		})
+
+		expect([canvas.dataset.steps, canvas.dataset.tilts]).toEqual(["0", "0"])
+
+		// The button of the menu only opens with the up and down arrows.
+		fireEvent.keyDown(screen.getByRole("button", { name: "Menu" }), {
+			key: "ArrowRight",
+		})
+		expect(canvas.dataset.steps).toBe("1")
 	})
 
-	it("has no Rotation controls until there is a view to turn", async () => {
+	it("has no button to turn or tilt the view", async () => {
 		render(<LandingView />)
 		await screen.findByTestId("scene")
-		const controls = () => screen.queryAllByRole("button", { name: /^turn/i })
-		expect(controls()).toHaveLength(0)
-
 		act(() => scene.onReady())
-		expect(controls()).toHaveLength(2)
+
+		expect(
+			screen.queryAllByRole("button", { name: /turn|tilt/i }),
+		).toHaveLength(0)
 	})
 
 	it("shows the Fallback picture, without spinner, on a device that cannot show the scene (AC4.3, AC4.4, AC5.4)", async () => {
@@ -204,7 +238,7 @@ describe("LandingView", () => {
 		expect(screen.queryByRole("status")).toBeNull()
 	})
 
-	it("has a Theme toggle for the Fallback picture, and no other control (AC4.6, AC5.11, AC6.10)", () => {
+	it("has a Theme toggle and the menu for the Fallback picture, and no other control (AC4.6, AC5.11, AC6.10)", () => {
 		openAt("2026-06-21T12:00:00+02:00", "Europe/Paris")
 		device.canShowScene = false
 		render(<LandingView />)
@@ -213,6 +247,80 @@ describe("LandingView", () => {
 
 		const picture = screen.queryByRole("img", { name: /at dusk/i })
 		expect(picture?.getAttribute("src")).toBe("/fallback/dusk.webp")
-		expect(screen.queryAllByRole("button")).toHaveLength(0)
+		expect(screen.getAllByRole("button")).toEqual([
+			screen.getByRole("button", { name: "Menu" }),
+		])
+	})
+
+	describe("sign-in", () => {
+		async function chooseSignIn() {
+			fireEvent.click(screen.getByRole("button", { name: "Menu" }))
+			fireEvent.click(await screen.findByRole("menuitem", { name: "Sign in" }))
+		}
+		const form = () => screen.queryByRole("region", { name: "Come ashore" })
+		const controls = () =>
+			screen.getByRole("radiogroup", { hidden: true }).closest("[inert]")
+
+		it("sends the view to the porthole, and shows the form once it is there", async () => {
+			render(<LandingView />)
+			const canvas = await screen.findByTestId("scene")
+			act(() => scene.onReady())
+
+			await chooseSignIn()
+			expect(canvas.dataset.signingIn).toBe("true")
+			expect(controls()).not.toBeNull()
+			expect(form()?.hasAttribute("inert")).toBe(true)
+
+			act(() => scene.move(1))
+			expect(form()?.hasAttribute("inert")).toBe(false)
+			expect(document.activeElement?.textContent).toBe("Come ashore")
+		})
+
+		it("goes back to the island with Escape, even on the way", async () => {
+			render(<LandingView />)
+			const canvas = await screen.findByTestId("scene")
+			act(() => scene.onReady())
+			await chooseSignIn()
+			act(() => scene.move(0.4))
+
+			fireEvent.keyDown(window, { key: "Escape" })
+			expect(canvas.dataset.signingIn).toBe("false")
+			act(() => scene.move(0))
+
+			expect(form()).toBeNull()
+			expect(controls()).toBeNull()
+		})
+
+		it.each([{ canShowScene: true }, { canShowScene: false }])(
+			"gives the focus back to the button of the menu (scene: $canShowScene)",
+			async ({ canShowScene }) => {
+				device.canShowScene = canShowScene
+				render(<LandingView />)
+				const menu = () => screen.getByRole("button", { name: "Menu" })
+				if (canShowScene) {
+					await screen.findByTestId("scene")
+					act(() => scene.onReady())
+				}
+				// Nothing takes the focus when the page opens.
+				expect(document.activeElement).toBe(document.body)
+				await chooseSignIn()
+
+				fireEvent.keyDown(window, { key: "Escape" })
+
+				expect(document.activeElement).toBe(menu())
+			},
+		)
+
+		it("opens at once over the Fallback picture", async () => {
+			device.canShowScene = false
+			render(<LandingView />)
+			await chooseSignIn()
+
+			expect(form()?.hasAttribute("inert")).toBe(false)
+			fireEvent.click(
+				screen.getByRole("button", { name: "Continue without signing in" }),
+			)
+			expect(form()).toBeNull()
+		})
 	})
 })

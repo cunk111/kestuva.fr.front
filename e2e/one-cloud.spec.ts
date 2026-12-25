@@ -27,14 +27,14 @@ async function openAndLookAround(page: Page) {
 	// While paused, the scene draws only the pictures of the view that turns: the test is faster.
 	await page.getByRole("button", { name: "Pause animation" }).click()
 	// Lower the view, to see more of the sky.
-	await page.getByRole("button", { name: "Tilt view down" }).click()
+	await page.keyboard.press("ArrowDown")
 
 	const sky = createHash("sha256")
 	for (let side = 0; side < 3; side += 1) {
 		// Three steps of 45°.
-		await page
-			.getByRole("button", { name: "Turn view right" })
-			.click({ clickCount: 3 })
+		for (let step = 0; step < 3; step += 1) {
+			await page.keyboard.press("ArrowRight")
+		}
 		await playPictures(page, END_OF_MOVE)
 		const picture = await page.screenshot({
 			// The controls hide a part of the sky. "visibility" would let them fade out, and the picture would
