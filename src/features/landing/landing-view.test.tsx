@@ -195,6 +195,12 @@ describe("LandingView", () => {
 		})
 
 		expect([canvas.dataset.steps, canvas.dataset.tilts]).toEqual(["0", "0"])
+
+		// The button of the menu only opens with the up and down arrows.
+		fireEvent.keyDown(screen.getByRole("button", { name: "Menu" }), {
+			key: "ArrowRight",
+		})
+		expect(canvas.dataset.steps).toBe("1")
 	})
 
 	it("has no button to turn or tilt the view", async () => {
@@ -284,6 +290,26 @@ describe("LandingView", () => {
 			expect(form()).toBeNull()
 			expect(controls()).toBeNull()
 		})
+
+		it.each([{ canShowScene: true }, { canShowScene: false }])(
+			"gives the focus back to the button of the menu (scene: $canShowScene)",
+			async ({ canShowScene }) => {
+				device.canShowScene = canShowScene
+				render(<LandingView />)
+				const menu = () => screen.getByRole("button", { name: "Menu" })
+				if (canShowScene) {
+					await screen.findByTestId("scene")
+					act(() => scene.onReady())
+				}
+				// Nothing takes the focus when the page opens.
+				expect(document.activeElement).toBe(document.body)
+				await chooseSignIn()
+
+				fireEvent.keyDown(window, { key: "Escape" })
+
+				expect(document.activeElement).toBe(menu())
+			},
+		)
 
 		it("opens at once over the Fallback picture", async () => {
 			device.canShowScene = false

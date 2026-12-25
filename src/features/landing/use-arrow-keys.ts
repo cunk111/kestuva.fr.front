@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react"
 
-const USES_ARROWS =
-	"input, select, textarea, [role=radiogroup], [role=menu], [aria-haspopup]"
+const USES_ARROWS = "input, select, textarea, [role=radiogroup], [role=menu]"
+// The button of a menu opens it with the up and down arrows only.
+const USES_VERTICAL_ARROWS = "[aria-haspopup]"
 
 const STEPS: ReadonlyMap<string, { turn: number; tilt: number }> = new Map([
 	["ArrowLeft", { turn: -1, tilt: 0 }],
@@ -34,7 +35,9 @@ export function useArrowKeys({
 			const step = STEPS.get(event.key)
 			const isTaken =
 				event.target instanceof Element &&
-				event.target.closest(USES_ARROWS) !== null
+				(event.target.closest(USES_ARROWS) !== null ||
+					(step?.tilt !== 0 &&
+						event.target.closest(USES_VERTICAL_ARROWS) !== null))
 			// With these keys, the arrows belong to the browser: Alt and left goes back, for example.
 			const isShortcut =
 				event.altKey || event.ctrlKey || event.metaKey || event.shiftKey

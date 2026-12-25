@@ -1,17 +1,29 @@
 "use client"
 
 import { Menu } from "@base-ui/react/menu"
+import { useEffect, useRef } from "react"
 
 type SiteMenuProps = {
 	onSignIn: () => void
+	// When it comes back in the place of the button that closes the sign-in, and takes over its focus.
+	takesFocus: boolean
 }
 
 // The menu of the site, whose only entry is the sign-in for now. The panel lets the scene show
 // through, but stays pale enough for its dark text over a Night sea.
-export function SiteMenu({ onSignIn }: SiteMenuProps) {
+export function SiteMenu({ onSignIn, takesFocus }: SiteMenuProps) {
+	const button = useRef<HTMLButtonElement>(null)
+
+	useEffect(() => {
+		if (takesFocus) {
+			button.current?.focus()
+		}
+	}, [takesFocus])
+
 	return (
 		<Menu.Root modal={false}>
 			<Menu.Trigger
+				ref={button}
 				aria-label="Menu"
 				className="grid size-10 cursor-pointer place-items-center rounded-xl bg-white text-slate-900 shadow-md outline-none hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-slate-900 focus-visible:outline-solid focus-visible:-outline-offset-4 data-popup-open:bg-slate-100"
 			>

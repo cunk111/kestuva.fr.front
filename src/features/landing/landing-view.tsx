@@ -64,6 +64,7 @@ export function LandingView() {
 	const [tilts, setTilts] = useState(0)
 	// The way to the sign-in and back. Undefined while the island has the whole screen.
 	const [signIn, setSignIn] = useState<SignInPhase>()
+	const [hasLeftSignIn, setHasLeftSignIn] = useState(false)
 	const overlay = useRef<HTMLDivElement>(null)
 	const isSigningIn = signIn === "opening" || signIn === "open"
 
@@ -102,6 +103,7 @@ export function LandingView() {
 	}
 
 	function closeSignIn() {
+		setHasLeftSignIn(true)
 		setSignIn(canTravel ? "closing" : undefined)
 	}
 
@@ -123,7 +125,7 @@ export function LandingView() {
 					{isSigningIn ? (
 						<CloseSignIn onClose={closeSignIn} />
 					) : (
-						<SiteMenu onSignIn={openSignIn} />
+						<SiteMenu onSignIn={openSignIn} takesFocus={hasLeftSignIn} />
 					)}
 				</div>
 			)}
