@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { describeScene, SCENE_DESCRIPTIONS } from "./scene-description"
+import { describeScene, PICTURE_DESCRIPTIONS } from "./scene-description"
 import type { Sky } from "./theme/resolve-sky"
 
 function moon(phase: number): Sky {
@@ -55,13 +55,39 @@ describe("describeScene", () => {
 	)
 
 	it("describes the island alone without a sky, as for the Fallback picture", () => {
-		expect(describeScene("Night")).toBe(SCENE_DESCRIPTIONS.Night)
-		expect(describeScene("Dusk")).toBe(SCENE_DESCRIPTIONS.Dusk)
+		expect(describeScene("Night")).toBe(PICTURE_DESCRIPTIONS.Night)
+		expect(describeScene("Dusk")).toBe(PICTURE_DESCRIPTIONS.Dusk)
 	})
 
 	it("still describes the island and its Theme with a sky", () => {
 		expect(describeScene("Night", moon(0.5))).toMatch(/at night/)
 		expect(describeScene("Night", moon(0.5))).toMatch(/zzzz/)
 		expect(describeScene("Dusk", DUSK_SUN)).toMatch(/burning campfire/)
+	})
+
+	it.each([
+		["Day", DAY_SUN, /seaplane circling the island/],
+		["Dusk", DUSK_SUN, /seaplane coming in to land and moor at the dock/],
+		["Night", moon(0.5), /seaplane moored at the dock/],
+	] as const)(
+		"tells what the seaplane is doing in the %s Theme (spec 004, AC6.3)",
+		(theme, sky, seaplane) => {
+			expect(describeScene(theme, sky)).toMatch(seaplane)
+		},
+	)
+
+	it("mentions the parrot by Day only (spec 004, AC6.3)", () => {
+		expect(describeScene("Day", DAY_SUN)).toMatch(/\bparrot\b/)
+		expect(describeScene("Dusk", DUSK_SUN)).not.toMatch(/parrot/)
+		expect(describeScene("Night", moon(0.5))).not.toMatch(/parrot/)
+	})
+
+	it("describes the seaplane as the Fallback picture shows it, with no landing and no parrot (spec 004, AC6.4)", () => {
+		expect(describeScene("Day")).toMatch(/seaplane flying over the sea/)
+		expect(describeScene("Dusk")).toMatch(/seaplane moored at the dock/)
+		expect(describeScene("Night")).toMatch(/seaplane moored at the dock/)
+		for (const theme of ["Day", "Dusk", "Night"] as const) {
+			expect(describeScene(theme)).not.toMatch(/parrot|\bland\b|landing/)
+		}
 	})
 })

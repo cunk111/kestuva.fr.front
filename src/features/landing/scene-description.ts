@@ -14,17 +14,37 @@ const LAKE_AND_DOCK =
 const BEACH =
 	"palm trees, a hammock hung between two of them, an open treasure chest full of gold"
 
-const ISLAND: Readonly<Record<Theme, string>> = {
-	Day: `a volcano with bubbling lava and a little smoke at its top, ${LAKE_AND_DOCK}, ${HUT}, ${BEACH}, an unlit campfire and hermit crabs on a sandy beach, surrounded by a turquoise sea.`,
-	Dusk: `a volcano with glowing, bubbling lava and a little smoke at its top, ${LAKE_AND_DOCK}, ${HUT}, ${BEACH}, a burning campfire that lights the sand and hermit crabs on the beach, surrounded by a purple sea with orange reflections.`,
-	Night: `a volcano with glowing, bubbling lava and a little smoke at its top, ${LAKE_AND_DOCK}, ${HUT}, "zzzz" rising from its window, ${BEACH}, an unlit campfire and hermit crabs on a sandy beach, surrounded by a dark blue sea.`,
+// "life" is what flies or floats around the island (plan 004, D10).
+const ISLAND: Readonly<Record<Theme, (life: string) => string>> = {
+	Day: (life) =>
+		`a volcano with bubbling lava and a little smoke at its top, ${LAKE_AND_DOCK}, ${life}, ${HUT}, ${BEACH}, an unlit campfire and hermit crabs on a sandy beach, surrounded by a turquoise sea.`,
+	Dusk: (life) =>
+		`a volcano with glowing, bubbling lava and a little smoke at its top, ${LAKE_AND_DOCK}, ${life}, ${HUT}, ${BEACH}, a burning campfire that lights the sand and hermit crabs on the beach, surrounded by a purple sea with orange reflections.`,
+	Night: (life) =>
+		`a volcano with glowing, bubbling lava and a little smoke at its top, ${LAKE_AND_DOCK}, ${life}, ${HUT}, "zzzz" rising from its window, ${BEACH}, an unlit campfire and hermit crabs on a sandy beach, surrounded by a dark blue sea.`,
 }
 
-// What a screen reader announces for the Graphic Scene (AC5.4), without the sun or the moon.
-export const SCENE_DESCRIPTIONS: Readonly<Record<Theme, string>> = {
-	Day: `A small pirate island ${SKY.Day}: ${ISLAND.Day}`,
-	Dusk: `A small pirate island ${SKY.Dusk}: ${ISLAND.Dusk}`,
-	Night: `A small pirate island ${SKY.Night}: ${ISLAND.Night}`,
+const SCENE_LIFE: Readonly<Record<Theme, string>> = {
+	Day: "a red seaplane circling the island, a red, blue and yellow parrot flying around the volcano",
+	Dusk: "a red seaplane coming in to land and moor at the dock",
+	Night: "a red seaplane moored at the dock",
+}
+
+// The Fallback picture shows one moment: no landing, and no parrot in view.
+const PICTURE_LIFE: Readonly<Record<Theme, string>> = {
+	Day: "a red seaplane flying over the sea",
+	Dusk: "a red seaplane moored at the dock",
+	Night: "a red seaplane moored at the dock",
+}
+
+const describePicture = (theme: Theme) =>
+	`A small pirate island ${SKY[theme]}: ${ISLAND[theme](PICTURE_LIFE[theme])}`
+
+// What a screen reader announces for the Fallback picture, without the sun or the moon (AC5.4).
+export const PICTURE_DESCRIPTIONS: Readonly<Record<Theme, string>> = {
+	Day: describePicture("Day"),
+	Dusk: describePicture("Dusk"),
+	Night: describePicture("Night"),
 }
 
 // The usual names of the moon's shapes, from the share of its disc that is lit.
@@ -55,10 +75,10 @@ function skyOf(theme: Theme, sky: Sky) {
 }
 
 // The description of the Graphic Scene for a Theme, with what its sky shows: the sliver of sun at
-// Dusk and the moon at Night (AC5.4 of spec 001). Without a sky, as for the Fallback picture, the
-// description of the island alone.
+// Dusk and the moon at Night (AC5.4 of spec 001). Without a sky, the
+// description of the Fallback picture.
 export function describeScene(theme: Theme, sky?: Sky): string {
 	return sky === undefined
-		? SCENE_DESCRIPTIONS[theme]
-		: `A small pirate island ${skyOf(theme, sky)}: ${ISLAND[theme]}`
+		? PICTURE_DESCRIPTIONS[theme]
+		: `A small pirate island ${skyOf(theme, sky)}: ${ISLAND[theme](SCENE_LIFE[theme])}`
 }
