@@ -7,7 +7,8 @@ import { setting } from "./quote-setting"
 // These words lie over the sea: dark by Day, where the sun whitens the water on this side, and pale
 // at Dusk and Night.
 const COLORS: Readonly<Record<Theme, string>> = {
-	Day: "#0b3a4d",
+	// The dark red of the seaplane: its bright red is too pale for such thin strokes.
+	Day: "#8a2026",
 	Dusk: "#fff1dc",
 	Night: "#eef3ff",
 }
