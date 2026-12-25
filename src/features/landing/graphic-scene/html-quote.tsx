@@ -5,17 +5,18 @@ import { setting } from "./quote-setting"
 // How wide each line is, measured from its ink, as a multiple of its font size.
 const WIDTHS = { "NO MAN": 3.886, "no man": 3.378, "is an island": 4.961 }
 
-// Pale in every Theme: these words lie over the sea and the island, where the dark colours of the
-// words in the sky cannot be read.
+// These words lie over the sea: dark by Day, where the sun whitens the water on this side, and pale
+// at Dusk and Night.
 const COLORS: Readonly<Record<Theme, string>> = {
-	Day: "#ffffff",
+	Day: "#0b3a4d",
 	Dusk: "#fff1dc",
 	Night: "#eef3ff",
 }
 
 // Throwaway trial: the same quote as ordinary HTML text over the scene, about as large as in the
-// scene, and centred on the golden ratio from the top left corner: 1 - 1 / 1.618 = 38.2 %. The place can
-// be tried in the address, in percent: /?left=38.2&top=23.6
+// scene. They stand in the free water to the left of the island, halfway up. A phone has no water
+// there, so they stand above the island instead. The place can be tried in the address, in percent:
+// /?left=20&top=50
 export function HtmlQuote({
 	theme,
 	isLowerCase,
@@ -27,6 +28,7 @@ export function HtmlQuote({
 	if (!isFontReady) {
 		return null
 	}
+	const isPortrait = window.innerWidth < window.innerHeight
 	const first = isLowerCase ? "no man" : "NO MAN"
 	const thickest = QUOTE_STEM / WIDTHS[first]
 	return (
@@ -34,8 +36,8 @@ export function HtmlQuote({
 			// Dragging the scene also works on the words.
 			className="pointer-events-none absolute z-10 -translate-1/2 whitespace-nowrap text-center text-[27vh] portrait:text-[22vh]"
 			style={{
-				left: `${setting("left", 38.2)}%`,
-				top: `${setting("top", 38.2)}%`,
+				left: `${setting("left", isPortrait ? 38.2 : 15)}%`,
+				top: `${setting("top", isPortrait ? 38.2 : 50)}%`,
 				color: COLORS[theme],
 				fontFamily: QUOTE_FONT,
 				fontWeight: 100,
