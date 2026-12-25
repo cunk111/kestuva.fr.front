@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react"
-import { FLIGHT_HEIGHT, FLIGHT_RADIUS } from "./motion"
+import { FLIGHT_RADIUS } from "./motion"
 
 // Throwaway trial: what the panel chooses for the quote. It lives outside React, so that moving a
 // slider draws the quote again but not the whole scene.
@@ -29,20 +29,21 @@ export type QuoteLook = {
 	seaplaneHeight: number
 }
 
+// The settings that Tom chose with the panel.
 let look: QuoteLook = {
 	isLowerCase: false,
 	facesCamera: false,
 	isHtml: false,
-	font: 0,
-	size: 100,
+	font: 3,
+	size: 150,
 	height: 100,
 	rise: 0,
-	distance: 170,
-	moveX: 0,
-	moveY: 0,
+	distance: 14,
+	moveX: -8,
+	moveY: -6,
 	hasRay: false,
-	seaplaneDistance: FLIGHT_RADIUS,
-	seaplaneHeight: FLIGHT_HEIGHT,
+	seaplaneDistance: 22,
+	seaplaneHeight: 8,
 }
 const listeners = new Set<() => void>()
 
