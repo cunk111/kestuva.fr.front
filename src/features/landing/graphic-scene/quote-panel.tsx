@@ -64,7 +64,7 @@ export function QuotePanel() {
 	return (
 		<details
 			open
-			className="absolute bottom-32 left-4 z-10 max-h-[calc(100dvh-12rem)] w-56 overflow-y-auto rounded-xl bg-white p-1 text-slate-900 text-sm shadow-md lg:bottom-6 lg:max-h-[calc(100dvh-3rem)]"
+			className="absolute bottom-20 left-4 z-10 max-h-[calc(100dvh-9rem)] w-56 overflow-y-auto rounded-xl bg-white p-1 text-slate-900 text-sm shadow-md lg:bottom-6 lg:max-h-[calc(100dvh-3rem)]"
 		>
 			<summary className="cursor-pointer rounded-lg px-3 py-1.5 hover:bg-slate-100">
 				Quote

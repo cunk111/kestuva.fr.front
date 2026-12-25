@@ -15,8 +15,6 @@ import {
 	STARTING_HEIGHT,
 	STARTING_VIEW,
 	stepView,
-	type TiltLimit,
-	tiltLimit,
 	tiltView,
 } from "../view-angle"
 import { cameraAim } from "./camera-aim"
@@ -30,18 +28,16 @@ export function TurningCamera({
 	steps,
 	tilts,
 	isPaused,
-	onTiltLimitChange,
 	isAtPorthole,
 	onPortholeMove,
 }: {
 	// Read once, when the scene starts: the view does not move when the Theme changes (AC6.13).
 	startingAngle: number
-	// Steps to the right asked for with the Rotation controls since the page opened.
+	// Steps to the right asked for with the arrow keys since the page opened.
 	steps: number
-	// Steps up asked for with the Tilt controls since the page opened.
+	// Steps up asked for with the arrow keys since the page opened.
 	tilts: number
 	isPaused: boolean
-	onTiltLimitChange: (limit: TiltLimit | undefined) => void
 	// Whether the view goes to the porthole of the sign-in and stays there.
 	isAtPorthole: boolean
 	// Called with every picture of the way there and back, from 0 (away) to 1 (there).
@@ -55,24 +51,12 @@ export function TurningCamera({
 	const view = useRef({ ...STARTING_VIEW, angle: startingAngle })
 	const stepsTaken = useRef(steps)
 	const tiltsTaken = useRef(tilts)
-	const limit = useRef<TiltLimit | undefined>(undefined)
-	const reportLimit = useRef(onTiltLimitChange)
-	reportLimit.current = onTiltLimitChange
 	const journey = useRef<Journey | undefined>(undefined)
 	const framing = useRef(0)
 	const wasAtPorthole = useRef(false)
 	const reportMove = useRef(onPortholeMove)
 	reportMove.current = onPortholeMove
 
-	function checkLimit() {
-		const now = tiltLimit(view.current)
-		if (now !== limit.current) {
-			limit.current = now
-			reportLimit.current(now)
-		}
-	}
-
-	// biome-ignore lint/correctness/useExhaustiveDependencies: checkLimit only reads refs.
 	useEffect(() => {
 		if (isAtPorthole === wasAtPorthole.current) {
 			return
@@ -88,7 +72,6 @@ export function TurningCamera({
 		journey.current = isAtPorthole
 			? goToPorthole(view.current, framing.current, STARTING_HEIGHT)
 			: leavePorthole(view.current, framing.current)
-		checkLimit()
 		invalidate()
 	}, [isAtPorthole, invalidate])
 
@@ -111,17 +94,14 @@ export function TurningCamera({
 		}
 	}, [steps, invalidate])
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: checkLimit only reads refs.
 	useEffect(() => {
 		if (tilts !== tiltsTaken.current) {
 			view.current = tiltView(view.current, tilts - tiltsTaken.current)
 			tiltsTaken.current = tilts
-			checkLimit()
 			invalidate()
 		}
 	}, [tilts, invalidate])
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: checkLimit only reads refs.
 	useEffect(() => {
 		let lastX: number | undefined
 		// Only a mouse tilts the view: on a touch screen, a vertical swipe scrolls the page (AC4.5).
@@ -152,7 +132,6 @@ export function TurningCamera({
 						islandRadiusInPixels,
 					)
 					lastY = event.clientY
-					checkLimit()
 				}
 				invalidate()
 			}
@@ -165,11 +144,22 @@ export function TurningCamera({
 			}
 		}
 
+		// A click on the scene takes the focus off any control, so that the arrow keys turn the view. The
+		// scene does not get it: its frame would appear at the next key.
+		function releaseFocus(event: MouseEvent) {
+			event.preventDefault()
+			if (document.activeElement instanceof HTMLElement) {
+				document.activeElement.blur()
+			}
+		}
+
+		canvas.addEventListener("mousedown", releaseFocus)
 		canvas.addEventListener("pointerdown", start)
 		canvas.addEventListener("pointermove", move)
 		canvas.addEventListener("pointerup", end)
 		canvas.addEventListener("pointercancel", end)
 		return () => {
+			canvas.removeEventListener("mousedown", releaseFocus)
 			canvas.removeEventListener("pointerdown", start)
 			canvas.removeEventListener("pointermove", move)
 			canvas.removeEventListener("pointerup", end)
@@ -191,7 +181,6 @@ export function TurningCamera({
 			framing.current = moment.framing
 			if (moment.isOver) {
 				journey.current = undefined
-				checkLimit()
 			}
 			reportMove.current(moment.framing)
 			invalidate()

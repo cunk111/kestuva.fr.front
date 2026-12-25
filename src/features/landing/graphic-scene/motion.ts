@@ -71,7 +71,7 @@ export type SeaplanePlace = {
 
 // Tom adjusts these by eye (plan 004, D2).
 export const FLIGHT_RADIUS = 12
-const FLIGHT_HEIGHT = 7
+export const FLIGHT_HEIGHT = 7
 const SECONDS_PER_CIRCLE = 40
 const FLIGHT_BANK = 0.26
 // Where the circle starts, from the direction of the viewer: on the far side of the island, a little

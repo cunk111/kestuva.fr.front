@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react"
-import { FLIGHT_RADIUS } from "./motion"
+import { FLIGHT_HEIGHT, FLIGHT_RADIUS } from "./motion"
 
 // Throwaway trial: what the panel chooses for the quote. It lives outside React, so that moving a
 // slider draws the quote again but not the whole scene.
@@ -29,8 +29,8 @@ export type QuoteLook = {
 	seaplaneHeight: number
 }
 
-// The settings that Tom chose with the panel.
-let look: QuoteLook = {
+// The settings that Tom chose with the panel. On a wide screen, the words float in the scene.
+const WIDE: QuoteLook = {
 	isLowerCase: false,
 	facesCamera: false,
 	isHtml: false,
@@ -45,10 +45,25 @@ let look: QuoteLook = {
 	seaplaneDistance: 22,
 	seaplaneHeight: 8,
 }
+// On a phone, such words would go out of the screen: they lie over the scene instead.
+const TALL: QuoteLook = {
+	...WIDE,
+	isHtml: true,
+	rise: 50,
+	seaplaneDistance: FLIGHT_RADIUS,
+	seaplaneHeight: FLIGHT_HEIGHT,
+}
+
+// A phone held upright and turned on its side keeps the changes made to each.
+const looks = { wide: WIDE, tall: TALL }
 const listeners = new Set<() => void>()
 
+const shapeOfScreen = () =>
+	window.innerWidth < window.innerHeight ? "tall" : "wide"
+
 export function changeQuoteLook(change: Partial<QuoteLook>) {
-	look = { ...look, ...change }
+	const shape = shapeOfScreen()
+	looks[shape] = { ...looks[shape], ...change }
 	for (const listener of listeners) {
 		listener()
 	}
@@ -56,16 +71,18 @@ export function changeQuoteLook(change: Partial<QuoteLook>) {
 
 function subscribe(listener: () => void) {
 	listeners.add(listener)
+	window.addEventListener("resize", listener)
 	return () => {
 		listeners.delete(listener)
+		window.removeEventListener("resize", listener)
 	}
 }
 
 export function useQuoteLook() {
 	return useSyncExternalStore(
 		subscribe,
-		() => look,
-		() => look,
+		() => looks[shapeOfScreen()],
+		() => looks.wide,
 	)
 }
 
@@ -73,7 +90,6 @@ export function useQuoteLook() {
 // of the camera: the seaplane then passes behind the text, and half a turn later before it, at the
 // same height on the screen. The camera stands higher on a phone, where it is farther.
 export function flyAroundTheQuote() {
-	const isPortrait = window.innerWidth < window.innerHeight
 	changeQuoteLook({
 		isHtml: false,
 		facesCamera: true,
@@ -81,6 +97,6 @@ export function flyAroundTheQuote() {
 		moveX: 0,
 		moveY: 0,
 		seaplaneDistance: FLIGHT_RADIUS,
-		seaplaneHeight: isPortrait ? 21.5 : 11.2,
+		seaplaneHeight: shapeOfScreen() === "tall" ? 21.5 : 11.2,
 	})
 }

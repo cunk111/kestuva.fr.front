@@ -5,7 +5,6 @@ import {
 	dragView,
 	STARTING_VIEW,
 	stepView,
-	tiltLimit,
 	tiltView,
 } from "./view-angle"
 
@@ -219,22 +218,5 @@ describe("dragTilt", () => {
 	it("takes over from a tilt step that has not ended", () => {
 		const view = dragTilt(tiltView(STARTING_VIEW, 1), 50, 200)
 		expect(settle(view).height).toBeCloseTo(19.5 * DEGREE + 0.25, 6)
-	})
-})
-
-describe("tiltLimit", () => {
-	it("is none at the starting height", () => {
-		expect(tiltLimit(STARTING_VIEW)).toBeUndefined()
-	})
-
-	it("is the limit the view is gliding to, before it gets there (D13)", () => {
-		expect(tiltLimit(tiltView(STARTING_VIEW, 7))).toBe("highest")
-		expect(tiltLimit(tiltView(STARTING_VIEW, -2))).toBe("lowest")
-		expect(tiltLimit(tiltView(STARTING_VIEW, -1))).toBeUndefined()
-	})
-
-	it("is the limit a drag stops at", () => {
-		expect(tiltLimit(dragTilt(STARTING_VIEW, 10_000, 200))).toBe("highest")
-		expect(tiltLimit(dragTilt(STARTING_VIEW, -10_000, 200))).toBe("lowest")
 	})
 })

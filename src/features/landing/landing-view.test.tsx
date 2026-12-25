@@ -19,6 +19,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		theme?: string
 		isPaused?: boolean
 		steps?: number
+		tilts?: number
 		cloud?: object
 		onReady: () => void
 		isSigningIn: boolean
@@ -35,6 +36,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 				data-theme={props.theme}
 				data-paused={props.isPaused}
 				data-steps={props.steps}
+				data-tilts={props.tilts}
 				data-signing-in={props.isSigningIn}
 				data-cloud={JSON.stringify(props.cloud)}
 			/>
@@ -159,32 +161,50 @@ describe("LandingView", () => {
 		expect(canvas.dataset.paused).toBe("false")
 	})
 
-	it("turns the view one step at a time with the Rotation controls (AC6.4)", async () => {
+	it("turns and tilts the view one step at a time with the arrow keys (AC6.4, spec 002 AC4.3)", async () => {
+		render(<LandingView />)
+		const canvas = await screen.findByTestId("scene")
+		const press = (key: string, target: Element = document.body) => {
+			fireEvent.keyDown(target, { key })
+			return [canvas.dataset.steps, canvas.dataset.tilts]
+		}
+		expect(press("ArrowRight")).toEqual(["0", "0"])
+
+		act(() => scene.onReady())
+		expect(press("ArrowRight")).toEqual(["1", "0"])
+		const view = screen.getByRole("application", { name: /arrow keys/i })
+		expect(view.tabIndex).toBe(0)
+		expect(press("ArrowRight", view)).toEqual(["2", "0"])
+		expect(press("ArrowLeft", view)).toEqual(["1", "0"])
+		expect(press("ArrowUp", view)).toEqual(["1", "1"])
+		expect(press("ArrowDown", view)).toEqual(["1", "0"])
+	})
+
+	it("leaves the arrow keys to the other controls and to the browser", async () => {
 		render(<LandingView />)
 		const canvas = await screen.findByTestId("scene")
 		act(() => scene.onReady())
-		const press = (name: string) => {
-			const button = screen.queryByRole("button", { name })
-			expect(button).not.toBeNull()
-			if (button !== null) {
-				fireEvent.click(button)
-			}
-			return canvas.dataset.steps
-		}
 
-		expect(press("Turn view right")).toBe("1")
-		expect(press("Turn view right")).toBe("2")
-		expect(press("Turn view left")).toBe("1")
+		fireEvent.keyDown(screen.getByRole("radio", { name: "Dusk" }), {
+			key: "ArrowRight",
+		})
+		fireEvent.keyDown(document.body, { key: "ArrowLeft", altKey: true })
+		fireEvent.keyDown(document.body, { key: "ArrowUp", repeat: true })
+		fireEvent.keyDown(screen.getByRole("button", { name: "Menu" }), {
+			key: "ArrowDown",
+		})
+
+		expect([canvas.dataset.steps, canvas.dataset.tilts]).toEqual(["0", "0"])
 	})
 
-	it("has no Rotation controls until there is a view to turn", async () => {
+	it("has no button to turn or tilt the view", async () => {
 		render(<LandingView />)
 		await screen.findByTestId("scene")
-		const controls = () => screen.queryAllByRole("button", { name: /^turn/i })
-		expect(controls()).toHaveLength(0)
-
 		act(() => scene.onReady())
-		expect(controls()).toHaveLength(2)
+
+		expect(
+			screen.queryAllByRole("button", { name: /turn|tilt/i }),
+		).toHaveLength(0)
 	})
 
 	it("shows the Fallback picture, without spinner, on a device that cannot show the scene (AC4.3, AC4.4, AC5.4)", async () => {

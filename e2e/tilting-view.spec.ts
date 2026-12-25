@@ -11,8 +11,6 @@ const SMALL_SCREEN = { width: 640, height: 400 }
 const scene = (page: Page) => page.getByRole("img", { name: /island/i })
 const pauseToggle = (page: Page) =>
 	page.getByRole("button", { name: "Pause animation" })
-const tiltView = (page: Page, way: "up" | "down") =>
-	page.getByRole("button", { name: `Tilt view ${way}` })
 
 // At night the sky is full of stars. They never move, so when they do on the screen, the view has
 // turned or tilted.
@@ -53,8 +51,17 @@ async function dragVertically(page: Page, pixels: number) {
 
 async function press(page: Page, way: "up" | "down", times: number) {
 	for (let time = 0; time < times; time += 1) {
-		await tiltView(page, way).click()
+		await page.keyboard.press(way === "up" ? "ArrowUp" : "ArrowDown")
 	}
+}
+
+// At a limit, one more step that way changes nothing.
+async function expectLimit(page: Page, way: "up" | "down") {
+	await expectToStop(page)
+	const before = await stars(page)
+	await press(page, way, 1)
+	await expectToStop(page)
+	expect((await stars(page)).equals(before)).toBe(true)
 }
 
 test.describe("Tilting the view", () => {
@@ -73,61 +80,31 @@ test.describe("Tilting the view", () => {
 
 		await dragVertically(page, 200)
 		await dragVertically(page, 200)
-		await expect(tiltView(page, "up")).toHaveAttribute("aria-disabled", "true")
-		await expect(tiltView(page, "down")).not.toHaveAttribute(
-			"aria-disabled",
-			"true",
-		)
+		await expectLimit(page, "up")
+		const highest = await stars(page)
 
 		await dragVertically(page, -200)
 		await dragVertically(page, -200)
-		await expect(tiltView(page, "down")).toHaveAttribute(
-			"aria-disabled",
-			"true",
-		)
-		await expect(tiltView(page, "up")).not.toHaveAttribute(
-			"aria-disabled",
-			"true",
-		)
+		await expectLimit(page, "down")
+		expect((await stars(page)).equals(highest)).toBe(false)
 	})
 
-	test("tilts with the keyboard, and a Tilt control that can go no further is aria-disabled and keeps the focus (AC4.2, AC4.3, AC4.4)", async ({
+	test("tilts with the up and down arrow keys, as far as each limit (AC4.2, AC4.3)", async ({
 		page,
 	}) => {
 		await openAtNight(page)
 		await pause(page)
 		const before = await stars(page)
 
-		await page.getByRole("button", { name: "Turn view right" }).focus()
-		await page.keyboard.press("Tab")
-		await expect(tiltView(page, "up")).toBeFocused()
 		// From 19.5 degrees, seven steps of 10 reach 89.
-		for (let step = 0; step < 7; step += 1) {
-			await page.keyboard.press("Enter")
-		}
-		await expect(tiltView(page, "up")).toHaveAttribute("aria-disabled", "true")
-		await expect(tiltView(page, "up")).toBeFocused()
-		await expectToStop(page)
+		await press(page, "up", 7)
+		await expectLimit(page, "up")
 		const highest = await stars(page)
 		expect(highest.equals(before)).toBe(false)
 
-		await page.keyboard.press("Enter")
-		await expectToStop(page)
-		expect((await stars(page)).equals(highest)).toBe(true)
-
-		await page.keyboard.press("Tab")
-		await expect(tiltView(page, "down")).toBeFocused()
-		for (let step = 0; step < 9; step += 1) {
-			await page.keyboard.press("Space")
-		}
-		await expect(tiltView(page, "down")).toHaveAttribute(
-			"aria-disabled",
-			"true",
-		)
-		await expect(tiltView(page, "up")).not.toHaveAttribute(
-			"aria-disabled",
-			"true",
-		)
+		await press(page, "down", 9)
+		await expectLimit(page, "down")
+		expect((await stars(page)).equals(highest)).toBe(false)
 	})
 
 	test("tilts while paused, and everything on the island stays still (AC4.6)", async ({
@@ -137,7 +114,7 @@ test.describe("Tilting the view", () => {
 		await pause(page)
 		const before = await stars(page)
 
-		await tiltView(page, "up").click()
+		await press(page, "up", 1)
 
 		await expectToStop(page)
 		expect((await stars(page)).equals(before)).toBe(false)
@@ -150,26 +127,21 @@ test.describe("Tilting the view", () => {
 		page,
 	}) => {
 		await openAtNight(page)
+		await pause(page)
 		await press(page, "down", 2)
-		await expect(tiltView(page, "down")).toHaveAttribute(
-			"aria-disabled",
-			"true",
-		)
+		await expectLimit(page, "down")
 
 		await page.reload()
 		await expect(scene(page)).toBeVisible({ timeout: SCENE_TIMEOUT_MS })
+		await pause(page)
 
-		// From 19.5 degrees, one step down leaves 9.5, and the next one reaches 5.
+		// From 19.5 degrees, one step down leaves 9.5, so the next one still tilts the view.
 		await press(page, "down", 1)
-		await expect(tiltView(page, "down")).not.toHaveAttribute(
-			"aria-disabled",
-			"true",
-		)
+		await expectToStop(page)
+		const above = await stars(page)
 		await press(page, "down", 1)
-		await expect(tiltView(page, "down")).toHaveAttribute(
-			"aria-disabled",
-			"true",
-		)
+		await expectToStop(page)
+		expect((await stars(page)).equals(above)).toBe(false)
 	})
 
 	test("keeps its height when the Theme toggle or the Pause toggle is used (AC4.8)", async ({
@@ -186,42 +158,17 @@ test.describe("Tilting the view", () => {
 		await expect.poll(async () => (await stars(page)).equals(lowest)).toBe(true)
 
 		await pauseToggle(page).click()
-		await pauseToggle(page).click()
-		await expect(tiltView(page, "down")).toHaveAttribute(
-			"aria-disabled",
-			"true",
-		)
+		await pause(page)
+		await expectLimit(page, "down")
 	})
 
 	test("keeps turning on its own after a tilt (AC4.9)", async ({ page }) => {
 		await openAtNight(page)
 
-		await tiltView(page, "up").click()
+		await press(page, "up", 1)
 		await page.waitForTimeout(1_000)
 
 		expect(await isMoving(page)).toBe(true)
-	})
-
-	test("has its Tilt controls after the Rotation controls, near the bottom, large enough to tap", async ({
-		page,
-	}) => {
-		await openAtNight(page)
-
-		const right = await page
-			.getByRole("button", { name: "Turn view right" })
-			.boundingBox()
-		const up = await tiltView(page, "up").boundingBox()
-		const down = await tiltView(page, "down").boundingBox()
-		const viewport = page.viewportSize()
-		if (right === null || up === null || down === null || viewport === null) {
-			throw new Error("A control has no place on the page.")
-		}
-		expect(up.x).toBeGreaterThan(right.x + right.width)
-		expect(down.x).toBeGreaterThan(up.x)
-		expect(up.y).toBeGreaterThan(viewport.height * 0.8)
-		for (const box of [up, down]) {
-			expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24)
-		}
 	})
 })
 
@@ -259,6 +206,5 @@ test.describe("Tilting the view with a finger", () => {
 
 		await expectToStop(page)
 		expect((await stars(page)).equals(before)).toBe(true)
-		await expect(tiltView(page, "up")).toBeVisible()
 	})
 })

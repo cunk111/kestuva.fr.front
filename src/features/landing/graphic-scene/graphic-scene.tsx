@@ -8,7 +8,6 @@ import { lightDirection, skyDirection } from "../starting-view"
 // The sky the scene shows, as opposed to the Sky component that draws it.
 import type { Sky as ResolvedSky } from "../theme/resolve-sky"
 import type { Theme } from "../theme/theme"
-import type { TiltLimit } from "../view-angle"
 import { VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
 import { HtmlQuote } from "./html-quote"
 import { Island } from "./island"
@@ -44,7 +43,6 @@ export function GraphicScene({
 	isPaused,
 	steps,
 	tilts,
-	onTiltLimitChange,
 	onReady,
 	isSigningIn,
 	onPortholeMove,
@@ -57,7 +55,6 @@ export function GraphicScene({
 	isPaused: boolean
 	steps: number
 	tilts: number
-	onTiltLimitChange: (limit: TiltLimit | undefined) => void
 	onReady: () => void
 	// The view then goes to the porthole of the sign-in, and the quote and its panel give way.
 	isSigningIn: boolean
@@ -84,7 +81,6 @@ export function GraphicScene({
 					steps={steps}
 					tilts={tilts}
 					isPaused={isPaused}
-					onTiltLimitChange={onTiltLimitChange}
 					isAtPorthole={isSigningIn}
 					onPortholeMove={onPortholeMove}
 				/>
@@ -106,7 +102,7 @@ export function GraphicScene({
 				className={`transition-opacity duration-500 ${isSigningIn ? "opacity-0" : ""}`}
 			>
 				<HtmlQuote theme={theme} />
-				<QuotePanel />
+				{process.env.NODE_ENV === "development" && <QuotePanel />}
 			</div>
 		</>
 	)

@@ -11,7 +11,6 @@ import { type Cloud, placeCloud } from "./cloud-place"
 import { FallbackPicture, fallbackFile } from "./fallback-picture"
 import { LoadingSpinner } from "./loading-spinner"
 import { PauseToggle } from "./pause-toggle"
-import { RotationControls } from "./rotation-controls"
 import { SceneBoundary } from "./scene-boundary"
 import { describeScene } from "./scene-description"
 import { canShowGraphicScene } from "./scene-support"
@@ -21,8 +20,7 @@ import { resolveSky, type Sky } from "./theme/resolve-sky"
 import { resolveTheme } from "./theme/resolve-theme"
 import type { Theme } from "./theme/theme"
 import { ThemeToggle } from "./theme-toggle"
-import { TiltControls } from "./tilt-controls"
-import type { TiltLimit } from "./view-angle"
+import { useArrowKeys } from "./use-arrow-keys"
 
 // Loaded on its own, in the browser only: three.js is heavy and needs WebGL. The spinner covers
 // the download (AC4.1).
@@ -60,11 +58,10 @@ export function LandingView() {
 	const [isReady, setIsReady] = useState(false)
 	// Never stored: the scene moves again after a reload (AC5.10).
 	const [isPaused, setIsPaused] = useState(false)
-	// How many steps to the right the Rotation controls have asked for, less those to the left.
+	// How many steps to the right the arrow keys have asked for, less those to the left.
 	const [steps, setSteps] = useState(0)
-	// The same for the Tilt controls, up less down, and the limit the view stands at (plan 002, D13).
+	// The same up, less down.
 	const [tilts, setTilts] = useState(0)
-	const [tiltLimit, setTiltLimit] = useState<TiltLimit>()
 	// The way to the sign-in and back. Undefined while the island has the whole screen.
 	const [signIn, setSignIn] = useState<SignInPhase>()
 	const overlay = useRef<HTMLDivElement>(null)
@@ -93,6 +90,12 @@ export function LandingView() {
 
 	// A picture cannot travel: without the scene, or before it, the porthole is there at once.
 	const canTravel = isReady && !showsPicture
+
+	useArrowKeys({
+		isActive: canTravel && signIn === undefined,
+		onTurn: (more) => setSteps((current) => current + more),
+		onTilt: (more) => setTilts((current) => current + more),
+	})
 
 	function openSignIn() {
 		setSignIn(canTravel ? "opening" : "open")
@@ -125,8 +128,7 @@ export function LandingView() {
 				</div>
 			)}
 			{theme !== undefined && (
-				// Above the spinner and the scene, so visible while the scene loads. On a narrow screen, the
-				// Rotation and Tilt controls have no room beside it: they stand above it.
+				// Above the spinner and the scene, so visible while the scene loads.
 				<div
 					inert={isSigningIn}
 					className={`absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 transition-opacity duration-500 lg:right-4 lg:left-auto lg:translate-x-0 ${isSigningIn ? "opacity-0" : ""}`}
@@ -141,50 +143,45 @@ export function LandingView() {
 				<FallbackPicture theme={theme} />
 			) : (
 				<>
-					{isReady && (
-						// After the toggles in the keyboard order, before the scene. The Rotation controls stay
-						// at the centre, and the Tilt controls come just after them.
-						<div
-							inert={isSigningIn}
-							className={`absolute bottom-20 left-1/2 z-10 -translate-x-1/2 transition-opacity duration-500 lg:bottom-6 ${isSigningIn ? "opacity-0" : ""}`}
-						>
-							<RotationControls
-								onTurn={(more) => setSteps((current) => current + more)}
-							/>
-							<div className="absolute top-0 left-full ml-2">
-								<TiltControls
-									onTilt={(more) => setTilts((current) => current + more)}
-									limit={tiltLimit}
-								/>
-							</div>
-						</div>
-					)}
 					<div
-						className="absolute inset-0"
-						// Before the first picture is drawn, there is nothing to describe yet.
-						{...(isReady && theme !== undefined
-							? { role: "img", "aria-label": describeScene(theme, sky) }
-							: { "aria-hidden": true })}
+						// The frame of the focus is over the scene, dark and white to be seen on any Theme.
+						className="absolute inset-0 outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-1 focus-visible:after:z-10 focus-visible:after:border-4 focus-visible:after:border-white focus-visible:after:outline-4 focus-visible:after:outline-slate-900 focus-visible:after:outline-solid"
+						// Screen readers then leave the arrow keys to the view.
+						{...(isReady
+							? {
+									role: "application",
+									"aria-label":
+										"View of the island: turn and tilt it with the arrow keys",
+									tabIndex: isSigningIn ? -1 : 0,
+								}
+							: {})}
 					>
-						{theme !== undefined &&
-							sky !== undefined &&
-							cloud !== undefined && (
-								<SceneBoundary onFail={() => setShowsPicture(true)}>
-									<GraphicScene
-										theme={theme}
-										sky={sky}
-										cloud={cloud}
-										startingAngle={startingAngle}
-										isPaused={isPaused}
-										steps={steps}
-										tilts={tilts}
-										onTiltLimitChange={setTiltLimit}
-										onReady={() => setIsReady(true)}
-										isSigningIn={isSigningIn}
-										onPortholeMove={followJourney}
-									/>
-								</SceneBoundary>
-							)}
+						<div
+							className="absolute inset-0"
+							// Before the first picture is drawn, there is nothing to describe yet.
+							{...(isReady && theme !== undefined
+								? { role: "img", "aria-label": describeScene(theme, sky) }
+								: { "aria-hidden": true })}
+						>
+							{theme !== undefined &&
+								sky !== undefined &&
+								cloud !== undefined && (
+									<SceneBoundary onFail={() => setShowsPicture(true)}>
+										<GraphicScene
+											theme={theme}
+											sky={sky}
+											cloud={cloud}
+											startingAngle={startingAngle}
+											isPaused={isPaused}
+											steps={steps}
+											tilts={tilts}
+											onReady={() => setIsReady(true)}
+											isSigningIn={isSigningIn}
+											onPortholeMove={followJourney}
+										/>
+									</SceneBoundary>
+								)}
+						</div>
 					</div>
 					{!isReady && (
 						// Under reduced motion there is no scene to wait for, so no spinner either, even for the
