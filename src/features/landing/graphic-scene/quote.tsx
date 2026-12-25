@@ -78,6 +78,7 @@ export function Quote({
 		isLowerCase,
 		facesCamera,
 		size,
+		height,
 		font: fontIndex,
 	} = useQuoteLook()
 	const font = useQuoteFont(fontIndex)
@@ -126,7 +127,7 @@ export function Quote({
 				z * distance,
 			]}
 		>
-			<planeGeometry args={[width, width / drawn.aspect]} />
+			<planeGeometry args={[width, (width / drawn.aspect) * (height / 100)]} />
 			<meshBasicMaterial
 				map={drawn.texture}
 				color={COLORS[theme]}

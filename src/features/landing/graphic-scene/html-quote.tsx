@@ -17,7 +17,7 @@ const COLORS: Readonly<Record<Theme, string>> = {
 // there, so they stand above the island instead. The place can be tried in the address, in percent:
 // /?left=20&top=50
 export function HtmlQuote({ theme }: { theme: Theme }) {
-	const { isHtml, isLowerCase, size, font: fontIndex } = useQuoteLook()
+	const { isHtml, isLowerCase, size, height, font: fontIndex } = useQuoteLook()
 	const font = useQuoteFont(fontIndex)
 	const lines = useMemo(() => {
 		if (font === undefined) {
@@ -54,6 +54,8 @@ export function HtmlQuote({ theme }: { theme: Theme }) {
 				color: COLORS[theme],
 				fontFamily: `"${font.family}"`,
 				fontSize: `${width}vh`,
+				// Around the middle of the words, so they stay in place.
+				scale: `1 ${height / 100}`,
 			}}
 		>
 			{lines.map((line) => (

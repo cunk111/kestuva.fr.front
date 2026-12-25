@@ -10,6 +10,8 @@ export type QuoteLook = {
 	font: number
 	// In percent of the size the trial started with.
 	size: number
+	// How far the letters are stretched upwards, in percent, at the same width.
+	height: number
 }
 
 let look: QuoteLook = {
@@ -18,6 +20,7 @@ let look: QuoteLook = {
 	isHtml: false,
 	font: 0,
 	size: 100,
+	height: 100,
 }
 const listeners = new Set<() => void>()
 

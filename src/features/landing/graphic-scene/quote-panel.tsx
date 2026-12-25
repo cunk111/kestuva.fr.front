@@ -10,6 +10,7 @@ const TOGGLES = [
 const SLIDERS = [
 	{ name: "font", label: "Font", min: 0, max: QUOTE_FONTS.length - 1, step: 1 },
 	{ name: "size", label: "Size", min: 50, max: 200, step: 5 },
+	{ name: "height", label: "Height", min: 50, max: 200, step: 5 },
 ] as const
 
 // Throwaway trial: compares the looks of the quote without reloading the page.
@@ -18,6 +19,7 @@ export function QuotePanel() {
 	const values = {
 		font: QUOTE_FONTS[look.font]?.label,
 		size: `${look.size} %`,
+		height: `${look.height} %`,
 	}
 	return (
 		<details
