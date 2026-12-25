@@ -28,6 +28,8 @@ export function SiteMenu({ onSignIn }: SiteMenuProps) {
 				</svg>
 			</Menu.Trigger>
 			<Menu.Portal>
+				{/* Takes the tap that closes the menu, which would otherwise turn the view as well. */}
+				<Menu.Backdrop className="fixed inset-0 z-20" />
 				<Menu.Positioner align="end" sideOffset={8} className="z-30">
 					<Menu.Popup className="min-w-44 origin-top-right rounded-2xl border border-white/70 bg-white/60 p-1.5 text-slate-900 shadow-lg outline-none backdrop-blur-md transition duration-200 data-ending-style:scale-95 data-starting-style:scale-95 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
 						<Menu.Item

@@ -207,4 +207,43 @@ test.describe("Tilting the view with a finger", () => {
 		await expectToStop(page)
 		expect((await stars(page)).equals(before)).toBe(true)
 	})
+
+	test("turns and tilts with a tap near an edge, there and back, but not in the middle (WCAG 2.5.7)", async ({
+		page,
+	}) => {
+		await openAtNight(page)
+		await pause(page)
+		const before = await stars(page)
+
+		await page.touchscreen.tap(195, 420)
+		await expectToStop(page)
+		expect((await stars(page)).equals(before)).toBe(true)
+
+		for (const { there, back } of [
+			{ there: { x: 375, y: 420 }, back: { x: 15, y: 420 } },
+			{ there: { x: 195, y: 80 }, back: { x: 195, y: 740 } },
+		]) {
+			await page.touchscreen.tap(there.x, there.y)
+			await expectToStop(page)
+			expect((await stars(page)).equals(before)).toBe(false)
+			await page.touchscreen.tap(back.x, back.y)
+			await expect
+				.poll(async () => (await stars(page)).equals(before))
+				.toBe(true)
+		}
+	})
+
+	test("does not move when a tap closes the menu", async ({ page }) => {
+		await openAtNight(page)
+		await pause(page)
+		const before = await stars(page)
+
+		await page.getByRole("button", { name: "Menu" }).tap()
+		await expect(page.getByRole("menu")).toBeVisible()
+		await page.touchscreen.tap(15, 420)
+		await expect(page.getByRole("menu")).toBeHidden()
+
+		await expectToStop(page)
+		expect((await stars(page)).equals(before)).toBe(true)
+	})
 })
