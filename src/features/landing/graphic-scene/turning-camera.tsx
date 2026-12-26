@@ -1,5 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useLayoutEffect, useRef } from "react"
+import { LONGEST_TAP_MOVE, stepForTap } from "../edge-tap"
 import {
 	advanceView,
 	dragTilt,
@@ -85,10 +86,13 @@ export function TurningCamera({
 		let lastX: number | undefined
 		// Only a mouse tilts the view: on a touch screen, a vertical swipe scrolls the page (AC4.5).
 		let lastY: number | undefined
+		// Where the pointer went down, until it has moved too far for a tap.
+		let tapStart: { x: number; y: number } | undefined
 
 		function start(event: PointerEvent) {
 			// Only the main mouse button or the first finger.
 			if (event.isPrimary && event.button === 0) {
+				tapStart = { x: event.clientX, y: event.clientY }
 				lastX = event.clientX
 				lastY = event.pointerType === "mouse" ? event.clientY : undefined
 				// The drag goes on when the pointer passes over a control or leaves the window.
@@ -96,6 +100,14 @@ export function TurningCamera({
 			}
 		}
 		function move(event: PointerEvent) {
+			if (
+				tapStart !== undefined &&
+				event.isPrimary &&
+				Math.hypot(event.clientX - tapStart.x, event.clientY - tapStart.y) >
+					LONGEST_TAP_MOVE
+			) {
+				tapStart = undefined
+			}
 			if (event.isPrimary && lastX !== undefined) {
 				const pixels = event.clientX - lastX
 				lastX = event.clientX
@@ -115,9 +127,28 @@ export function TurningCamera({
 		// Also when the browser takes the gesture over, to scroll or zoom the page (AC6.8).
 		function end(event: PointerEvent) {
 			if (event.isPrimary) {
+				tapStart = undefined
 				lastX = undefined
 				lastY = undefined
 			}
+		}
+		function release(event: PointerEvent) {
+			if (event.isPrimary && tapStart !== undefined) {
+				const { left, top, width, height } = canvas.getBoundingClientRect()
+				const step = stepForTap(
+					{ x: event.clientX - left, y: event.clientY - top },
+					{ width, height },
+				)
+				if (step?.turn) {
+					view.current = stepView(view.current, step.turn)
+					invalidate()
+				} else if (step?.tilt) {
+					view.current = tiltView(view.current, step.tilt)
+					checkLimit()
+					invalidate()
+				}
+			}
+			end(event)
 		}
 
 		// A click on the scene takes the focus off any control, so that the arrow keys move the view. The
@@ -132,13 +163,13 @@ export function TurningCamera({
 		canvas.addEventListener("mousedown", releaseFocus)
 		canvas.addEventListener("pointerdown", start)
 		canvas.addEventListener("pointermove", move)
-		canvas.addEventListener("pointerup", end)
+		canvas.addEventListener("pointerup", release)
 		canvas.addEventListener("pointercancel", end)
 		return () => {
 			canvas.removeEventListener("mousedown", releaseFocus)
 			canvas.removeEventListener("pointerdown", start)
 			canvas.removeEventListener("pointermove", move)
-			canvas.removeEventListener("pointerup", end)
+			canvas.removeEventListener("pointerup", release)
 			canvas.removeEventListener("pointercancel", end)
 		}
 	}, [canvas, islandRadiusInPixels, invalidate])
