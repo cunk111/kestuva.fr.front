@@ -15,8 +15,6 @@ const SMALL_SCREEN = { width: 640, height: 400 }
 const scene = (page: Page) => page.getByRole("img", { name: /island/i })
 const pauseToggle = (page: Page) =>
 	page.getByRole("button", { name: "Pause animation" })
-const turnView = (page: Page, side: "left" | "right") =>
-	page.getByRole("button", { name: `Turn view ${side}` })
 
 // At night the sky is full of stars. They never move, so when they do on the screen, it is the
 // view that turns.
@@ -72,13 +70,13 @@ test.describe("Turning around the island", () => {
 		await expectToStopTurning(page)
 	})
 
-	test("stops turning on its own once a Rotation control is used (AC6.11)", async ({
+	test("stops turning on its own once an arrow key is used (AC6.11)", async ({
 		page,
 	}) => {
 		await openAtNight(page)
 		expect(await isTurning(page)).toBe(true)
 
-		await turnView(page, "right").click()
+		await page.keyboard.press("ArrowRight")
 
 		await expectToStopTurning(page)
 	})
@@ -128,24 +126,6 @@ test.describe("Turning around the island", () => {
 		await expect.poll(async () => (await stars(page)).equals(night)).toBe(true)
 	})
 
-	test("turns with the keyboard, there and back (AC6.4)", async ({ page }) => {
-		await openAtNight(page)
-		await pause(page)
-		const before = await stars(page)
-
-		// The Pause toggle has the focus: the Rotation controls come next.
-		await page.keyboard.press("Tab")
-		await expect(turnView(page, "left")).toBeFocused()
-		await page.keyboard.press("Enter")
-		await expectToStopTurning(page)
-		expect((await stars(page)).equals(before)).toBe(false)
-
-		await page.keyboard.press("Tab")
-		await expect(turnView(page, "right")).toBeFocused()
-		await page.keyboard.press("Space")
-		await expect.poll(async () => (await stars(page)).equals(before)).toBe(true)
-	})
-
 	test("turns and tilts with the arrow keys while paused, there and back (spec 006, AC2.1, AC2.2, AC3.5)", async ({
 		page,
 	}) => {
@@ -184,23 +164,6 @@ test.describe("Turning around the island", () => {
 		await expectToStopTurning(page)
 		await expect(night).toBeChecked()
 		expect((await stars(page)).equals(before)).toBe(false)
-	})
-
-	test("has its Rotation controls near the bottom centre, large enough to tap", async ({
-		page,
-	}) => {
-		await openAtNight(page)
-
-		const left = await turnView(page, "left").boundingBox()
-		const right = await turnView(page, "right").boundingBox()
-		const viewport = page.viewportSize()
-		if (left === null || right === null || viewport === null) {
-			throw new Error("A Rotation control has no place on the page.")
-		}
-		const middle = (left.x + right.x + right.width) / 2
-		expect(middle).toBeCloseTo(viewport.width / 2, 0)
-		expect(left.y).toBeGreaterThan(viewport.height * 0.8)
-		expect(Math.min(left.width, left.height)).toBeGreaterThanOrEqual(24)
 	})
 })
 

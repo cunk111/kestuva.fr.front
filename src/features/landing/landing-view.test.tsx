@@ -153,24 +153,6 @@ describe("LandingView", () => {
 		expect(canvas.dataset.paused).toBe("false")
 	})
 
-	it("turns the view one step at a time with the Rotation controls (AC6.4)", async () => {
-		render(<LandingView />)
-		const canvas = await screen.findByTestId("scene")
-		act(() => scene.onReady())
-		const press = (name: string) => {
-			const button = screen.queryByRole("button", { name })
-			expect(button).not.toBeNull()
-			if (button !== null) {
-				fireEvent.click(button)
-			}
-			return canvas.dataset.steps
-		}
-
-		expect(press("Turn view right")).toBe("1")
-		expect(press("Turn view right")).toBe("2")
-		expect(press("Turn view left")).toBe("1")
-	})
-
 	it("turns and tilts the view with the arrow keys, once there is a view to move (AC2.1, AC2.2)", async () => {
 		render(<LandingView />)
 		const canvas = await screen.findByTestId("scene")
@@ -202,14 +184,14 @@ describe("LandingView", () => {
 		).toBe(true)
 	})
 
-	it("has no Rotation controls until there is a view to turn", async () => {
+	it("has no button to turn or tilt the view (spec 006, AC1.1)", async () => {
 		render(<LandingView />)
 		await screen.findByTestId("scene")
-		const controls = () => screen.queryAllByRole("button", { name: /^turn/i })
-		expect(controls()).toHaveLength(0)
-
 		act(() => scene.onReady())
-		expect(controls()).toHaveLength(2)
+
+		expect(screen.getAllByRole("button")).toEqual([
+			screen.getByRole("button", { name: "Pause animation" }),
+		])
 	})
 
 	it("shows the Fallback picture, without spinner, on a device that cannot show the scene (AC4.3, AC4.4, AC5.4)", async () => {

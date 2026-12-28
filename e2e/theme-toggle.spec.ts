@@ -35,7 +35,9 @@ async function expectTheme(page: Page, theme: keyof typeof DESCRIPTIONS) {
 test.describe("Theme toggle, in Paris", () => {
 	test.use({ timezoneId: "Europe/Paris" })
 
-	test("is visible near the top right corner (AC3.1)", async ({ page }) => {
+	test("is visible near the bottom right corner (AC3.1, spec 006 AC1.2)", async ({
+		page,
+	}) => {
 		await openAt(page, OPENING_TIMES.Day)
 
 		const box = await themeToggle(page).boundingBox()
@@ -46,7 +48,7 @@ test.describe("Theme toggle, in Paris", () => {
 			return
 		}
 		expect(box.x).toBeGreaterThan(viewport.width / 2)
-		expect(box.y).toBeLessThan(viewport.height / 4)
+		expect(box.y).toBeGreaterThan(viewport.height * 0.75)
 	})
 
 	// Two rounds cover the six ways from one Theme to another, each in a single click (AC3.2).
