@@ -1,10 +1,12 @@
 import { expect, it, vi } from "vitest"
 
 // The Vitest job has no browser: a stand-in notes what the script asks of it.
-const { steps, files, seeds, fakeContext } = vi.hoisted(() => {
+const { steps, files, seeds, memories, fakeContext } = vi.hoisted(() => {
 	const steps: string[] = []
 	const files = new Map<string, string>()
 	const seeds: unknown[] = []
+	// What the browser of each picture remembers of an earlier visit.
+	const memories: unknown[] = []
 	type Options = { viewport?: { width: number }; timezoneId?: string }
 	const fakePage = ({ viewport: opening, timezoneId }: Options) => {
 		let viewport = opening
@@ -77,7 +79,7 @@ const { steps, files, seeds, fakeContext } = vi.hoisted(() => {
 		newPage: async () => fakePage(options),
 		close: async () => {},
 	})
-	return { steps, files, seeds, fakeContext }
+	return { steps, files, seeds, memories, fakeContext }
 })
 
 vi.mock("@playwright/test", () => ({
@@ -86,7 +88,11 @@ vi.mock("@playwright/test", () => ({
 			newContext: async (options?: {
 				viewport: { width: number }
 				timezoneId: string
-			}) => fakeContext(options),
+				storageState?: unknown
+			}) => {
+				memories.push(options?.storageState)
+				return fakeContext(options)
+			},
 			// What the script used before it needed a time zone for each page.
 			newPage: async (options?: { viewport: { width: number } }) =>
 				fakeContext(options).newPage(),
@@ -151,5 +157,17 @@ it("writes each Theme for a wide and a tall screen, opened at its moment in Pari
 	// The Theme toggle would put the Day sun at solar noon and keep the view of the first Theme.
 	expect(steps.filter((step) => /^click (Day|Dusk|Night)/.test(step))).toEqual(
 		[],
+	)
+	// The hint of the first visit is not a part of the picture (spec 006, D8).
+	expect(memories).toEqual(
+		Array.from({ length: 6 }, () => ({
+			cookies: [],
+			origins: [
+				{
+					origin: "http://localhost:3000",
+					localStorage: [{ name: "hasSeenViewHint", value: "true" }],
+				},
+			],
+		})),
 	)
 })

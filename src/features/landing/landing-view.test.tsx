@@ -4,7 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { LandingView } from "./landing-view"
 
 // jsdom has no WebGL: a stand-in replaces the scene and lets the test say when it is ready.
-const scene = vi.hoisted(() => ({ onReady: () => {}, fails: false }))
+const scene = vi.hoisted(() => ({
+	onReady: () => {},
+	onMove: () => {},
+	fails: false,
+}))
 // What the device can do is tested in scene-support.test.ts.
 const device = vi.hoisted(() => ({ canShowScene: true }))
 vi.mock("./scene-support", () => ({
@@ -18,11 +22,13 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		tilts?: number
 		cloud?: object
 		onReady: () => void
+		onMove?: () => void
 	}) => {
 		if (scene.fails) {
 			throw new Error("The scene cannot start.")
 		}
 		scene.onReady = props.onReady
+		scene.onMove = props.onMove ?? (() => {})
 		return (
 			<canvas
 				data-testid="scene"
@@ -50,6 +56,7 @@ describe("LandingView", () => {
 		cleanup()
 		scene.fails = false
 		device.canShowScene = true
+		localStorage.clear()
 		vi.useRealTimers()
 		vi.restoreAllMocks()
 	})
@@ -192,6 +199,52 @@ describe("LandingView", () => {
 		expect(screen.getAllByRole("button")).toEqual([
 			screen.getByRole("button", { name: "Pause animation" }),
 		])
+	})
+
+	describe("hint of the first visit", () => {
+		const hint = () => screen.queryByText(/near an edge to look around/i)
+
+		it("waits for the Graphic Scene (spec 006, AC3.6)", async () => {
+			render(<LandingView />)
+			await screen.findByTestId("scene")
+			expect(hint()).toBeNull()
+
+			act(() => scene.onReady())
+			expect(hint()).not.toBeNull()
+		})
+
+		it.each([
+			{ way: "a drag or a tap", move: () => scene.onMove() },
+			{
+				way: "an arrow key that turns it",
+				move: () => fireEvent.keyDown(document.body, { key: "ArrowLeft" }),
+			},
+			{
+				way: "an arrow key that tilts it",
+				move: () => fireEvent.keyDown(document.body, { key: "ArrowUp" }),
+			},
+		])(
+			"goes away as soon as $way moves the view (spec 006, AC3.6)",
+			async ({ move }) => {
+				render(<LandingView />)
+				await screen.findByTestId("scene")
+				act(() => scene.onReady())
+				expect(hint()).not.toBeNull()
+
+				act(() => {
+					move()
+				})
+
+				expect(hint()).toBeNull()
+			},
+		)
+
+		it("is not shown with the Fallback picture, which does not move", () => {
+			device.canShowScene = false
+			render(<LandingView />)
+
+			expect(hint()).toBeNull()
+		})
 	})
 
 	it("shows the Fallback picture, without spinner, on a device that cannot show the scene (AC4.3, AC4.4, AC5.4)", async () => {
