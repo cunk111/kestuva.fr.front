@@ -41,6 +41,7 @@ export function GraphicScene({
 	steps,
 	tilts,
 	onReady,
+	onMove,
 }: {
 	theme: Theme
 	sky: ResolvedSky
@@ -51,6 +52,8 @@ export function GraphicScene({
 	steps: number
 	tilts: number
 	onReady: () => void
+	// Called when the Visitor moves the view with a drag, a tap or a click.
+	onMove: () => void
 }) {
 	const settings = themeSettings(theme, sky)
 	const body = skyDirection(theme, sky)
@@ -72,6 +75,7 @@ export function GraphicScene({
 				steps={steps}
 				tilts={tilts}
 				isPaused={isPaused}
+				onMove={onMove}
 			/>
 			<SceneTime theme={theme} isPaused={isPaused}>
 				<Sky settings={settings} sky={sky} direction={body} cloud={cloud} />

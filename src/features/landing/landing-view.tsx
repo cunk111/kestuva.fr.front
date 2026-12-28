@@ -15,6 +15,7 @@ import { resolveTheme } from "./theme/resolve-theme"
 import type { Theme } from "./theme/theme"
 import { ThemeToggle } from "./theme-toggle"
 import { useArrowKeys } from "./use-arrow-keys"
+import { ViewHint } from "./view-hint"
 
 // Loaded on its own, in the browser only: three.js is heavy and needs WebGL. The spinner covers
 // the download (AC4.1).
@@ -56,6 +57,8 @@ export function LandingView() {
 	const [steps, setSteps] = useState(0)
 	// The same up, less down.
 	const [tilts, setTilts] = useState(0)
+	// Whether the Visitor has moved the view themselves: they need no hint any more.
+	const [hasMoved, setHasMoved] = useState(false)
 
 	// Once, on opening: the Theme does not follow the sun afterwards (AC2.5).
 	useEffect(() => {
@@ -80,8 +83,14 @@ export function LandingView() {
 
 	useArrowKeys({
 		isActive: isReady && !showsPicture,
-		onTurn: (more) => setSteps((current) => current + more),
-		onTilt: (more) => setTilts((current) => current + more),
+		onTurn: (more) => {
+			setSteps((current) => current + more)
+			setHasMoved(true)
+		},
+		onTilt: (more) => {
+			setTilts((current) => current + more)
+			setHasMoved(true)
+		},
 	})
 
 	return (
@@ -94,6 +103,7 @@ export function LandingView() {
 					{!showsPicture && (
 						<PauseToggle isPaused={isPaused} onPausedChange={setIsPaused} />
 					)}
+					{isReady && !showsPicture && !hasMoved && <ViewHint />}
 				</div>
 			)}
 			{showsPicture && theme !== undefined ? (
@@ -133,6 +143,7 @@ export function LandingView() {
 											steps={steps}
 											tilts={tilts}
 											onReady={() => setIsReady(true)}
+											onMove={() => setHasMoved(true)}
 										/>
 									</SceneBoundary>
 								)}

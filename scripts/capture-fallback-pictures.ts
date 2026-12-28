@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { type Browser, chromium, type Page } from "@playwright/test"
 import { fixDate } from "../e2e/fix-date"
 import { fixRandom } from "../e2e/fix-random"
+import { seenHintState } from "../e2e/seen-hint-state"
 import { playPictures, STEP_SECONDS, stopTime } from "../e2e/step-time"
 import { FALLBACK_CAPTURES, type FallbackCapture } from "./fallback-captures"
 
@@ -77,6 +78,8 @@ async function capture(
 			: viewport,
 		reducedMotion: "no-preference",
 		timezoneId: timeZone,
+		// The hint of the first visit is not a part of the picture.
+		storageState: seenHintState(SITE),
 	})
 	const page = await context.newPage()
 	await fixDate(page, instant)
