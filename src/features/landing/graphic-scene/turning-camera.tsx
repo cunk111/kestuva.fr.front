@@ -19,6 +19,7 @@ export function TurningCamera({
 	steps,
 	tilts,
 	isPaused,
+	onMove,
 }: {
 	// Read once, when the scene starts: the view does not move when the Theme changes (AC6.13).
 	startingAngle: number
@@ -27,6 +28,8 @@ export function TurningCamera({
 	// Steps up asked for with the arrow keys since the page opened.
 	tilts: number
 	isPaused: boolean
+	// Called when a drag, a tap or a click moves the view.
+	onMove: () => void
 }) {
 	const camera = useThree((state) => state.camera)
 	const canvas = useThree((state) => state.gl.domElement)
@@ -36,6 +39,8 @@ export function TurningCamera({
 	const view = useRef({ ...STARTING_VIEW, angle: startingAngle })
 	const stepsTaken = useRef(steps)
 	const tiltsTaken = useRef(tilts)
+	const reportMove = useRef(onMove)
+	reportMove.current = onMove
 
 	const { distance, shareOfHeight } = frameIsland({
 		islandRadius: ISLAND_RADIUS,
@@ -93,6 +98,7 @@ export function TurningCamera({
 			if (event.isPrimary && lastX !== undefined) {
 				const pixels = event.clientX - lastX
 				lastX = event.clientX
+				reportMove.current()
 				view.current = dragView(view.current, pixels, islandRadiusInPixels)
 				if (lastY !== undefined) {
 					view.current = dragTilt(
@@ -122,9 +128,11 @@ export function TurningCamera({
 				)
 				if (step?.turn) {
 					view.current = stepView(view.current, step.turn)
-					invalidate()
 				} else if (step?.tilt) {
 					view.current = tiltView(view.current, step.tilt)
+				}
+				if (step !== undefined) {
+					reportMove.current()
 					invalidate()
 				}
 			}
