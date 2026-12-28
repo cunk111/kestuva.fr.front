@@ -7,8 +7,6 @@ import {
 	dragView,
 	STARTING_VIEW,
 	stepView,
-	type TiltLimit,
-	tiltLimit,
 	tiltView,
 } from "../view-angle"
 import { cameraAim } from "./camera-aim"
@@ -21,16 +19,14 @@ export function TurningCamera({
 	steps,
 	tilts,
 	isPaused,
-	onTiltLimitChange,
 }: {
 	// Read once, when the scene starts: the view does not move when the Theme changes (AC6.13).
 	startingAngle: number
-	// Steps to the right asked for with the Rotation controls or the arrow keys since the page opened.
+	// Steps to the right asked for with the arrow keys since the page opened.
 	steps: number
-	// Steps up asked for with the Tilt controls or the arrow keys since the page opened.
+	// Steps up asked for with the arrow keys since the page opened.
 	tilts: number
 	isPaused: boolean
-	onTiltLimitChange: (limit: TiltLimit | undefined) => void
 }) {
 	const camera = useThree((state) => state.camera)
 	const canvas = useThree((state) => state.gl.domElement)
@@ -40,17 +36,6 @@ export function TurningCamera({
 	const view = useRef({ ...STARTING_VIEW, angle: startingAngle })
 	const stepsTaken = useRef(steps)
 	const tiltsTaken = useRef(tilts)
-	const limit = useRef<TiltLimit | undefined>(undefined)
-	const reportLimit = useRef(onTiltLimitChange)
-	reportLimit.current = onTiltLimitChange
-
-	function checkLimit() {
-		const now = tiltLimit(view.current)
-		if (now !== limit.current) {
-			limit.current = now
-			reportLimit.current(now)
-		}
-	}
 
 	const { distance, shareOfHeight } = frameIsland({
 		islandRadius: ISLAND_RADIUS,
@@ -71,17 +56,14 @@ export function TurningCamera({
 		}
 	}, [steps, invalidate])
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: checkLimit only reads refs.
 	useEffect(() => {
 		if (tilts !== tiltsTaken.current) {
 			view.current = tiltView(view.current, tilts - tiltsTaken.current)
 			tiltsTaken.current = tilts
-			checkLimit()
 			invalidate()
 		}
 	}, [tilts, invalidate])
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: checkLimit only reads refs.
 	useEffect(() => {
 		let lastX: number | undefined
 		// Only a mouse tilts the view: on a touch screen, a vertical swipe scrolls the page (AC4.5).
@@ -119,7 +101,6 @@ export function TurningCamera({
 						islandRadiusInPixels,
 					)
 					lastY = event.clientY
-					checkLimit()
 				}
 				invalidate()
 			}
@@ -144,7 +125,6 @@ export function TurningCamera({
 					invalidate()
 				} else if (step?.tilt) {
 					view.current = tiltView(view.current, step.tilt)
-					checkLimit()
 					invalidate()
 				}
 			}
