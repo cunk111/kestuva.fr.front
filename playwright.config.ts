@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test"
+import { seenHintState } from "./e2e/seen-hint-state"
 
 const PORT = 3100
+const SITE = `http://localhost:${PORT}`
 
 export default defineConfig({
 	testDir: "./e2e",
@@ -8,7 +10,8 @@ export default defineConfig({
 	retries: 0,
 	reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
 	use: {
-		baseURL: `http://localhost:${PORT}`,
+		baseURL: SITE,
+		storageState: seenHintState(SITE),
 		trace: "retain-on-failure",
 	},
 	projects: [
