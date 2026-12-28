@@ -32,9 +32,9 @@ const press = (page: Page, name: string) =>
 // turn of the view, which stays where it started. The time is stopped, so each picture moves the
 // scene by exactly one step, however slowly it is drawn.
 async function play(page: Page, seconds: number) {
-	await press(page, "Turn view left")
+	await page.keyboard.press("ArrowLeft")
 	await playPictures(page, END_OF_TURN)
-	await press(page, "Turn view right")
+	await page.keyboard.press("ArrowRight")
 	await playPictures(page, END_OF_TURN)
 	await press(page, "Pause animation")
 	await playPictures(page, Math.round(seconds / STEP_SECONDS))
