@@ -44,3 +44,5 @@ export const TALL_SCREEN_COLORS: Readonly<Record<Theme, QuoteColors>> = {
 	Dusk: { words: "#fff1dc", signature: "#fff1dc", halo: "#4a1430" },
 	Night: { words: "#eef3ff", signature: "#eef3ff", halo: "#0b1a3a" },
 }
+
+export const WIDE_SCREEN_COLORS = TALL_SCREEN_COLORS

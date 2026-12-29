@@ -90,4 +90,17 @@ describe("describeScene", () => {
 			expect(describeScene(theme)).not.toMatch(/parrot|\bland\b|landing/)
 		}
 	})
+
+	it.each([
+		["Day", DAY_SUN],
+		["Dusk", DUSK_SUN],
+		["Night", moon(0.5)],
+	] as const)(
+		"ends with the Quote and its author in the %s Theme (spec 005, AC4.1)",
+		(theme, sky) => {
+			expect(describeScene(theme, sky)).toMatch(
+				/ Beside it float the words "No man is an island", by John Donne\.$/,
+			)
+		},
+	)
 })

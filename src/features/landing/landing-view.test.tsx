@@ -23,6 +23,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		steps?: number
 		tilts?: number
 		cloud?: object
+		showsQuote?: boolean
 		onReady: () => void
 		onMove?: () => void
 	}) => {
@@ -38,6 +39,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 				data-paused={props.isPaused}
 				data-steps={props.steps}
 				data-tilts={props.tilts}
+				data-quote={props.showsQuote}
 				data-cloud={JSON.stringify(props.cloud)}
 			/>
 		)
@@ -85,9 +87,10 @@ describe("LandingView", () => {
 	it("shows the Quote over the scene of a tall screen, inside its description (spec 005, AC1.1, AC3.1)", async () => {
 		device.isTall = true
 		render(<LandingView />)
-		await screen.findByTestId("scene")
+		const canvas = await screen.findByTestId("scene")
 		act(() => scene.onReady())
 
+		expect(canvas.dataset.quote).toBe("false")
 		const lines = ["NO MAN", "is an island", "— John Donne"]
 		const described = screen.getByRole("img", { name: /island/i })
 		expect(
@@ -95,12 +98,13 @@ describe("LandingView", () => {
 		).toEqual(lines)
 	})
 
-	it("has no Quote as text on a wide screen (spec 005, AC3.3)", async () => {
+	it("has the Quote in the scene of a wide screen, and not as text (spec 005, AC1.1, AC3.3)", async () => {
 		render(<LandingView />)
-		await screen.findByTestId("scene")
+		const canvas = await screen.findByTestId("scene")
 		act(() => scene.onReady())
 
 		expect(screen.queryByText("NO MAN")).toBeNull()
+		expect(canvas.dataset.quote).toBe("true")
 	})
 
 	it.each([
