@@ -97,8 +97,10 @@ async function capture(
 	}
 	await page.waitForTimeout(TIME_TO_DRAW_MS)
 	const png = await page.screenshot({
-		// The controls are part of the page, not of the picture.
-		style: "button, [role=radiogroup] { display: none !important; }",
+		// The controls are part of the page, not of the picture. So is the Quote of a tall screen, which
+		// the page writes over the picture too (plan 005, D11).
+		style:
+			"button, [role=radiogroup], [role=img] p { display: none !important; }",
 	})
 	const webp = await toWebP(await context.newPage(), png)
 	const file = `${FOLDER}/${theme.toLowerCase()}${screen.suffix}.webp`
