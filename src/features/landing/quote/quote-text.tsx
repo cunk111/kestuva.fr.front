@@ -70,7 +70,9 @@ export function QuoteText({ theme }: { theme: Theme }) {
 				line={SIGNATURE}
 				color={signature}
 				halo={haloOf(halo, { "0.12em": 4, "0.3em": 8 })}
-				className="mt-[0.4em] text-right"
+				// Its last letter has less empty space after it than those of the larger lines: without this
+				// margin, it would end 2 pixels further than they do.
+				className="mt-[0.4em] mr-[0.09em] text-right"
 			/>
 		</p>
 	)
