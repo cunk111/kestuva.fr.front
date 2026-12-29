@@ -103,9 +103,6 @@ export function LandingView() {
 					{!showsPicture && (
 						<PauseToggle isPaused={isPaused} onPausedChange={setIsPaused} />
 					)}
-					{isReady && !showsPicture && !hasMoved && (
-						<ViewHint theme={theme} isPaused={isPaused} />
-					)}
 				</div>
 			)}
 			{showsPicture && theme !== undefined ? (
@@ -151,6 +148,10 @@ export function LandingView() {
 								)}
 						</div>
 					</div>
+					{isReady && theme !== undefined && !hasMoved && (
+						// Over the scene, under the toggles.
+						<ViewHint theme={theme} isPaused={isPaused} />
+					)}
 					{!isReady && (
 						// Under reduced motion there is no scene to wait for, so no spinner either, even for the
 						// moment before the page runs in the browser.
