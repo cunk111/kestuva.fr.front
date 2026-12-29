@@ -6,6 +6,7 @@ import { type Cloud, placeCloud } from "./cloud-place"
 import { FallbackPicture } from "./fallback-picture"
 import { LoadingSpinner } from "./loading-spinner"
 import { PauseToggle } from "./pause-toggle"
+import { QuoteText } from "./quote/quote-text"
 import { SceneBoundary } from "./scene-boundary"
 import { describeScene } from "./scene-description"
 import { canShowGraphicScene } from "./scene-support"
@@ -15,6 +16,7 @@ import { resolveTheme } from "./theme/resolve-theme"
 import type { Theme } from "./theme/theme"
 import { ThemeToggle } from "./theme-toggle"
 import { useArrowKeys } from "./use-arrow-keys"
+import { useTallScreen } from "./use-tall-screen"
 import { ViewHint } from "./view-hint"
 
 // Loaded on its own, in the browser only: three.js is heavy and needs WebGL. The spinner covers
@@ -59,6 +61,7 @@ export function LandingView() {
 	const [tilts, setTilts] = useState(0)
 	// Whether the Visitor has moved the view themselves: they need no hint any more.
 	const [hasMoved, setHasMoved] = useState(false)
+	const isTallScreen = useTallScreen()
 
 	// Once, on opening: the Theme does not follow the sun afterwards (AC2.5).
 	useEffect(() => {
@@ -146,6 +149,10 @@ export function LandingView() {
 										/>
 									</SceneBoundary>
 								)}
+							{/* Inside the described picture: a screen reader gets its description, not the text. */}
+							{isTallScreen && theme !== undefined && (
+								<QuoteText theme={theme} />
+							)}
 						</div>
 					</div>
 					{isReady && theme !== undefined && !hasMoved && (
