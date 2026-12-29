@@ -1,6 +1,10 @@
-import type { Locator } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 
+// Screenshots of the same place, in base64: with black letters, with white ones, and with none, but
+// with their halo.
 type Shots = { black: string; white: string; behind: string }
+// Which part of the height of the text to measure, from 0 at its top to 1 at its bottom.
+type Part = { from: number; to: number }
 
 // Runs in the page, which can decode a picture without a dependency.
 async function compare({
@@ -8,7 +12,9 @@ async function compare({
 	white,
 	behind,
 	color,
-}: Shots & { color: string }) {
+	from,
+	to,
+}: Shots & Part & { color: string }) {
 	const context = document
 		.createElement("canvas")
 		.getContext("2d", { willReadFrequently: true })
@@ -42,23 +48,40 @@ async function compare({
 	const onWhite = await pixelsOf(white)
 	const scene = await pixelsOf(behind)
 
-	const ratios: number[] = []
+	// Where white letters and black ones differ, there is a letter.
+	const ink: number[] = []
 	for (let pixel = 0; pixel < scene.length / 4; pixel += 1) {
-		// Where white letters and black ones differ, there is a letter.
-		const ink = (onWhite[pixel * 4] ?? 0) - (onBlack[pixel * 4] ?? 0)
-		if (ink > 255 / 4) {
-			const sea = luminance(scene, pixel)
-			ratios.push(
-				(Math.max(letters, sea) + 0.05) / (Math.min(letters, sea) + 0.05),
-			)
+		if ((onWhite[pixel * 4] ?? 0) - (onBlack[pixel * 4] ?? 0) > 255 / 4) {
+			ink.push(pixel)
 		}
 	}
-	return ratios.sort((one, other) => one - other)
+	// The pixels go row after row.
+	const rowOf = (pixel: number) => Math.floor(pixel / canvas.width)
+	const top = rowOf(ink[0] ?? 0)
+	const height = rowOf(ink[ink.length - 1] ?? 0) - top + 1
+	return ink
+		.filter((pixel) => {
+			const share = (rowOf(pixel) - top) / height
+			return share >= from && share < to
+		})
+		.map((pixel) => {
+			const sea = luminance(scene, pixel)
+			return (Math.max(letters, sea) + 0.05) / (Math.min(letters, sea) + 0.05)
+		})
+		.sort((one, other) => one - other)
 }
 
 // The contrast, as WCAG defines it, between a line of text and each point of the scene behind its
 // letters, with its halo, from the lowest to the highest. axe cannot do it: it does not see what a
 // canvas draws. The scene must be paused.
+export const contrastsIn = (
+	page: Page,
+	shots: Shots,
+	color: string,
+	part: Part = { from: 0, to: 1 },
+) => page.evaluate(compare, { ...shots, color, ...part })
+
+// The same for a line of text of the page.
 export async function measureContrasts(line: Locator) {
 	const page = line.page()
 	const color = await line.evaluate(
@@ -82,5 +105,5 @@ export async function measureContrasts(line: Locator) {
 	await line.evaluate((element, value) => {
 		element.style.color = value
 	}, color)
-	return page.evaluate(compare, { ...shots, color })
+	return contrastsIn(page, shots, color)
 }
