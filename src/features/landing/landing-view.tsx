@@ -1,7 +1,9 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
+import { PortholeSignIn } from "@/features/sign-in/porthole-sign-in"
 import { type Cloud, placeCloud } from "./cloud-place"
 import { FallbackPicture } from "./fallback-picture"
 import { LoadingSpinner } from "./loading-spinner"
@@ -56,6 +58,9 @@ function drawCloud(now: Date, timeZone: string) {
 }
 
 export function LandingView() {
+	const isSigningIn = usePathname() === "/sign-in"
+	// Whether the island was shown before the sign-in: going back then leads to it (plan 007, D5).
+	const [hasShownIsland, setHasShownIsland] = useState(!isSigningIn)
 	// Unknown until the page runs in the browser: the server does not know the Visitor's time zone.
 	const [theme, setTheme] = useState<Theme>()
 	// When the page opened, and where: the sky never follows the time afterwards (AC1.5).
@@ -100,6 +105,12 @@ export function LandingView() {
 		setShowsPicture(!canShowGraphicScene())
 	}, [])
 
+	useEffect(() => {
+		if (!isSigningIn) {
+			setHasShownIsland(true)
+		}
+	}, [isSigningIn])
+
 	function chooseTheme(chosen: Theme) {
 		setTheme(chosen)
 		if (opening !== undefined) {
@@ -108,7 +119,7 @@ export function LandingView() {
 	}
 
 	useArrowKeys({
-		isActive: isReady && !showsPicture,
+		isActive: isReady && !showsPicture && !isSigningIn,
 		onTurn: (more) => {
 			setSteps((current) => current + more)
 			setHasMoved(true)
@@ -125,7 +136,7 @@ export function LandingView() {
 			data-theme={theme}
 			className="relative h-dvh overflow-hidden bg-sky-50"
 		>
-			{theme !== undefined && (
+			{theme !== undefined && !isSigningIn && (
 				// First in the page, so first in the keyboard order (AC5.2); above the spinner and the
 				// scene, so visible while the scene loads.
 				<div className="absolute bottom-6 left-1/2 z-10 flex w-max -translate-x-1/2 items-center gap-2 lg:right-4 lg:left-auto lg:translate-x-0">
@@ -143,7 +154,8 @@ export function LandingView() {
 						// The frame of the focus is over the scene, dark and white to be seen on any Theme.
 						className="absolute inset-0 outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-1 focus-visible:after:border-4 focus-visible:after:border-white focus-visible:after:outline-4 focus-visible:after:outline-slate-900 focus-visible:after:outline-solid"
 						// An application, so that screen readers leave the arrow keys to the view (plan 006, D6).
-						{...(isReady
+						// At the sign-in, the view cannot be moved: only its description remains.
+						{...(isReady && !isSigningIn
 							? {
 									role: "application",
 									"aria-label":
@@ -171,7 +183,7 @@ export function LandingView() {
 											isPaused={isPaused}
 											steps={steps}
 											tilts={tilts}
-											showsQuote={!settings.isHtml}
+											showsQuote={!settings.isHtml && !isSigningIn}
 											quoteSettings={settings}
 											quoteWriting={writing}
 											onReady={() => setIsReady(true)}
@@ -180,7 +192,7 @@ export function LandingView() {
 									</SceneBoundary>
 								)}
 							{/* Inside the described picture: a screen reader gets its description, not the text. */}
-							{settings.isHtml && theme !== undefined && (
+							{settings.isHtml && theme !== undefined && !isSigningIn && (
 								<QuoteText
 									theme={theme}
 									isTallScreen={isTallScreen}
@@ -190,23 +202,25 @@ export function LandingView() {
 							)}
 						</div>
 					</div>
-					{isReady && theme !== undefined && !hasMoved && (
+					{isReady && theme !== undefined && !hasMoved && !isSigningIn && (
 						// Over the scene, under the toggles.
 						<ViewHint theme={theme} isPaused={isPaused} />
 					)}
-					{process.env.NODE_ENV === "development" && isReady && (
-						<QuotePanel
-							settings={settings}
-							isTallScreen={isTallScreen}
-							onChange={(change) =>
-								setChanges((current) => ({
-									...current,
-									[shape]: { ...current[shape], ...change },
-								}))
-							}
-							onWriting={setWriting}
-						/>
-					)}
+					{process.env.NODE_ENV === "development" &&
+						isReady &&
+						!isSigningIn && (
+							<QuotePanel
+								settings={settings}
+								isTallScreen={isTallScreen}
+								onChange={(change) =>
+									setChanges((current) => ({
+										...current,
+										[shape]: { ...current[shape], ...change },
+									}))
+								}
+								onWriting={setWriting}
+							/>
+						)}
 					{!isReady && (
 						// Under reduced motion there is no scene to wait for, so no spinner either, even for the
 						// moment before the page runs in the browser.
@@ -215,6 +229,12 @@ export function LandingView() {
 						</div>
 					)}
 				</>
+			)}
+			{isSigningIn && theme !== undefined && (
+				<PortholeSignIn
+					comesFromIsland={hasShownIsland}
+					isOpaque={showsPicture}
+				/>
 			)}
 		</div>
 	)
