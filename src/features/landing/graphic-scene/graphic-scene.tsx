@@ -9,6 +9,7 @@ import { lightDirection, skyDirection } from "../starting-view"
 import type { Sky as ResolvedSky } from "../theme/resolve-sky"
 import type { Theme } from "../theme/theme"
 import { VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
+import { FloatingQuote } from "./floating-quote"
 import { Island } from "./island"
 import { Lighting } from "./lighting"
 import { Parrot } from "./parrot"
@@ -40,6 +41,7 @@ export function GraphicScene({
 	isPaused,
 	steps,
 	tilts,
+	showsQuote,
 	onReady,
 	onMove,
 }: {
@@ -51,6 +53,8 @@ export function GraphicScene({
 	isPaused: boolean
 	steps: number
 	tilts: number
+	// Whether the words of the Quote stand in the scene: on a tall screen, they are text of the page.
+	showsQuote: boolean
 	onReady: () => void
 	// Called when the Visitor moves the view with a drag, a tap or a click.
 	onMove: () => void
@@ -84,6 +88,9 @@ export function GraphicScene({
 				<Island settings={settings} />
 				<Seaplane waveHeight={settings.sea.waveHeight} />
 				<Parrot />
+				{showsQuote && (
+					<FloatingQuote theme={theme} startingAngle={startingAngle} />
+				)}
 			</SceneTime>
 			<FirstPicture onDrawn={onReady} />
 		</Canvas>

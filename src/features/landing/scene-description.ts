@@ -1,3 +1,4 @@
+import { QUOTE } from "./quote/quote-words"
 import type { Sky } from "./theme/resolve-sky"
 import type { Theme } from "./theme/theme"
 
@@ -37,6 +38,8 @@ const PICTURE_LIFE: Readonly<Record<Theme, string>> = {
 	Night: "a red seaplane moored at the dock",
 }
 
+const WORDS = `Beside it float the words ${QUOTE}.`
+
 const describePicture = (theme: Theme) =>
 	`A small pirate island ${SKY[theme]}: ${ISLAND[theme](PICTURE_LIFE[theme])}`
 
@@ -75,10 +78,10 @@ function skyOf(theme: Theme, sky: Sky) {
 }
 
 // The description of the Graphic Scene for a Theme, with what its sky shows: the sliver of sun at
-// Dusk and the moon at Night (AC5.4 of spec 001). Without a sky, the
-// description of the Fallback picture.
+// Dusk and the moon at Night (AC5.4 of spec 001), and with the Quote (AC4.1 of spec 005). Without a
+// sky, the description of the Fallback picture.
 export function describeScene(theme: Theme, sky?: Sky): string {
 	return sky === undefined
 		? PICTURE_DESCRIPTIONS[theme]
-		: `A small pirate island ${skyOf(theme, sky)}: ${ISLAND[theme](SCENE_LIFE[theme])}`
+		: `A small pirate island ${skyOf(theme, sky)}: ${ISLAND[theme](SCENE_LIFE[theme])} ${WORDS}`
 }

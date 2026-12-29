@@ -8,24 +8,15 @@ import {
 	TALL_SCREEN_COLORS,
 } from "./quote-words"
 
-// A blur of thin letters is faint: many layers of it make a halo that can be seen.
-function haloOf(color: string, blurs: Readonly<Record<string, number>>) {
-	return Object.entries(blurs)
-		.flatMap(([blur, layers]) =>
-			Array.from({ length: layers }, () => `0 0 ${blur} ${color}`),
-		)
-		.join(", ")
-}
-
 function Line({
-	line: { text, size, outline },
+	line: { text, size, outline, halo },
 	color,
-	halo,
+	haloColor,
 	className = "",
 }: {
 	line: QuoteLine
 	color: string
-	halo: string
+	haloColor: string
 	className?: string
 }) {
 	return (
@@ -35,7 +26,11 @@ function Line({
 				fontSize: `${size}em`,
 				WebkitTextStroke: `${outline}em`,
 				color,
-				textShadow: halo,
+				textShadow: halo
+					.flatMap(({ blur, layers }) =>
+						Array.from({ length: layers }, () => `0 0 ${blur}em ${haloColor}`),
+					)
+					.join(", "),
 			}}
 		>
 			{text}
@@ -54,22 +49,12 @@ export function QuoteText({ theme }: { theme: Theme }) {
 			// never more than the width of the screen.
 			className={`${quoteFont.className} pointer-events-none absolute top-[calc(19.1%+2rem)] left-[max(38.2%,min(16.5dvh,50vw-1rem)+1rem)] -translate-x-1/2 -translate-y-1/4 whitespace-nowrap text-center text-[length:min(33dvh,100vw-2rem)]`}
 		>
-			{/* Just enough halo for the contrast of WCAG 2.2 AA: 3 to 1 for these two lines, which are
-			    large, and 4.5 to 1 for the signature (plan 005, D10). */}
-			<Line
-				line={FIRST_LINE}
-				color={words}
-				halo={haloOf(halo, { "0.25em": 3 })}
-			/>
-			<Line
-				line={SECOND_LINE}
-				color={words}
-				halo={haloOf(halo, { "0.25em": 5 })}
-			/>
+			<Line line={FIRST_LINE} color={words} haloColor={halo} />
+			<Line line={SECOND_LINE} color={words} haloColor={halo} />
 			<Line
 				line={SIGNATURE}
 				color={signature}
-				halo={haloOf(halo, { "0.12em": 4, "0.3em": 8 })}
+				haloColor={halo}
 				// Its last letter has less empty space after it than those of the larger lines: without this
 				// margin, it would end 2 pixels further than they do.
 				className="mt-[0.4em] mr-[0.09em] text-right"
