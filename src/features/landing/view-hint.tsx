@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { hasSeenViewHint, rememberViewHint } from "./seen-hint"
+import type { Theme } from "./theme/theme"
 
 // Tom adjusts this time by eye (plan 006, D8).
 const SHOWN_MS = 8_000
@@ -7,7 +8,7 @@ const SHOWN_MS = 8_000
 // One line above the toggles, at the first visit only. Only drawn in the browser, once the scene is
 // ready, so it can read what the browser remembers at once. It lets clicks through to the scene, and
 // screen readers skip it: the name of the scene tells them about the arrow keys (D6).
-export function ViewHint() {
+export function ViewHint(_props: { theme: Theme; isPaused: boolean }) {
 	const [isShown, setIsShown] = useState(() => !hasSeenViewHint())
 
 	useEffect(() => {
