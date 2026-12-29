@@ -41,9 +41,10 @@ const PICTURE_LIFE: Readonly<Record<Theme, string>> = {
 const WORDS = `Beside it float the words ${QUOTE}.`
 
 const describePicture = (theme: Theme) =>
-	`A small pirate island ${SKY[theme]}: ${ISLAND[theme](PICTURE_LIFE[theme])}`
+	`A small pirate island ${SKY[theme]}: ${ISLAND[theme](PICTURE_LIFE[theme])} ${WORDS}`
 
-// What a screen reader announces for the Fallback picture, without the sun or the moon (AC5.4).
+// What a screen reader announces for the Fallback picture, without the sun or the moon (AC5.4), and with
+// the Quote (AC4.3 of spec 005).
 export const PICTURE_DESCRIPTIONS: Readonly<Record<Theme, string>> = {
 	Day: describePicture("Day"),
 	Dusk: describePicture("Dusk"),
