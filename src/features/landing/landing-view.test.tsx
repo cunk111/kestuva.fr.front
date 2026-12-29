@@ -16,6 +16,12 @@ const device = vi.hoisted(() => ({ canShowScene: true, isTall: false }))
 vi.mock("./scene-support", () => ({
 	canShowGraphicScene: () => device.canShowScene,
 }))
+// The address decides what is over the scene.
+const address = vi.hoisted(() => ({ path: "/" }))
+vi.mock("next/navigation", () => ({
+	usePathname: () => address.path,
+	useRouter: () => ({ back: () => {}, replace: () => {} }),
+}))
 // It cannot measure letters either: the first line says what it was asked to measure.
 vi.mock("./quote/trial-writing", async (importOriginal) => ({
 	...(await importOriginal<typeof import("./quote/trial-writing")>()),
@@ -81,6 +87,7 @@ describe("LandingView", () => {
 		scene.fails = false
 		device.canShowScene = true
 		device.isTall = false
+		address.path = "/"
 		localStorage.clear()
 		vi.useRealTimers()
 		vi.restoreAllMocks()
@@ -248,6 +255,71 @@ describe("LandingView", () => {
 		expect(screen.getAllByRole("button")).toEqual([
 			screen.getByRole("button", { name: "Pause animation" }),
 		])
+	})
+
+	describe("at the address of the sign-in", () => {
+		async function openThenGoToSignIn() {
+			const { rerender } = render(<LandingView />)
+			const canvas = await screen.findByTestId("scene")
+			act(() => scene.onReady())
+			const goTo = (path: string) => {
+				address.path = path
+				rerender(<LandingView />)
+			}
+			return { canvas, goTo }
+		}
+
+		it("has the form over the same scene, and none of the controls (spec 007, AC2.5, AC2.6)", async () => {
+			const { canvas, goTo } = await openThenGoToSignIn()
+			expect(screen.queryByRole("heading", { level: 1 })).toBeNull()
+
+			goTo("/sign-in")
+
+			expect(screen.queryByRole("heading", { level: 1 })).not.toBeNull()
+			expect(screen.getByTestId("scene")).toBe(canvas)
+			expect(screen.queryByRole("radiogroup")).toBeNull()
+			expect(
+				screen.queryByRole("button", { name: "Pause animation" }),
+			).toBeNull()
+			expect(screen.queryByText(/to look around/i)).toBeNull()
+			expect(canvas.dataset.quote).toBe("false")
+		})
+
+		it("has no Quote over the scene of a tall screen either (spec 007, AC2.5)", async () => {
+			device.isTall = true
+			const { goTo } = await openThenGoToSignIn()
+			expect(screen.queryByText("NO MAN")).not.toBeNull()
+
+			goTo("/sign-in")
+
+			expect(screen.queryByText("NO MAN")).toBeNull()
+		})
+
+		it("does not let the arrow keys move the view (spec 007, AC2.5)", async () => {
+			const { canvas, goTo } = await openThenGoToSignIn()
+			goTo("/sign-in")
+
+			fireEvent.keyDown(document.body, { key: "ArrowRight" })
+
+			expect(canvas.dataset.steps).toBe("0")
+			expect(screen.queryByRole("application")).toBeNull()
+		})
+
+		it("gives the Theme and the pause back as they were (spec 007, AC4.2)", async () => {
+			const { canvas, goTo } = await openThenGoToSignIn()
+			fireEvent.click(screen.getByRole("radio", { name: "Dusk" }))
+			fireEvent.click(screen.getByRole("button", { name: "Pause animation" }))
+
+			goTo("/sign-in")
+			expect(screen.queryByRole("radiogroup")).toBeNull()
+			goTo("/")
+
+			expect(
+				screen.queryByRole("radio", { name: "Dusk", checked: true }),
+			).not.toBeNull()
+			expect(canvas.dataset.theme).toBe("Dusk")
+			expect(canvas.dataset.paused).toBe("true")
+		})
 	})
 
 	describe("hint of the first visit", () => {

@@ -1,0 +1,289 @@
+import AxeBuilder from "@axe-core/playwright"
+import { expect, type Locator, type Page, test } from "@playwright/test"
+import { measureContrasts } from "./measure-contrast"
+
+// Software WebGL compiles the shaders slowly on a CI runner.
+const SCENE_TIMEOUT_MS = 30_000
+
+const THEMES = ["Day", "Dusk", "Night"] as const
+
+const SCREENS = [
+	{ name: "a computer", viewport: { width: 1000, height: 640 } },
+	{ name: "a phone", viewport: { width: 390, height: 844 } },
+	// The narrowest screen that WCAG 2.2 asks for (1.4.10).
+	{ name: "a small phone", viewport: { width: 320, height: 568 } },
+] as const
+
+const title = (page: Page) => page.getByRole("heading", { level: 1 })
+const email = (page: Page) => page.getByLabel("Email")
+const password = (page: Page) => page.getByLabel("Password", { exact: true })
+const button = (page: Page, name: string) =>
+	page.getByRole("button", { name, exact: true })
+const themeToggle = (page: Page) => page.getByRole("radiogroup")
+const island = (page: Page) => page.getByRole("img", { name: /island/i })
+
+// The Menu, which leads there, comes with 007-T4.
+async function goToSignIn(page: Page) {
+	await page.evaluate(() => window.history.pushState(null, "", "/sign-in"))
+	await expect(title(page)).toBeVisible()
+}
+
+// A picture says nothing about what the form is over in another direction of the view. Black and white
+// are the two extremes, so what holds on both holds on any scene (plan 008, D5).
+async function openOverPlainScene(page: Page) {
+	await page.goto("/")
+	await expect(island(page)).toBeVisible({ timeout: SCENE_TIMEOUT_MS })
+	// Nothing to draw any more: the other tests get the processor.
+	await button(page, "Pause animation").click()
+	await page.addStyleTag({
+		content: "* { transition: none !important; } canvas { opacity: 0; }",
+	})
+}
+
+const showBehind = (page: Page, colour: "#000" | "#fff") =>
+	island(page).evaluate((scene, background) => {
+		scene.style.background = background
+	}, colour)
+
+async function goToSignInIn(page: Page, theme: (typeof THEMES)[number]) {
+	if (new URL(page.url()).pathname === "/sign-in") {
+		await page.goBack()
+	}
+	await page.getByRole("radio", { name: theme }).click()
+	await goToSignIn(page)
+}
+
+async function expectNoViolation(page: Page) {
+	const { violations } = await new AxeBuilder({ page })
+		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+		.analyze()
+	expect(violations).toEqual([])
+}
+
+async function boxOf(control: Locator) {
+	const box = await control.boundingBox()
+	if (box === null) {
+		throw new Error("The control has no place on the page.")
+	}
+	return box
+}
+
+// The colour of one point of the page, as "red,green,blue".
+async function colourAt(page: Page, x: number, y: number) {
+	const picture = await page.screenshot({
+		clip: { x: Math.round(x), y: Math.round(y), width: 1, height: 1 },
+	})
+	return page.evaluate(async (source) => {
+		const image = new Image()
+		image.src = `data:image/png;base64,${source}`
+		await image.decode()
+		const context = new OffscreenCanvas(1, 1).getContext("2d")
+		if (context === null) {
+			throw new Error("This browser cannot read pictures.")
+		}
+		context.drawImage(image, 0, 0)
+		return context.getImageData(0, 0, 1, 1).data.slice(0, 3).join()
+	}, picture.toString("base64"))
+}
+
+test.describe("Address of the sign-in", () => {
+	test.use({ viewport: { width: 640, height: 400 } })
+
+	test("opens the form at once, with the focus on its title (AC2.6, AC5.2)", async ({
+		page,
+	}) => {
+		await page.goto("/sign-in")
+
+		await expect(title(page)).toBeFocused()
+		await expect(page).toHaveTitle("Sign in to Kestuv'Island")
+		await page.keyboard.press("Tab")
+		await expect(email(page)).toBeFocused()
+		await expect(themeToggle(page)).toHaveCount(0)
+		await expect(button(page, "Pause animation")).toHaveCount(0)
+
+		await page.reload()
+		await expect(title(page)).toBeFocused()
+	})
+
+	test("leads to the island, even when it was opened directly (AC4.1)", async ({
+		page,
+	}) => {
+		await page.goto("/sign-in")
+		await button(page, "Not now").click()
+
+		await expect(page).toHaveURL("/")
+		await expect(page).toHaveTitle("Kestuv'Island")
+		await expect(themeToggle(page)).toBeVisible()
+		await expect(title(page)).toHaveCount(0)
+	})
+
+	for (const { way, leave } of [
+		{
+			way: "the close button",
+			leave: (page: Page) => button(page, "Back to the island").click(),
+		},
+		{
+			way: "Not now",
+			leave: (page: Page) => button(page, "Not now").click(),
+		},
+		{
+			// Twice: a second press must not leave the site.
+			way: "Escape",
+			leave: async (page: Page) => {
+				await page.keyboard.press("Escape")
+				await page.keyboard.press("Escape")
+			},
+		},
+		{
+			way: "the Back button of the browser",
+			leave: async (page: Page) => {
+				await page.goBack()
+			},
+		},
+	]) {
+		test(`leads back to the same island with ${way} (AC4.1 to AC4.3)`, async ({
+			page,
+		}) => {
+			await page.goto("/")
+			await page.getByRole("radio", { name: "Dusk" }).click()
+			await goToSignIn(page)
+
+			await leave(page)
+
+			await expect(page).toHaveURL("/")
+			await expect(page.getByRole("radio", { name: "Dusk" })).toBeChecked()
+			await expect(title(page)).toHaveCount(0)
+		})
+	}
+
+	test("works without the Graphic Scene (AC5.1)", async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: "reduce" })
+		await page.goto("/sign-in")
+
+		await expect(title(page)).toBeFocused()
+		await expectNoViolation(page)
+	})
+})
+
+test.describe("Look of the form", () => {
+	// Many screenshots a test, on a CI runner without a GPU.
+	test.describe.configure({ timeout: 90_000 })
+	// Software WebGL starts too slowly on a larger screen. High enough for the whole form.
+	test.use({ viewport: { width: 480, height: 640 } })
+
+	for (const { name, viewport } of SCREENS) {
+		test(`can be read over any scene, on ${name}, in the three Themes (AC5.3)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize(viewport)
+			await openOverPlainScene(page)
+
+			for (const theme of THEMES) {
+				await goToSignInIn(page, theme)
+				await expectNoViolation(page)
+				await email(page).fill("ada")
+				await email(page).fill("")
+				await button(page, "Sign in").click()
+				await expect(page.getByText("Enter your password.")).toBeVisible()
+				await expectNoViolation(page)
+				await email(page).fill("ada@example.com")
+				await page.mouse.move(1, 1)
+
+				for (const behind of ["#000", "#fff"] as const) {
+					await showBehind(page, behind)
+					for (const { what, words } of [
+						{ what: "title", words: title(page) },
+						{ what: "sentence", words: page.getByText(/^Sign in to/) },
+						{ what: "label", words: page.getByText("Email", { exact: true }) },
+						{ what: "typed text", words: email(page) },
+						{ what: "Show", words: button(page, "Show password") },
+						{ what: "message", words: page.getByText("Enter your password.") },
+						{ what: "Sign in", words: button(page, "Sign in") },
+						{ what: "Not now", words: button(page, "Not now") },
+					]) {
+						await words.scrollIntoViewIfNeeded()
+						const contrasts = await measureContrasts(words)
+						expect(contrasts.length).toBeGreaterThan(20)
+						expect
+							.soft(contrasts[0], `${what}, ${theme}, on ${behind}`)
+							.toBeGreaterThanOrEqual(4.5)
+					}
+				}
+			}
+		})
+
+		test(`fits on ${name}, with controls large enough for a finger (AC5.3)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize(viewport)
+			await page.goto("/sign-in")
+			await button(page, "Sign in").click()
+
+			for (const control of [
+				email(page),
+				password(page),
+				button(page, "Show password"),
+				button(page, "Sign in"),
+				button(page, "Not now"),
+				button(page, "Back to the island"),
+			]) {
+				await control.scrollIntoViewIfNeeded()
+				await expect(control).toBeInViewport({ ratio: 1 })
+				const { width, height } = await boxOf(control)
+				expect(width).toBeGreaterThanOrEqual(44)
+				expect(height).toBeGreaterThanOrEqual(44)
+			}
+		})
+	}
+
+	test("has a solid main button and a translucent secondary one (spec 008, AC3.4)", async ({
+		page,
+	}) => {
+		await openOverPlainScene(page)
+
+		for (const theme of THEMES) {
+			await goToSignInIn(page, theme)
+			const colours = async (name: string) => {
+				const { x, y, height } = await boxOf(button(page, name))
+				await showBehind(page, "#000")
+				const onBlack = await colourAt(page, x + 10, y + height / 2)
+				await showBehind(page, "#fff")
+				return [onBlack, await colourAt(page, x + 10, y + height / 2)]
+			}
+
+			const [mainOnBlack, mainOnWhite] = await colours("Sign in")
+			expect.soft(mainOnBlack, theme).toBe(mainOnWhite)
+			const [quietOnBlack, quietOnWhite] = await colours("Not now")
+			expect.soft(quietOnBlack, theme).not.toBe(quietOnWhite)
+			// More solid under the mouse (AC3.1).
+			await button(page, "Not now").hover()
+			const [onBlack, onWhite] = await colours("Not now")
+			expect.soft(onBlack, theme).toBe(onWhite)
+			await page.mouse.move(1, 1)
+		}
+	})
+
+	test("has a double ring around the control that has the focus (spec 008, AC3.2)", async ({
+		page,
+	}) => {
+		await openOverPlainScene(page)
+
+		for (const theme of THEMES) {
+			await goToSignInIn(page, theme)
+			for (const control of [
+				email(page),
+				button(page, "Sign in"),
+				button(page, "Not now"),
+				button(page, "Back to the island"),
+			]) {
+				// A key first: browsers show the focus only to those who use the keyboard.
+				await page.keyboard.press("Shift")
+				await control.focus()
+				const { x, y, height } = await boxOf(control)
+				const inner = await colourAt(page, x - 2, y + height / 2)
+				const outer = await colourAt(page, x - 5, y + height / 2)
+				expect.soft(inner, theme).not.toBe(outer)
+			}
+		}
+	})
+})
