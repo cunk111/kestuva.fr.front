@@ -27,6 +27,16 @@ async function expectNoViolationInAnyTheme(page: Page) {
 			const option = page.getByRole("radio", { name: theme })
 			await option.click()
 			await expect(option).toBeChecked()
+			// On its way, the pill of the Theme toggle is not behind any name yet.
+			await page
+				.getByRole("radiogroup")
+				.evaluate((group) =>
+					Promise.all(
+						group
+							.getAnimations({ subtree: true })
+							.map(({ finished }) => finished),
+					),
+				)
 
 			const { violations } = await new AxeBuilder({ page })
 				.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
