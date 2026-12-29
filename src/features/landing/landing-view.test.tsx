@@ -350,6 +350,17 @@ describe("LandingView", () => {
 			expect(settings().hasRay).toBe(true)
 		})
 
+		it("keeps the words facing the camera on demand", async () => {
+			const settings = await openInDevelopment()
+			expect(settings()).toMatchObject({ facesCamera: false })
+
+			const box = screen.queryByRole("checkbox", { name: /face the camera/i })
+			expect(box).not.toBeNull()
+			fireEvent.click(box ?? document.body)
+
+			expect(settings()).toMatchObject({ facesCamera: true })
+		})
+
 		it("changes only the circle on a tall screen, where the words are text of the page", async () => {
 			device.isTall = true
 			const settings = await openInDevelopment()
@@ -358,6 +369,7 @@ describe("LandingView", () => {
 
 			expect(settings().circleRadius).toBe(10)
 			expect(screen.queryByRole("slider", { name: /words/i })).toBeNull()
+			expect(screen.queryByRole("checkbox", { name: /camera/i })).toBeNull()
 		})
 
 		it("starts from the chosen values, which differ between a wide and a tall screen", async () => {
