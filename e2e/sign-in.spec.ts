@@ -25,7 +25,8 @@ const island = (page: Page) => page.getByRole("img", { name: /island/i })
 // The Menu, which leads there, comes with 007-T4.
 async function goToSignIn(page: Page) {
 	await page.evaluate(() => window.history.pushState(null, "", "/sign-in"))
-	await expect(title(page)).toBeVisible()
+	// The title takes the focus a moment after it shows.
+	await expect(title(page)).toBeFocused()
 }
 
 // A picture says nothing about what the form is over in another direction of the view. Black and white
@@ -282,6 +283,8 @@ test.describe("Look of the form", () => {
 				const { x, y, height } = await boxOf(control)
 				const inner = await colourAt(page, x - 2, y + height / 2)
 				const outer = await colourAt(page, x - 5, y + height / 2)
+				// Tells a ring that is missing from a focus that has gone elsewhere.
+				await expect(control).toBeFocused()
 				expect.soft(inner, theme).not.toBe(outer)
 			}
 		}
