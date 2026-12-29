@@ -120,7 +120,11 @@ export function LandingView() {
 	})
 
 	return (
-		<div className="relative h-dvh overflow-hidden bg-sky-50">
+		<div
+			// The colours of the controls follow it (globals.css).
+			data-theme={theme}
+			className="relative h-dvh overflow-hidden bg-sky-50"
+		>
 			{theme !== undefined && (
 				// First in the page, so first in the keyboard order (AC5.2); above the spinner and the
 				// scene, so visible while the scene loads.
