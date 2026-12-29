@@ -144,6 +144,7 @@ export function LandingView() {
 											isPaused={isPaused}
 											steps={steps}
 											tilts={tilts}
+											showsQuote={!isTallScreen}
 											onReady={() => setIsReady(true)}
 											onMove={() => setHasMoved(true)}
 										/>
