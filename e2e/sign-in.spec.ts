@@ -1,9 +1,7 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, type Locator, type Page, test } from "@playwright/test"
+import { holdGraphicScene } from "./hold-graphic-scene"
 import { measureContrasts } from "./measure-contrast"
-
-// Software WebGL compiles the shaders slowly on a CI runner.
-const SCENE_TIMEOUT_MS = 30_000
 
 const THEMES = ["Day", "Dusk", "Night"] as const
 
@@ -20,7 +18,6 @@ const password = (page: Page) => page.getByLabel("Password", { exact: true })
 const button = (page: Page, name: string) =>
 	page.getByRole("button", { name, exact: true })
 const themeToggle = (page: Page) => page.getByRole("radiogroup")
-const island = (page: Page) => page.getByRole("img", { name: /island/i })
 
 // The Menu, which leads there, comes with 007-T4.
 async function goToSignIn(page: Page) {
@@ -30,19 +27,21 @@ async function goToSignIn(page: Page) {
 }
 
 // A picture says nothing about what the form is over in another direction of the view. Black and white
-// are the two extremes, so what holds on both holds on any scene (plan 008, D5).
+// are the two extremes, so what holds on both holds on any scene (plan 008, D5). The scene itself never
+// starts: it would only make a CI runner without a GPU slower.
 async function openOverPlainScene(page: Page) {
+	await holdGraphicScene(page)
 	await page.goto("/")
-	await expect(island(page)).toBeVisible({ timeout: SCENE_TIMEOUT_MS })
-	// Nothing to draw any more: the other tests get the processor.
-	await button(page, "Pause animation").click()
 	await page.addStyleTag({
-		content: "* { transition: none !important; } canvas { opacity: 0; }",
+		content: `
+			* { transition: none !important; }
+			[data-theme]:has(h1) > :not(:last-child) { display: none; }
+		`,
 	})
 }
 
 const showBehind = (page: Page, colour: "#000" | "#fff") =>
-	island(page).evaluate((scene, background) => {
+	page.locator("[data-theme]").evaluate((scene, background) => {
 		scene.style.background = background
 	}, colour)
 
@@ -167,19 +166,19 @@ test.describe("Address of the sign-in", () => {
 })
 
 test.describe("Look of the form", () => {
-	// Many screenshots a test, on a CI runner without a GPU.
+	// Up to 48 screenshots a test.
 	test.describe.configure({ timeout: 90_000 })
-	// Software WebGL starts too slowly on a larger screen. High enough for the whole form.
+	// High enough for the whole form.
 	test.use({ viewport: { width: 480, height: 640 } })
 
 	for (const { name, viewport } of SCREENS) {
-		test(`can be read over any scene, on ${name}, in the three Themes (AC5.3)`, async ({
-			page,
-		}) => {
-			await page.setViewportSize(viewport)
-			await openOverPlainScene(page)
+		for (const theme of THEMES) {
+			test(`can be read over any scene, on ${name}, in the ${theme} Theme (AC5.3)`, async ({
+				page,
+			}) => {
+				await page.setViewportSize(viewport)
+				await openOverPlainScene(page)
 
-			for (const theme of THEMES) {
 				await goToSignInIn(page, theme)
 				await expectNoViolation(page)
 				await email(page).fill("ada")
@@ -210,14 +209,15 @@ test.describe("Look of the form", () => {
 							.toBeGreaterThanOrEqual(4.5)
 					}
 				}
-			}
-		})
+			})
+		}
 
 		test(`fits on ${name}, with controls large enough for a finger (AC5.3)`, async ({
 			page,
 		}) => {
 			await page.setViewportSize(viewport)
-			await page.goto("/sign-in")
+			await openOverPlainScene(page)
+			await goToSignIn(page)
 			await button(page, "Sign in").click()
 
 			for (const control of [
