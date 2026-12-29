@@ -1,7 +1,7 @@
-Copyright 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'.
+Copyright 2016 Google Inc. All Rights Reserved.
 
-quote-extralight.woff2 is a modified version of Source Serif 4 ExtraLight, version 4.004: it is reduced to
-the letters of the Quote, and renamed as the licence asks.
+quote-thin.woff2 is a modified version of Noto Serif Display Thin, version 2.003: it is reduced to the
+letters of the Quote, and renamed.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

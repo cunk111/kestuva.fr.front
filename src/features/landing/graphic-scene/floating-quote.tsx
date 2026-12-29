@@ -1,16 +1,13 @@
+import { useThree } from "@react-three/fiber"
 import { useEffect, useMemo, useState } from "react"
 import { CanvasTexture, SRGBColorSpace } from "three"
-import { quoteFont } from "../quote/quote-font"
+import type { QuoteWriting } from "../quote/quote-font"
 import type { QuoteSettings } from "../quote/quote-settings"
-import {
-	FIRST_LINE,
-	SECOND_LINE,
-	SIGNATURE,
-	WIDE_SCREEN_COLORS,
-} from "../quote/quote-words"
+import { WIDE_SCREEN_COLORS } from "../quote/quote-words"
 import type { Theme } from "../theme/theme"
 import { FaceCamera } from "./face-camera"
 import { quotePlace } from "./quote-place"
+import { QuoteRay } from "./quote-ray"
 
 // The width of the words in the picture: enough for the largest screens.
 const PIXELS_WIDE = 2048
@@ -19,9 +16,7 @@ const MARGIN = 160
 // Between two lines, as a share of the width.
 const GAP = 0.07
 
-const { fontFamily } = quoteFont.style
-
-function drawWords(theme: Theme) {
+function drawWords(theme: Theme, { fontFamily, lines: writing }: QuoteWriting) {
 	const canvas = document.createElement("canvas")
 	const context = canvas.getContext("2d")
 	if (context === null) {
@@ -31,15 +26,17 @@ function drawWords(theme: Theme) {
 	const gap = GAP * PIXELS_WIDE
 	let bottom = MARGIN - gap
 	const lines = [
-		{ line: FIRST_LINE, color: words },
-		{ line: SECOND_LINE, color: words },
-		{ line: SIGNATURE, color: signature },
+		{ line: writing.first, color: words },
+		{ line: writing.second, color: words },
+		{ line: writing.signature, color: signature },
 	].map(({ line, color }) => {
 		const pixels = line.size * PIXELS_WIDE
 		const font = `${pixels}px ${fontFamily}`
 		context.font = font
 		const ink = context.measureText(line.text)
-		bottom += gap + ink.actualBoundingBoxAscent
+		const tall = line.stretch?.times ?? 1
+		const baseline = bottom + gap + ink.actualBoundingBoxAscent * tall
+		bottom = baseline + ink.actualBoundingBoxDescent * tall
 		return {
 			...line,
 			color,
@@ -47,23 +44,34 @@ function drawWords(theme: Theme) {
 			font,
 			// The ink of the three lines ends at the same place.
 			start: MARGIN + PIXELS_WIDE - ink.actualBoundingBoxRight,
-			baseline: bottom,
+			baseline,
+			tall,
 		}
 	})
 	canvas.width = PIXELS_WIDE + 2 * MARGIN
 	canvas.height = Math.ceil(bottom + MARGIN)
 
 	const write = (
-		{ text, font, outline, pixels, start, baseline }: (typeof lines)[number],
+		{
+			text,
+			font,
+			outline,
+			pixels,
+			start,
+			baseline,
+			tall,
+		}: (typeof lines)[number],
 		color: string,
 	) => {
 		context.font = font
 		context.fillStyle = color
-		context.fillText(text, start, baseline)
+		// Taller from the baseline upwards.
+		context.setTransform(1, 0, 0, tall, 0, baseline)
+		context.fillText(text, start, 0)
 		if (outline > 0) {
 			context.strokeStyle = color
 			context.lineWidth = outline * pixels
-			context.strokeText(text, start, baseline)
+			context.strokeText(text, start, 0)
 		}
 	}
 	// The halos first: that of a line must not cover the letters of another.
@@ -90,14 +98,14 @@ function drawWords(theme: Theme) {
 }
 
 // A canvas does not wait for a typeface: it would draw the words in another one.
-function useTypeface() {
-	const [isLoaded, setIsLoaded] = useState(false)
+function useTypeface(fontFamily: string) {
+	const [loaded, setLoaded] = useState<string>()
 	useEffect(() => {
 		let isShown = true
 		document.fonts.load(`1em ${fontFamily}`).then(
 			() => {
 				if (isShown) {
-					setIsLoaded(true)
+					setLoaded(fontFamily)
 				}
 			},
 			// Without its typeface, the scene has no Quote. Its description still gives the words.
@@ -106,8 +114,8 @@ function useTypeface() {
 		return () => {
 			isShown = false
 		}
-	}, [])
-	return isLoaded
+	}, [fontFamily])
+	return loaded === fontFamily
 }
 
 // The Quote as an object of the scene: a flat picture with one visible side, which the volcano can
@@ -116,31 +124,44 @@ export function FloatingQuote({
 	theme,
 	startingAngle,
 	settings,
+	writing,
 }: {
 	theme: Theme
 	startingAngle: number
 	settings: QuoteSettings
+	writing: QuoteWriting
 }) {
-	const isLoaded = useTypeface()
+	const isLoaded = useTypeface(writing.fontFamily)
 	const words = useMemo(
-		() => (isLoaded ? drawWords(theme) : undefined),
-		[isLoaded, theme],
+		() => (isLoaded ? drawWords(theme, writing) : undefined),
+		[isLoaded, theme, writing],
 	)
 	useEffect(() => () => words?.dispose(), [words])
-	const { position, turn } = quotePlace(startingAngle, settings)
+	const aspect = useThree(({ size }) => size.width / size.height)
+	const place = quotePlace(startingAngle, settings, aspect)
 	if (words === undefined) {
 		return null
 	}
 	const { width, height } = words.image
 	// The width of the words, without the margins.
-	const scale = settings.width / PIXELS_WIDE
+	const scale = place.width / PIXELS_WIDE
 	return (
-		<mesh position={position} rotation={[0, turn, 0]}>
-			<planeGeometry args={[width * scale, height * scale]} />
-			<meshBasicMaterial map={words} transparent depthWrite={false} />
-			{process.env.NODE_ENV === "development" && settings.facesCamera && (
-				<FaceCamera turn={turn} />
+		<>
+			<mesh position={place.position} rotation={[0, place.turn, 0]}>
+				<planeGeometry args={[width * scale, height * scale]} />
+				<meshBasicMaterial map={words} transparent depthWrite={false} />
+				{process.env.NODE_ENV === "development" && settings.facesCamera && (
+					<FaceCamera turn={place.turn} />
+				)}
+			</mesh>
+			{process.env.NODE_ENV === "development" && settings.hasRay && (
+				<QuoteRay
+					x={place.position[0]}
+					z={place.position[2]}
+					top={place.position[1] - (height * scale) / 2}
+					width={place.width}
+				/>
 			)}
-		</mesh>
+		</>
 	)
 }

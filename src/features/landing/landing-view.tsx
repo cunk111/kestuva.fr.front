@@ -6,7 +6,7 @@ import { type Cloud, placeCloud } from "./cloud-place"
 import { FallbackPicture } from "./fallback-picture"
 import { LoadingSpinner } from "./loading-spinner"
 import { PauseToggle } from "./pause-toggle"
-import { QuotePanel } from "./quote/quote-panel"
+import { QUOTE_WRITING } from "./quote/quote-font"
 import { type QuoteSettings, quoteSettings } from "./quote/quote-settings"
 import { QuoteText } from "./quote/quote-text"
 import { SceneBoundary } from "./scene-boundary"
@@ -28,6 +28,19 @@ const GraphicScene = dynamic(
 		import("./graphic-scene/graphic-scene").then(
 			(module) => module.GraphicScene,
 		),
+	{ ssr: false },
+)
+
+// Only in development. A build drops the import, which would bring the typefaces of the trial to the site
+// (plan 005, D5).
+const QuotePanel = dynamic(
+	async () => {
+		if (process.env.NODE_ENV === "development") {
+			const { QuotePanel } = await import("./quote/quote-panel")
+			return QuotePanel
+		}
+		return () => null
+	},
 	{ ssr: false },
 )
 
@@ -65,8 +78,13 @@ export function LandingView() {
 	const [hasMoved, setHasMoved] = useState(false)
 	const isTallScreen = useTallScreen()
 	// What the panel of settings has changed. Only in development, and forgotten on reload.
-	const [changes, setChanges] = useState<Partial<QuoteSettings>>({})
-	const settings = { ...quoteSettings(isTallScreen), ...changes }
+	// Each kind of screen keeps its own changes when a phone is turned.
+	const [changes, setChanges] = useState<
+		Readonly<Record<"wide" | "tall", Partial<QuoteSettings>>>
+	>({ wide: {}, tall: {} })
+	const shape = isTallScreen ? "tall" : "wide"
+	const settings = { ...quoteSettings(isTallScreen), ...changes[shape] }
+	const [writing, setWriting] = useState(QUOTE_WRITING)
 
 	// Once, on opening: the Theme does not follow the sun afterwards (AC2.5).
 	useEffect(() => {
@@ -149,16 +167,22 @@ export function LandingView() {
 											isPaused={isPaused}
 											steps={steps}
 											tilts={tilts}
-											showsQuote={!isTallScreen}
+											showsQuote={!settings.isHtml}
 											quoteSettings={settings}
+											quoteWriting={writing}
 											onReady={() => setIsReady(true)}
 											onMove={() => setHasMoved(true)}
 										/>
 									</SceneBoundary>
 								)}
 							{/* Inside the described picture: a screen reader gets its description, not the text. */}
-							{isTallScreen && theme !== undefined && (
-								<QuoteText theme={theme} />
+							{settings.isHtml && theme !== undefined && (
+								<QuoteText
+									theme={theme}
+									isTallScreen={isTallScreen}
+									settings={settings}
+									writing={writing}
+								/>
 							)}
 						</div>
 					</div>
@@ -166,14 +190,17 @@ export function LandingView() {
 						// Over the scene, under the toggles.
 						<ViewHint theme={theme} isPaused={isPaused} />
 					)}
-					{/* The build of the site leaves the panel out (plan 005, D5). */}
 					{process.env.NODE_ENV === "development" && isReady && (
 						<QuotePanel
 							settings={settings}
-							showsQuote={!isTallScreen}
+							isTallScreen={isTallScreen}
 							onChange={(change) =>
-								setChanges((current) => ({ ...current, ...change }))
+								setChanges((current) => ({
+									...current,
+									[shape]: { ...current[shape], ...change },
+								}))
 							}
+							onWriting={setWriting}
 						/>
 					)}
 					{!isReady && (

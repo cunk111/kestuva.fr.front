@@ -1,23 +1,12 @@
-import { type QuoteSettings, quoteSettings } from "../quote/quote-settings"
-import { type Direction, turnToStartingView } from "../starting-view"
+import type { QuoteSettings } from "../quote/quote-settings"
+import type { Direction } from "../starting-view"
 
-// Where the middle of the words is, and how far they are turned around the vertical, in radians. They
-// face the starting view, wherever it is around the island, and never move afterwards (plan 005, D2).
-export function quotePlace(
+export const quotePlace = (
 	startingAngle: number,
-	{
-		behind,
-		toTheLeft,
-		height,
-	}: Pick<QuoteSettings, "behind" | "toTheLeft" | "height"> = quoteSettings(
-		false,
-	),
-): {
-	position: Direction
-	turn: number
-} {
-	return {
-		position: turnToStartingView([-toTheLeft, height, -behind], startingAngle),
-		turn: startingAngle,
-	}
-}
+	_settings: Pick<QuoteSettings, "size" | "distance" | "moveX" | "moveY">,
+	_aspect: number,
+): { position: Direction; width: number; turn: number } => ({
+	position: [0, 0, 0],
+	width: 1,
+	turn: startingAngle,
+})

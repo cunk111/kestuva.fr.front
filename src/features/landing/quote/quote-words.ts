@@ -17,33 +17,47 @@ export type QuoteLine = {
 	// is faint: it takes many. Each line has just enough for the contrast of WCAG 2.2 AA: 3 to 1 for the
 	// first two lines, which are large, and 4.5 to 1 for the signature (plan 005, D10).
 	halo: readonly { blur: number; layers: number }[]
+	// Only in the panel of settings: how many times taller the line is, upwards from its baseline.
+	stretch?: { times: number; ascent: number; baseline: number }
+}
+
+export type QuoteLines = {
+	first: QuoteLine
+	second: QuoteLine
+	signature: QuoteLine
 }
 
 // Measured once in the typeface of the Quote, since neither ever changes (plan 005, D9). The ink of a
 // line is as wide as 1 / size of its letters. The first two lines are as wide as the Quote. The
 // letters of the second are smaller, so an outline makes their strokes as thick as those of the first.
-export const FIRST_LINE: QuoteLine = {
+const FIRST_LINE: QuoteLine = {
 	text: BEGINNING.toUpperCase(),
-	size: 0.2438,
+	size: 0.2597,
 	outline: 0,
-	halo: [{ blur: 0.25, layers: 3 }],
+	halo: [{ blur: 0.25, layers: 6 }],
 }
-export const SECOND_LINE: QuoteLine = {
+const SECOND_LINE: QuoteLine = {
 	text: END,
-	size: 0.1897,
-	outline: 0.0086,
-	halo: [{ blur: 0.25, layers: 5 }],
+	size: 0.2045,
+	outline: 0.0076,
+	halo: [{ blur: 0.25, layers: 9 }],
 }
 // On 45 % of the width, like a signature. Its strokes are a little thinner than those of the other
 // lines: at this size, the same thickness would look bold.
-export const SIGNATURE: QuoteLine = {
+const SIGNATURE: QuoteLine = {
 	text: `— ${AUTHOR}`,
-	size: 0.069,
-	outline: 0.0337,
+	size: 0.07,
+	outline: 0.0344,
 	halo: [
-		{ blur: 0.12, layers: 4 },
-		{ blur: 0.3, layers: 8 },
+		{ blur: 0.12, layers: 6 },
+		{ blur: 0.3, layers: 12 },
 	],
+}
+
+export const QUOTE_LINES: QuoteLines = {
+	first: FIRST_LINE,
+	second: SECOND_LINE,
+	signature: SIGNATURE,
 }
 
 export type QuoteColors = {

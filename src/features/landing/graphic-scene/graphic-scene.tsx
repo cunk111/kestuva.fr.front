@@ -4,7 +4,8 @@ import { Canvas, useFrame } from "@react-three/fiber"
 import { useRef } from "react"
 import { PCFShadowMap } from "three"
 import type { Cloud } from "../cloud-place"
-import type { QuoteSettings } from "../quote/quote-settings"
+import type { QuoteWriting } from "../quote/quote-font"
+import { flightCircle, type QuoteSettings } from "../quote/quote-settings"
 import { lightDirection, skyDirection } from "../starting-view"
 // The sky the scene shows, as opposed to the Sky component that draws it.
 import type { Sky as ResolvedSky } from "../theme/resolve-sky"
@@ -17,7 +18,6 @@ import { Parrot } from "./parrot"
 import { SceneTime } from "./scene-time"
 import { Sea } from "./sea"
 import { Seaplane } from "./seaplane"
-import { SeaplaneRay } from "./seaplane-ray"
 import { Sky } from "./sky"
 import { themeSettings } from "./theme-settings"
 import { TurningCamera } from "./turning-camera"
@@ -45,6 +45,7 @@ export function GraphicScene({
 	tilts,
 	showsQuote,
 	quoteSettings,
+	quoteWriting,
 	onReady,
 	onMove,
 }: {
@@ -59,6 +60,7 @@ export function GraphicScene({
 	// Whether the words of the Quote stand in the scene: on a tall screen, they are text of the page.
 	showsQuote: boolean
 	quoteSettings: QuoteSettings
+	quoteWriting: QuoteWriting
 	onReady: () => void
 	// Called when the Visitor moves the view with a drag, a tap or a click.
 	onMove: () => void
@@ -66,10 +68,6 @@ export function GraphicScene({
 	const settings = themeSettings(theme, sky)
 	const body = skyDirection(theme, sky)
 	const light = lightDirection(body)
-	const dayCircle = {
-		radius: quoteSettings.circleRadius,
-		height: quoteSettings.circleHeight,
-	}
 	return (
 		<Canvas
 			// While paused, a picture is drawn only when something else changes, such as the Theme or
@@ -94,16 +92,17 @@ export function GraphicScene({
 				<Lighting settings={settings} direction={light} />
 				<Sea settings={settings} startingAngle={startingAngle} body={body} />
 				<Island settings={settings} />
-				<Seaplane waveHeight={settings.sea.waveHeight} dayCircle={dayCircle} />
-				{process.env.NODE_ENV === "development" && quoteSettings.hasRay && (
-					<SeaplaneRay dayCircle={dayCircle} />
-				)}
+				<Seaplane
+					waveHeight={settings.sea.waveHeight}
+					dayCircle={flightCircle(quoteSettings)}
+				/>
 				<Parrot />
 				{showsQuote && (
 					<FloatingQuote
 						theme={theme}
 						startingAngle={startingAngle}
 						settings={quoteSettings}
+						writing={quoteWriting}
 					/>
 				)}
 			</SceneTime>
