@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { STEP_SECONDS } from "../../../../e2e/step-time"
 import { FALLBACK_CAPTURES } from "../../../../scripts/fallback-captures"
+import {
+	QUOTE_WIDTH,
+	TALL_SCREEN_CIRCLE,
+	WIDE_SCREEN_CIRCLE,
+} from "../quote/quote-settings"
 import { startingAngle } from "../starting-view"
 import { resolveSky } from "../theme/resolve-sky"
 import { STARTING_VIEW } from "../view-angle"
@@ -46,6 +51,7 @@ import {
 	sleepBubbleAt,
 	smokePuffAt,
 } from "./motion"
+import { quotePlace } from "./quote-place"
 import {
 	CRATER_RADIUS,
 	GROOVE_ANGLE,
@@ -254,6 +260,117 @@ describe("seaplane by Day (spec 004, AC1.1)", () => {
 				const { x, z, topHeight: y } = VOLCANO
 				expect(seen.y).toBeGreaterThan(
 					onScreen({ x, y, z }, viewAngle, aspect).y + 0.03,
+				)
+			}
+		}
+	})
+})
+
+describe("circle of the seaplane by Day (spec 005)", () => {
+	const VIEW_ANGLES = Array.from(
+		{ length: 24 },
+		(_, index) => (index * Math.PI) / 12,
+	)
+	const TWO_TURNS = Array.from({ length: 801 }, (_, tenth) => tenth / 10)
+	// The view turns slowly while nobody touches it.
+	const SLOW_TURN = (2 * Math.PI) / 120
+	const WIDE_SCREENS = [4 / 3, 16 / 9, 844 / 390]
+
+	it("passes behind the words of a wide screen soon after the start, in any starting view, whether the view turns or not (AC2.1)", () => {
+		for (const viewAngle of VIEW_ANGLES) {
+			const {
+				position: [x, y, z],
+			} = quotePlace(viewAngle)
+			const awayFromViewer = (place: { x: number; z: number }) =>
+				-place.x * Math.sin(viewAngle) - place.z * Math.cos(viewAngle)
+			for (const aspect of WIDE_SCREENS) {
+				for (const slowTurn of [0, SLOW_TURN]) {
+					const behind = TWO_TURNS.filter((time) => {
+						const seaplane = seaplaneAt(
+							"Day",
+							time,
+							viewAngle,
+							WIDE_SCREEN_CIRCLE,
+						)
+						const viewNow = viewAngle + slowTurn * time
+						const seen = onScreen(seaplane, viewNow, aspect)
+						const words = onScreen({ x, y, z }, viewNow, aspect)
+						const edge = onScreen(
+							{
+								x: x + (Math.cos(viewAngle) * QUOTE_WIDTH) / 2,
+								y: y + QUOTE_WIDTH / 4,
+								z: z - (Math.sin(viewAngle) * QUOTE_WIDTH) / 2,
+							},
+							viewNow,
+							aspect,
+						)
+						return (
+							awayFromViewer(seaplane) > awayFromViewer({ x, z }) + 2 &&
+							Math.abs(seen.x - words.x) < edge.x - words.x &&
+							Math.abs(seen.y - words.y) < edge.y - words.y
+						)
+					})
+					expect(behind[0] ?? Number.POSITIVE_INFINITY).toBeLessThan(5)
+					// Long enough to be noticed.
+					expect(behind.filter((time) => time < 10).length).toBeGreaterThan(20)
+				}
+			}
+		}
+	})
+
+	it.each([
+		{ screen: "wide", circle: WIDE_SCREEN_CIRCLE, radius: 22, height: 8 },
+		{ screen: "tall", circle: TALL_SCREEN_CIRCLE, radius: 12, height: 7 },
+	])(
+		"keeps its distance and its height on a $screen screen, clear of the volcano (AC2.1, AC3.2)",
+		({ circle, radius, height }) => {
+			for (const time of TWO_TURNS) {
+				const { x, y, z } = seaplaneAt("Day", time, 0, circle)
+				expect(Math.hypot(x, z)).toBeCloseTo(radius)
+				expect(Math.abs(y - height)).toBeLessThan(1)
+				// Half of its wings is 2.4.
+				expect(Math.hypot(x - VOLCANO.x, z - VOLCANO.z)).toBeGreaterThan(
+					VOLCANO.radius + 2.4,
+				)
+			}
+		},
+	)
+
+	it("stays clear of the parrot and of the words on a wide screen", () => {
+		const {
+			position: [x, , z],
+		} = quotePlace(0)
+		for (const time of TWO_TURNS) {
+			const seaplane = seaplaneAt("Day", time, 0, WIDE_SCREEN_CIRCLE)
+			const parrot = parrotAt("Day", time, 0)
+			if (parrot === undefined) {
+				throw new Error("The parrot flies all Day.")
+			}
+			expect(
+				Math.hypot(seaplane.x - parrot.x, seaplane.z - parrot.z),
+			).toBeGreaterThan(10)
+			// Farther than either end of the words: the browser draws what is see-through from the farthest
+			// to the nearest, and must never hesitate between the words and the propeller.
+			expect(Math.hypot(seaplane.x - x, seaplane.z - z)).toBeGreaterThan(
+				QUOTE_WIDTH / 2 + 2,
+			)
+		}
+	})
+
+	it("points its nose where it goes on the wide circle too", () => {
+		for (const time of TWO_TURNS) {
+			const now = seaplaneAt("Day", time, 0, WIDE_SCREEN_CIRCLE)
+			const next = seaplaneAt("Day", time + 0.01, 0, WIDE_SCREEN_CIRCLE)
+			const forwards = Math.hypot(next.x - now.x, next.z - now.z)
+			expect(now.pitch).toBeCloseTo(Math.atan2(next.y - now.y, forwards), 1)
+		}
+	})
+
+	it("changes nothing at Dusk and at Night", () => {
+		for (const theme of ["Dusk", "Night"] as const) {
+			for (const time of [0, 5, 15, 30]) {
+				expect(seaplaneAt(theme, time, 1, WIDE_SCREEN_CIRCLE)).toEqual(
+					seaplaneAt(theme, time, 1, TALL_SCREEN_CIRCLE),
 				)
 			}
 		}
