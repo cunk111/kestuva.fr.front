@@ -1,4 +1,13 @@
-import { PerspectiveCamera, Vector3 } from "three"
+import {
+	BufferGeometry,
+	DoubleSide,
+	Mesh,
+	MeshBasicMaterial,
+	PerspectiveCamera,
+	Raycaster,
+	Vector2,
+	Vector3,
+} from "three"
 import { describe, expect, it } from "vitest"
 import { WIDE_SCREEN_SETTINGS } from "../quote/quote-settings"
 import { STARTING_HEIGHT } from "../view-angle"
@@ -10,7 +19,11 @@ import { buildVolcanoFacets } from "./volcano-shape"
 
 const DEGREE = Math.PI / 180
 // How high the three lines are, as a share of their width.
-const TALLNESS = 0.57
+const TALLNESS = 0.605
+// Only the J of the signature goes down to their lower edge, before this share of the width. The last
+// letters of the signature stand on its baseline, this much higher, as a share of the width too.
+const END_OF_J = 0.7
+const BASELINE = 0.0164
 
 // The camera of the starting view, as TurningCamera places it.
 function startingCamera(startingAngle: number, aspect: number) {
@@ -37,19 +50,19 @@ function startingCamera(startingAngle: number, aspect: number) {
 	return camera
 }
 
-// On the screen, from -1 to 1 in both directions: top left, top right, bottom left, bottom right.
-function cornersOnScreen(startingAngle: number, camera: PerspectiveCamera) {
+// Where points of the words are on the screen, from -1 to 1 in both directions. The points are shares of
+// the width and of the height of the words, from their middle, from -1 to 1 too.
+function onScreen(
+	startingAngle: number,
+	camera: PerspectiveCamera,
+	points: readonly (readonly [number, number])[],
+) {
 	const { position, turn, width } = quotePlace(
 		startingAngle,
 		WIDE_SCREEN_SETTINGS,
 		camera.aspect,
 	)
-	return [
-		[-1, 1],
-		[1, 1],
-		[-1, -1],
-		[1, -1],
-	].map(([right = 0, up = 0]) =>
+	return points.map(([right, up]) =>
 		new Vector3((right * width) / 2, (up * width * TALLNESS) / 2, 0)
 			.applyAxisAngle(new Vector3(0, 1, 0), turn)
 			.add(new Vector3(...position))
@@ -57,11 +70,28 @@ function cornersOnScreen(startingAngle: number, camera: PerspectiveCamera) {
 	)
 }
 
+// Top left, top right, bottom left, bottom right.
+const cornersOnScreen = (startingAngle: number, camera: PerspectiveCamera) =>
+	onScreen(startingAngle, camera, [
+		[-1, 1],
+		[1, 1],
+		[-1, -1],
+		[1, -1],
+	])
+
 // All around the island: the starting view follows the sun.
 const STARTING_ANGLES = Array.from(
 	{ length: 24 },
 	(_, index) => index * 15 * DEGREE,
 )
+
+const SHARES = Array.from({ length: 101 }, (_, index) => index / 100)
+const LAST_LETTERS = -1 + (2 * BASELINE) / TALLNESS
+// The volcano is below the words and on their right: it would cover these edges first.
+const LOWER_AND_RIGHT_EDGES = SHARES.flatMap((share): [number, number][] => [
+	[2 * share - 1, share < END_OF_J ? -1 : LAST_LETTERS],
+	[1, LAST_LETTERS + share * (1 - LAST_LETTERS)],
+])
 
 describe("quotePlace", () => {
 	it.each([
@@ -99,19 +129,24 @@ describe("quotePlace", () => {
 		}
 	})
 
-	it("keeps the words above the volcano, which hides none of them in any starting view (spec 005, AC1.1)", () => {
-		const volcano = buildVolcanoFacets()
-			.flat()
-			.map(({ x, y, z }) => new Vector3(VOLCANO.x + x, y, VOLCANO.z + z))
+	it("keeps the words clear of the volcano, which hides none of them in any starting view (spec 005, AC1.1)", () => {
+		const volcano = new Mesh(
+			new BufferGeometry().setFromPoints(
+				buildVolcanoFacets()
+					.flat()
+					.map(({ x, y, z }) => new Vector3(x, y, z)),
+			),
+			new MeshBasicMaterial({ side: DoubleSide }),
+		)
+		volcano.position.set(VOLCANO.x, 0, VOLCANO.z)
+		volcano.updateMatrixWorld()
 		for (const angle of STARTING_ANGLES) {
 			const camera = startingCamera(angle, 16 / 9)
-			const top = Math.max(
-				...volcano.map((point) => point.clone().project(camera).y),
-			)
-			const bottom = Math.min(
-				...cornersOnScreen(angle, camera).map(({ y }) => y),
-			)
-			expect(bottom).toBeGreaterThan(top)
+			const sight = new Raycaster()
+			for (const { x, y } of onScreen(angle, camera, LOWER_AND_RIGHT_EDGES)) {
+				sight.setFromCamera(new Vector2(x, y), camera)
+				expect(sight.intersectObject(volcano)).toHaveLength(0)
+			}
 		}
 	})
 

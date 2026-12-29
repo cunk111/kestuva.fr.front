@@ -363,7 +363,7 @@ describe("LandingView", () => {
 				hasRay: false,
 				font: 4,
 				size: 150,
-				stretch: 100,
+				stretch: 120,
 				rise: 0,
 				distance: 14,
 				moveX: -8,
@@ -409,13 +409,15 @@ describe("LandingView", () => {
 		it("measures the lines again for another typeface, height or case", async () => {
 			const { lines } = await openInDevelopment()
 			expect(lines()).toEqual(QUOTE_LINES)
+			// The panel says 120 %, and so must the lines of the site.
+			expect(lines().first.stretch?.times).toBe(1.2)
 
 			fireEvent.change(slider("Font"), { target: { value: "3" } })
-			fireEvent.change(slider("No man height"), { target: { value: "120" } })
+			fireEvent.change(slider("No man height"), { target: { value: "150" } })
 			fireEvent.click(box("Lowercase"))
 
 			await vi.waitFor(() =>
-				expect(lines().first.text).toBe("font 3, 120 %, lower case"),
+				expect(lines().first.text).toBe("font 3, 150 %, lower case"),
 			)
 		})
 
