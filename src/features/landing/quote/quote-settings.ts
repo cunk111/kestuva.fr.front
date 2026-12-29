@@ -13,3 +13,28 @@ export type FlightCircle = { radius: number; height: number }
 // most of the time (plan 005, D4).
 export const WIDE_SCREEN_CIRCLE: FlightCircle = { radius: 22, height: 8 }
 export const TALL_SCREEN_CIRCLE: FlightCircle = { radius: 12, height: 7 }
+
+// What the scene shows on a kind of screen. The panel of settings changes these in development.
+export type QuoteSettings = {
+	width: number
+	behind: number
+	toTheLeft: number
+	height: number
+	circleRadius: number
+	circleHeight: number
+	// A red ray from the seaplane to the sea, to see how far it flies.
+	hasRay: boolean
+}
+
+export function quoteSettings(isTallScreen: boolean): QuoteSettings {
+	const circle = isTallScreen ? TALL_SCREEN_CIRCLE : WIDE_SCREEN_CIRCLE
+	return {
+		width: QUOTE_WIDTH,
+		behind: QUOTE_BEHIND,
+		toTheLeft: QUOTE_TO_THE_LEFT,
+		height: QUOTE_HEIGHT,
+		circleRadius: circle.radius,
+		circleHeight: circle.height,
+		hasRay: false,
+	}
+}
