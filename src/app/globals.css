@@ -51,6 +51,8 @@
 	--color-glass-solid: var(--glass-solid);
 	--color-glass-edge: var(--glass-edge);
 	--color-glass-ink: var(--glass-ink);
+	--color-glass-active: var(--glass-active);
+	--color-glass-active-ink: var(--glass-active-ink);
 	--color-sidebar-ring: var(--sidebar-ring);
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -133,18 +135,24 @@
 	--glass-solid: #f1f9f7;
 	--glass-edge: rgb(255 255 255 / 0.8);
 	--glass-ink: #173a40;
+	--glass-active: #ffffff;
+	--glass-active-ink: #173a40;
 }
 [data-theme="Dusk"] {
 	--glass: rgb(48 26 58 / 0.7);
 	--glass-solid: #301a3a;
 	--glass-edge: rgb(255 241 220 / 0.38);
 	--glass-ink: #fff1dc;
+	--glass-active: #ffd98c;
+	--glass-active-ink: #2a1d10;
 }
 [data-theme="Night"] {
 	--glass: rgb(12 28 58 / 0.7);
 	--glass-solid: #0c1c3a;
 	--glass-edge: rgb(213 225 244 / 0.38);
 	--glass-ink: #f4f0dc;
+	--glass-active: #ffd98c;
+	--glass-active-ink: #2a1d10;
 }
 
 /* For the look only: nothing needs the blur to be read (plan 008, D6). */

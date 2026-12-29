@@ -14,7 +14,12 @@ function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
 	)
 }
 
-function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
+function RadioGroupItem({
+	className,
+	// Not in the original of shadcn/ui: for an option that shows in another way that it is chosen.
+	hasDot = true,
+	...props
+}: RadioPrimitive.Root.Props & { hasDot?: boolean }) {
 	return (
 		<RadioPrimitive.Root
 			data-slot="radio-group-item"
@@ -24,12 +29,14 @@ function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
 			)}
 			{...props}
 		>
-			<RadioPrimitive.Indicator
-				data-slot="radio-group-indicator"
-				className="flex size-4 items-center justify-center"
-			>
-				<span className="absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary-foreground" />
-			</RadioPrimitive.Indicator>
+			{hasDot && (
+				<RadioPrimitive.Indicator
+					data-slot="radio-group-indicator"
+					className="flex size-4 items-center justify-center"
+				>
+					<span className="absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary-foreground" />
+				</RadioPrimitive.Indicator>
+			)}
 		</RadioPrimitive.Root>
 	)
 }
