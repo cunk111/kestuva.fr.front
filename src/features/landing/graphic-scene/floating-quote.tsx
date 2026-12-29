@@ -9,6 +9,7 @@ import {
 	WIDE_SCREEN_COLORS,
 } from "../quote/quote-words"
 import type { Theme } from "../theme/theme"
+import { FaceCamera } from "./face-camera"
 import { quotePlace } from "./quote-place"
 
 // The width of the words in the picture: enough for the largest screens.
@@ -137,6 +138,9 @@ export function FloatingQuote({
 		<mesh position={position} rotation={[0, turn, 0]}>
 			<planeGeometry args={[width * scale, height * scale]} />
 			<meshBasicMaterial map={words} transparent depthWrite={false} />
+			{process.env.NODE_ENV === "development" && settings.facesCamera && (
+				<FaceCamera turn={turn} />
+			)}
 		</mesh>
 	)
 }

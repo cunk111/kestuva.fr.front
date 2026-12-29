@@ -71,6 +71,18 @@ export function QuotePanel({
 					</label>
 				),
 			)}
+			{showsQuote && (
+				<label className="flex cursor-pointer items-center gap-2 px-3 py-1.5">
+					<input
+						type="checkbox"
+						checked={settings.facesCamera}
+						onChange={(event) =>
+							onChange({ facesCamera: event.target.checked })
+						}
+					/>
+					Face the camera
+				</label>
+			)}
 			<label className="flex cursor-pointer items-center gap-2 px-3 py-1.5">
 				<input
 					type="checkbox"
