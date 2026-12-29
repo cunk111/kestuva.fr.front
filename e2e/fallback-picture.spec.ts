@@ -158,6 +158,7 @@ test.describe("Quote with the Fallback picture", () => {
 	for (const { name, viewport } of [
 		{ name: "a phone", viewport: { width: 390, height: 844 } },
 		{ name: "a tablet", viewport: { width: 768, height: 1024 } },
+		{ name: "a nearly square window", viewport: { width: 890, height: 900 } },
 	]) {
 		test(`has the contrast of WCAG 2.2 AA on ${name}, in the three Themes (spec 005, AC4.2, AC4.3)`, async ({
 			page,
