@@ -36,7 +36,7 @@ export const WIDE_SCREEN_SETTINGS: QuoteSettings = {
 	hasRay: false,
 	font: 4,
 	size: 150,
-	stretch: 100,
+	stretch: 120,
 	rise: 0,
 	distance: 14,
 	moveX: -8,
