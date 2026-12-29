@@ -15,6 +15,41 @@ type ThemeToggleProps = {
 	onThemeChange: (theme: Theme) => void
 }
 
+// A column of 0fr takes no width, and one of 1fr the width of the name: unlike "auto", they can slide
+// from one to the other.
+function SlidingName({ name, isOpen }: { name: Theme; isOpen: boolean }) {
+	return (
+		<span
+			className={`grid ${isOpen ? "grid-cols-[1fr]" : "grid-cols-[0fr]"} motion-safe:transition-[grid-template-columns] motion-safe:duration-600 motion-safe:ease-in-out`}
+		>
+			<span className="min-w-0 overflow-hidden">
+				<span className="block w-max pr-1 pl-1.75 font-semibold text-[0.9375rem]">
+					{name}
+				</span>
+			</span>
+		</span>
+	)
+}
+
+// The solid pill behind the active Theme. The options before it are closed, so each is 2.75rem wide:
+// that is how far it slides. It holds the same names as the options, unseen, that open and close at the
+// same time: so its width follows the active one all the way, and no script measures anything.
+function ThemePill({ theme }: { theme: Theme }) {
+	return (
+		<span
+			data-slot="theme-pill"
+			aria-hidden="true"
+			className="absolute top-1 left-1 flex h-11 rounded-full bg-glass-active px-2.75 text-transparent shadow-md motion-safe:transition-[translate,background-color] motion-safe:duration-600 motion-safe:ease-in-out"
+			style={{ translate: `${THEMES.indexOf(theme) * 2.75}rem` }}
+		>
+			<span className="w-5.5" />
+			{THEMES.map((name) => (
+				<SlidingName key={name} name={name} isOpen={name === theme} />
+			))}
+		</span>
+	)
+}
+
 // Three radio buttons side by side (plan 001, D12): any Theme is one click or one arrow key away. The
 // active one has its name beside its picture, so it is not shown by colour alone (WCAG 1.4.1).
 export function ThemeToggle({ theme, onThemeChange }: ThemeToggleProps) {
@@ -27,12 +62,13 @@ export function ThemeToggle({ theme, onThemeChange }: ThemeToggleProps) {
 					onThemeChange(value)
 				}
 			}}
-			className="glass-blur inset-ring-[1.5px] inset-ring-glass-edge flex w-auto gap-0 rounded-full bg-glass p-1 text-glass-ink shadow-lg"
+			className="glass-blur inset-ring-[1.5px] inset-ring-glass-edge relative flex w-auto gap-0 rounded-full bg-glass p-1 text-glass-ink shadow-lg"
 		>
+			<ThemePill theme={theme} />
 			{THEMES.map((option) => (
 				<label
 					key={option}
-					className="group/theme relative flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-2.75 outline-offset-3 hover:bg-glass-solid has-data-checked:bg-glass-active has-data-checked:text-glass-active-ink has-focus-visible:z-1 has-focus-visible:outline-3 has-focus-visible:outline-glass-ink has-focus-visible:ring-3 has-focus-visible:ring-glass-solid"
+					className="group/theme relative flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-2.75 outline-offset-3 has-data-checked:text-glass-active-ink not-has-data-checked:hover:bg-glass-solid motion-safe:transition-[color] motion-safe:duration-600 motion-safe:ease-in-out has-focus-visible:z-1 has-focus-visible:outline-3 has-focus-visible:outline-glass-ink has-focus-visible:ring-3 has-focus-visible:ring-glass-solid"
 				>
 					<RadioGroupItem
 						value={option}
@@ -41,15 +77,8 @@ export function ThemeToggle({ theme, onThemeChange }: ThemeToggleProps) {
 						className="absolute inset-0 aspect-auto size-full border-0 after:hidden focus-visible:ring-0 data-checked:bg-transparent"
 					/>
 					<ThemePicture theme={option} />
-					{/* Always in the page, for screen readers. A column of 0fr takes no width, and one of 1fr the
-					width of the name: unlike "auto", they can slide from one to the other. */}
-					<span className="grid grid-cols-[0fr] ease-out group-has-data-checked/theme:grid-cols-[1fr] motion-safe:transition-[grid-template-columns] motion-safe:duration-250">
-						<span className="min-w-0 overflow-hidden">
-							<span className="block w-max pr-1 pl-1.75 font-semibold text-[0.9375rem]">
-								{option}
-							</span>
-						</span>
-					</span>
+					{/* Always in the page, for screen readers. */}
+					<SlidingName name={option} isOpen={option === theme} />
 					{/* The name of another Theme, under the mouse. Its lower margin is a part of it, so that the
 					mouse can go from the option to the name without closing it (WCAG 1.4.13). */}
 					<span
