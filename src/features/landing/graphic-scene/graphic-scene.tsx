@@ -4,6 +4,7 @@ import { Canvas, useFrame } from "@react-three/fiber"
 import { useRef } from "react"
 import { PCFShadowMap } from "three"
 import type { Cloud } from "../cloud-place"
+import { TALL_SCREEN_CIRCLE, WIDE_SCREEN_CIRCLE } from "../quote/quote-settings"
 import { lightDirection, skyDirection } from "../starting-view"
 // The sky the scene shows, as opposed to the Sky component that draws it.
 import type { Sky as ResolvedSky } from "../theme/resolve-sky"
@@ -86,7 +87,11 @@ export function GraphicScene({
 				<Lighting settings={settings} direction={light} />
 				<Sea settings={settings} startingAngle={startingAngle} body={body} />
 				<Island settings={settings} />
-				<Seaplane waveHeight={settings.sea.waveHeight} />
+				<Seaplane
+					waveHeight={settings.sea.waveHeight}
+					// Around the words when they are in the scene.
+					dayCircle={showsQuote ? WIDE_SCREEN_CIRCLE : TALL_SCREEN_CIRCLE}
+				/>
 				<Parrot />
 				{showsQuote && (
 					<FloatingQuote theme={theme} startingAngle={startingAngle} />

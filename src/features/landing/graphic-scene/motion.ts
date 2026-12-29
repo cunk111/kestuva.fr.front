@@ -71,8 +71,6 @@ export type SeaplanePlace = {
 }
 
 // Tom adjusts these by eye (plan 004, D2).
-const FLIGHT_RADIUS = 12
-const FLIGHT_HEIGHT = 7
 const SECONDS_PER_CIRCLE = 40
 const FLIGHT_BANK = 0.26
 // Where the circle starts, from the direction of the viewer: on the far side of the island, a little
@@ -109,17 +107,23 @@ function riseAt(waves: readonly AirWave[], time: number) {
 	)
 }
 
-const FLIGHT_SPEED = (TURN * FLIGHT_RADIUS) / SECONDS_PER_CIRCLE
-
-function flyAroundTheIsland(time: number, viewAngle: number): SeaplanePlace {
+// A circle takes as long at any distance, so the seaplane flies faster on a wider one.
+function flyAroundTheIsland(
+	time: number,
+	viewAngle: number,
+	{ radius, height }: FlightCircle,
+): SeaplanePlace {
 	const angle = viewAngle + FLIGHT_START + (time / SECONDS_PER_CIRCLE) * TURN
 	return {
-		x: Math.sin(angle) * FLIGHT_RADIUS,
-		y: FLIGHT_HEIGHT + waveAt(LIFTS, time),
-		z: Math.cos(angle) * FLIGHT_RADIUS,
+		x: Math.sin(angle) * radius,
+		y: height + waveAt(LIFTS, time),
+		z: Math.cos(angle) * radius,
 		heading: angle + TURN / 4,
 		// The nose points where the seaplane goes.
-		pitch: Math.atan2(riseAt(LIFTS, time), FLIGHT_SPEED),
+		pitch: Math.atan2(
+			riseAt(LIFTS, time),
+			(TURN * radius) / SECONDS_PER_CIRCLE,
+		),
 		bank: FLIGHT_BANK + waveAt(ROCKING, time),
 		afloat: 0,
 		isEngineRunning: true,
@@ -210,16 +214,16 @@ function driftYaw(drift: number, time: number) {
 }
 
 // Where the seaplane is, in seconds since the Theme was shown. "viewAngle" is the angle of the view
-// at that moment.
+// at that moment, and "dayCircle" is for the Day only.
 export function seaplaneAt(
 	theme: Theme,
 	time: number,
 	viewAngle: number,
-	_dayCircle: FlightCircle = TALL_SCREEN_CIRCLE,
+	dayCircle: FlightCircle = TALL_SCREEN_CIRCLE,
 ): SeaplanePlace {
 	switch (theme) {
 		case "Day":
-			return flyAroundTheIsland(time, viewAngle)
+			return flyAroundTheIsland(time, viewAngle, dayCircle)
 		case "Dusk":
 			return landAndMoor(time, viewAngle)
 		case "Night":
