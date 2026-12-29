@@ -7,11 +7,13 @@ function Line({
 	line: { text, size, outline, halo, stretch },
 	color,
 	haloColor,
+	moreHalo,
 	className = "",
 }: {
 	line: QuoteLine
 	color: string
 	haloColor: string
+	moreHalo: number
 	className?: string
 }) {
 	return (
@@ -23,7 +25,10 @@ function Line({
 				color,
 				textShadow: halo
 					.flatMap(({ blur, layers }) =>
-						Array.from({ length: layers }, () => `0 0 ${blur}em ${haloColor}`),
+						Array.from(
+							{ length: layers + moreHalo },
+							() => `0 0 ${blur}em ${haloColor}`,
+						),
 					)
 					.join(", "),
 				...(stretch && {
@@ -66,11 +71,14 @@ export function QuoteText({
 	isTallScreen = true,
 	settings = TALL_SCREEN_SETTINGS,
 	writing: { fontFamily, lines } = QUOTE_WRITING,
+	moreHalo = 0,
 }: {
 	theme: Theme
 	isTallScreen?: boolean
 	settings?: QuoteSettings
 	writing?: QuoteWriting
+	// Layers added to each blur of the halo, where what is behind the words has less contrast.
+	moreHalo?: number
 }) {
 	const { words, signature, halo } = TALL_SCREEN_COLORS[theme]
 	return (
@@ -79,12 +87,23 @@ export function QuoteText({
 			className="pointer-events-none absolute whitespace-nowrap text-center"
 			style={{ fontFamily, ...placeOfText(settings, isTallScreen) }}
 		>
-			<Line line={lines.first} color={words} haloColor={halo} />
-			<Line line={lines.second} color={words} haloColor={halo} />
+			<Line
+				line={lines.first}
+				color={words}
+				haloColor={halo}
+				moreHalo={moreHalo}
+			/>
+			<Line
+				line={lines.second}
+				color={words}
+				haloColor={halo}
+				moreHalo={moreHalo}
+			/>
 			<Line
 				line={lines.signature}
 				color={signature}
 				haloColor={halo}
+				moreHalo={moreHalo}
 				// Its last letter has less empty space after it than those of the larger lines: without this
 				// margin, it would end further than they do.
 				className="mt-[0.4em] mr-[0.06em] text-right"
