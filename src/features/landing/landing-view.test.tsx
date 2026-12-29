@@ -24,6 +24,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		tilts?: number
 		cloud?: object
 		showsQuote?: boolean
+		quoteSettings?: object
 		onReady: () => void
 		onMove?: () => void
 	}) => {
@@ -40,6 +41,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 				data-steps={props.steps}
 				data-tilts={props.tilts}
 				data-quote={props.showsQuote}
+				data-settings={JSON.stringify(props.quoteSettings)}
 				data-cloud={JSON.stringify(props.cloud)}
 			/>
 		)
@@ -64,6 +66,7 @@ describe("LandingView", () => {
 		localStorage.clear()
 		vi.useRealTimers()
 		vi.restoreAllMocks()
+		vi.unstubAllEnvs()
 	})
 
 	it("shows only the spinner until the Graphic Scene is ready (AC4.1)", async () => {
@@ -310,5 +313,72 @@ describe("LandingView", () => {
 		const picture = screen.queryByRole("img", { name: /at dusk/i })
 		expect(picture?.getAttribute("src")).toBe("/fallback/dusk.webp")
 		expect(screen.queryAllByRole("button")).toHaveLength(0)
+	})
+
+	describe("panel of settings (plan 005, D5)", () => {
+		async function openInDevelopment() {
+			vi.stubEnv("NODE_ENV", "development")
+			render(<LandingView />)
+			const canvas = await screen.findByTestId("scene")
+			act(() => scene.onReady())
+			return () => JSON.parse(canvas.dataset.settings ?? "{}")
+		}
+		const slide = (name: RegExp, value: string) => {
+			const slider = screen.queryByRole("slider", { name })
+			expect(slider).not.toBeNull()
+			fireEvent.change(slider ?? document.body, { target: { value } })
+		}
+
+		it("gives the scene the value of a slider, and changes nothing else", async () => {
+			const settings = await openInDevelopment()
+			const chosen = settings()
+
+			slide(/width of the words/i, "12")
+			slide(/radius of the circle/i, "18")
+
+			expect(settings()).toEqual({ ...chosen, width: 12, circleRadius: 18 })
+		})
+
+		it("shows the red ray on demand", async () => {
+			const settings = await openInDevelopment()
+			expect(settings().hasRay).toBe(false)
+
+			const box = screen.queryByRole("checkbox", { name: /red ray/i })
+			expect(box).not.toBeNull()
+			fireEvent.click(box ?? document.body)
+
+			expect(settings().hasRay).toBe(true)
+		})
+
+		it("changes only the circle on a tall screen, where the words are text of the page", async () => {
+			device.isTall = true
+			const settings = await openInDevelopment()
+
+			slide(/radius of the circle/i, "10")
+
+			expect(settings().circleRadius).toBe(10)
+			expect(screen.queryByRole("slider", { name: /words/i })).toBeNull()
+		})
+
+		it("starts from the chosen values, which differ between a wide and a tall screen", async () => {
+			const settings = await openInDevelopment()
+			expect(settings()).toMatchObject({ circleRadius: 22, circleHeight: 8 })
+			cleanup()
+
+			device.isTall = true
+			const tallSettings = await openInDevelopment()
+			expect(tallSettings()).toMatchObject({
+				circleRadius: 12,
+				circleHeight: 7,
+			})
+		})
+
+		it("is not on the page out of development", async () => {
+			render(<LandingView />)
+			await screen.findByTestId("scene")
+			act(() => scene.onReady())
+
+			expect(screen.queryAllByRole("slider")).toHaveLength(0)
+		})
 	})
 })

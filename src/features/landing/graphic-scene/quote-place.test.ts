@@ -110,4 +110,12 @@ describe("quotePlace", () => {
 			expect(bottom).toBeGreaterThan(top)
 		}
 	})
+
+	it("follows the place chosen in the panel of settings (plan 005, D5)", () => {
+		const { position } = quotePlace(0, { behind: 20, toTheLeft: 5, height: 9 })
+		const [x, y, z] = position
+		expect(x).toBeCloseTo(-5, 6)
+		expect(y).toBeCloseTo(9, 6)
+		expect(z).toBeCloseTo(-20, 6)
+	})
 })
