@@ -103,4 +103,13 @@ describe("describeScene", () => {
 			)
 		},
 	)
+
+	it.each(["Day", "Dusk", "Night"] as const)(
+		"ends with the Quote and its author for the Fallback picture of the %s Theme (spec 005, AC4.3)",
+		(theme) => {
+			expect(describeScene(theme)).toMatch(
+				/ Beside it float the words "No man is an island", by John Donne\.$/,
+			)
+		},
+	)
 })

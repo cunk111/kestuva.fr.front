@@ -315,6 +315,24 @@ describe("LandingView", () => {
 		expect(screen.queryAllByRole("button")).toHaveLength(0)
 	})
 
+	it("shows the Quote over the Fallback picture of a tall screen, and leaves it to the description (spec 005, AC4.3)", () => {
+		device.canShowScene = false
+		device.isTall = true
+		render(<LandingView />)
+
+		const line = screen.queryByText("NO MAN")
+		expect(line).not.toBeNull()
+		expect(line?.closest("[aria-hidden=true]")).not.toBeNull()
+	})
+
+	it("has no text over the Fallback picture of a wide screen, which shows the Quote itself (spec 005, AC4.3)", () => {
+		device.canShowScene = false
+		render(<LandingView />)
+
+		expect(screen.queryByRole("img", { name: /island/i })).not.toBeNull()
+		expect(screen.queryByText("NO MAN")).toBeNull()
+	})
+
 	describe("panel of settings (plan 005, D5)", () => {
 		async function openInDevelopment() {
 			vi.stubEnv("NODE_ENV", "development")
