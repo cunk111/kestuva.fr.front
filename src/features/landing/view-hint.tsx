@@ -37,8 +37,9 @@ export function ViewHint({
 			{!isPaused && <EdgeHalo theme={theme} />}
 			<p
 				aria-hidden="true"
-				// Just above the toggles, which are 3.25rem high and 1.5rem from the bottom.
-				className="glass-blur inset-ring-[1.5px] inset-ring-glass-edge pointer-events-none absolute bottom-22 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full bg-glass px-4 py-2 text-center text-[0.9375rem] text-glass-ink shadow-lg lg:right-4 lg:left-auto lg:translate-x-0"
+				// Above the toggles, which are 3.25rem high and 1.5rem from the bottom. With a mouse, a little
+				// higher: the name of a Theme shows in between (plan 008, D10).
+				className="glass-blur inset-ring-[1.5px] inset-ring-glass-edge pointer-events-none absolute bottom-28 pointer-coarse:bottom-22 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full bg-glass px-4 py-2 text-center text-[0.9375rem] text-glass-ink shadow-lg lg:right-4 lg:left-auto lg:translate-x-0"
 			>
 				<span className="hidden pointer-coarse:inline">
 					Tap near an edge to look around

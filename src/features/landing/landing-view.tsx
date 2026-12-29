@@ -128,7 +128,7 @@ export function LandingView() {
 			{theme !== undefined && (
 				// First in the page, so first in the keyboard order (AC5.2); above the spinner and the
 				// scene, so visible while the scene loads.
-				<div className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 lg:right-4 lg:left-auto lg:translate-x-0">
+				<div className="absolute bottom-6 left-1/2 z-10 flex w-max -translate-x-1/2 items-center gap-2 lg:right-4 lg:left-auto lg:translate-x-0">
 					<ThemeToggle theme={theme} onThemeChange={chooseTheme} />
 					{!showsPicture && (
 						<PauseToggle isPaused={isPaused} onPausedChange={setIsPaused} />
