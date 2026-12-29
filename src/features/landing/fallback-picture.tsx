@@ -10,6 +10,10 @@ const FILES: Readonly<Record<Theme, string>> = {
 	Night: "/fallback/night",
 }
 
+// The wider the screen, the more the tall picture is enlarged: the words are then over a sea that is
+// darker by Day than the sky and the far sea behind them in the Graphic Scene.
+const MORE_HALO = 4
+
 export function FallbackPicture({ theme }: { theme: Theme }) {
 	const file = FILES[theme]
 	const isTallScreen = useTallScreen()
@@ -32,7 +36,7 @@ export function FallbackPicture({ theme }: { theme: Theme }) {
 			{isTallScreen && (
 				// The description of the picture gives the words: a screen reader reads them once.
 				<div aria-hidden>
-					<QuoteText theme={theme} />
+					<QuoteText theme={theme} moreHalo={MORE_HALO} />
 				</div>
 			)}
 		</>
