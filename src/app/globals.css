@@ -129,9 +129,9 @@
 	--sidebar-ring: oklch(0.708 0 0);
 }
 
-/* The controls of the Landing page follow its Theme (plan 008, D4). Over a black scene as over a white
-   one, the pictures on the glass stand out by at least 3 to 1. The words need 4.5 to 1, so they have a
-   glass of their own, less clear (D5). */
+/* The controls of the Landing page follow its Theme (plan 008, D4). The glass is too clear to be enough
+   behind a picture: glass-halo does the rest. Words need more contrast, so they have a glass of their
+   own, less clear (D5). */
 [data-theme="Day"] {
 	--glass: rgb(248 252 251 / 0.2);
 	--glass-reading: rgb(248 252 251 / 0.58);
@@ -163,6 +163,15 @@
 /* For the look only: nothing needs the blur to be read (plan 008, D6). */
 @utility glass-blur {
 	backdrop-filter: blur(10px) saturate(1.3);
+}
+
+/* Behind a picture on the glass, the same lines, wider and soft: over a black scene as over a white one,
+   the picture stands out by at least 3 to 1 (plan 008, D5). */
+@utility glass-halo {
+	stroke: var(--glass-solid);
+	stroke-opacity: 0.6;
+	stroke-linejoin: round;
+	filter: blur(1.5px);
 }
 
 /* Not every browser reports the first of these wishes (plan 008, D13). */
