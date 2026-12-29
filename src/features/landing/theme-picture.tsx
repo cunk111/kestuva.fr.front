@@ -24,11 +24,15 @@ export function ThemePicture({ theme }: { theme: Theme }) {
 			strokeLinecap="round"
 			strokeLinejoin="round"
 			aria-hidden="true"
-			className="size-5.5 shrink-0"
+			className="size-5.5 shrink-0 overflow-visible"
 		>
-			{LINES[theme].map((line) => (
-				<path key={line} d={line} />
-			))}
+			{/* The active Theme stands on its solid pill, where the halo would be a stain. */}
+			<path
+				d={LINES[theme].join("")}
+				strokeWidth="6"
+				className="glass-halo group-has-data-checked/theme:opacity-0 motion-safe:transition-opacity motion-safe:duration-600"
+			/>
+			<path d={LINES[theme].join("")} />
 		</svg>
 	)
 }
