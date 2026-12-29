@@ -1,4 +1,5 @@
 import type { Theme } from "../theme/theme"
+import { WIDE_SCREEN_SETTINGS } from "./quote-settings"
 
 const BEGINNING = "No man"
 const END = "is an island"
@@ -17,7 +18,8 @@ export type QuoteLine = {
 	// is faint: it takes many. Each line has just enough for the contrast of WCAG 2.2 AA: 3 to 1 for the
 	// first two lines, which are large, and 4.5 to 1 for the signature (plan 005, D10).
 	halo: readonly { blur: number; layers: number }[]
-	// Only in the panel of settings: how many times taller the line is, upwards from its baseline.
+	// How many times taller the line is, upwards from its baseline, at the same width. The height of its
+	// capitals and the place of its baseline, from the top of the line, are shares of the size of its letters.
 	stretch?: { times: number; ascent: number; baseline: number }
 }
 
@@ -35,6 +37,12 @@ const FIRST_LINE: QuoteLine = {
 	size: 0.2597,
 	outline: 0,
 	halo: [{ blur: 0.25, layers: 6 }],
+	// The same on a tall screen.
+	stretch: {
+		times: WIDE_SCREEN_SETTINGS.stretch / 100,
+		ascent: 0.734,
+		baseline: 0.888,
+	},
 }
 const SECOND_LINE: QuoteLine = {
 	text: END,
