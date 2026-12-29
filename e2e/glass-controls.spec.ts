@@ -8,6 +8,9 @@ const THEMES = ["Day", "Dusk", "Night"] as const
 
 const hint = (page: Page) =>
 	page.getByText(/near an edge .*to look around/).filter({ visible: true })
+// One Theme of the Theme toggle: its picture, its name and all that reacts to a click.
+const option = (page: Page, theme: (typeof THEMES)[number]) =>
+	page.locator("label", { has: page.getByRole("radio", { name: theme }) })
 const pauseToggle = (page: Page) =>
 	page.getByRole("button", { name: "Pause animation" })
 
@@ -235,5 +238,182 @@ test.describe("Pause toggle", () => {
 			// Two colours at 9:1 leave no scene at less than 3:1 from both of them.
 			expect.soft(contrast(inner, outer), theme).toBeGreaterThan(9)
 		}
+	})
+})
+
+test.describe("Theme toggle", () => {
+	test.use({ viewport: { width: 640, height: 400 } })
+
+	// Seen, and not only in the page: a name that is cut off does not count.
+	const nameOf = (page: Page, theme: (typeof THEMES)[number]) =>
+		option(page, theme).getByText(theme, { exact: true }).first()
+	const nameAbove = (page: Page, theme: (typeof THEMES)[number]) =>
+		option(page, theme).getByText(theme, { exact: true }).last()
+
+	for (const { screen, viewport } of [
+		{ screen: "a computer", viewport: { width: 640, height: 400 } },
+		// The narrowest screen that WCAG 2.2 asks for (1.4.10).
+		{ screen: "a phone", viewport: { width: 320, height: 640 } },
+	]) {
+		test(`shows the name of the active Theme only, on ${screen} (spec 008, AC2.2)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize(viewport)
+			await openPausedScene(page)
+
+			for (const active of THEMES) {
+				await choose(page, active)
+				for (const theme of THEMES) {
+					const name = expect.soft(
+						nameOf(page, theme),
+						`${theme}, when ${active} is active`,
+					)
+					await (theme === active
+						? name.toBeInViewport({ ratio: 0.99 })
+						: name.not.toBeInViewport())
+				}
+				const { width, height } = await boxOf(pauseToggle(page))
+				expect(width, "the Pause toggle is round").toBeCloseTo(height, 0)
+			}
+		})
+	}
+
+	test("shows the name of another Theme above it under the mouse, and does not move (spec 008, AC2.3)", async ({
+		page,
+	}) => {
+		await openPausedScene(page)
+		await choose(page, "Day")
+
+		for (const theme of ["Dusk", "Night"] as const) {
+			await page.mouse.move(10, 10)
+			const before = await boxOf(option(page, theme))
+			await option(page, theme).hover()
+
+			await expect(nameAbove(page, theme)).toBeInViewport({ ratio: 0.99 })
+			expect(await boxOf(option(page, theme))).toEqual(before)
+			const { y, height } = await boxOf(nameAbove(page, theme))
+			expect(y + height).toBeLessThanOrEqual(before.y)
+		}
+	})
+
+	for (const { motion, animations } of [
+		{ motion: "no-preference", animations: 1 },
+		{ motion: "reduce", animations: 0 },
+	] as const) {
+		test(`slides the name open: ${animations} animation with the wish "${motion}" (spec 008, AC2.4)`, async ({
+			page,
+		}) => {
+			await page.emulateMedia({ reducedMotion: motion })
+			await page.goto("/")
+			await choose(page, "Day")
+			await expect(page.getByRole("radio", { name: "Day" })).toBeChecked()
+
+			const running = await option(page, "Night").evaluate(async (label) => {
+				if (label instanceof HTMLElement) {
+					label.click()
+				}
+				await new Promise((resolve) => setTimeout(resolve))
+				return label.getAnimations({ subtree: true }).length
+			})
+
+			expect(running).toBe(animations)
+		})
+	}
+
+	test("reacts on a large enough place for a finger, in each Theme (spec 008, AC4.2)", async ({
+		page,
+	}) => {
+		await openPausedScene(page)
+
+		for (const active of THEMES) {
+			await choose(page, active)
+			for (const theme of THEMES) {
+				const { width, height } = await boxOf(option(page, theme))
+				expect.soft(width, theme).toBeGreaterThanOrEqual(44)
+				expect.soft(height, theme).toBeGreaterThanOrEqual(44)
+			}
+		}
+	})
+
+	test("lets the scene through, and is more solid under the mouse (spec 008, AC1.1, AC3.1)", async ({
+		page,
+	}) => {
+		await openPausedScene(page)
+		const shownThrough = async (theme: (typeof THEMES)[number]) => {
+			await showBehind(page, "#000")
+			const onBlack = brightness(await glassColour(option(page, theme)))
+			await showBehind(page, "#fff")
+			return brightness(await glassColour(option(page, theme))) - onBlack
+		}
+
+		for (const [active, other] of [
+			["Day", "Dusk"],
+			["Dusk", "Night"],
+			["Night", "Day"],
+		] as const) {
+			await choose(page, active)
+			expect.soft(await shownThrough(other), active).toBeGreaterThan(40)
+			await option(page, other).hover()
+			expect.soft(await shownThrough(other), active).toBeLessThan(2)
+		}
+	})
+
+	test("can be read over any scene, in the three Themes (spec 008, AC4.1)", async ({
+		page,
+	}) => {
+		await openPausedScene(page)
+
+		for (const active of THEMES) {
+			await choose(page, active)
+			for (const behind of ["#000", "#fff"] as const) {
+				await showBehind(page, behind)
+				for (const theme of THEMES) {
+					const contrasts = await measureContrasts(option(page, theme))
+					expect(contrasts.length).toBeGreaterThan(20)
+					expect
+						.soft(contrasts[0], `${theme}, when ${active}, on ${behind}`)
+						.toBeGreaterThanOrEqual(4.5)
+				}
+			}
+		}
+	})
+
+	test("has a double ring with the keyboard focus, visible on any scene (spec 008, AC3.2)", async ({
+		page,
+	}) => {
+		await openPausedScene(page)
+
+		for (const theme of THEMES) {
+			await choose(page, theme)
+			await page.keyboard.press("Tab")
+			await page.keyboard.press("Shift+Tab")
+			await expect(page.getByRole("radio", { name: theme })).toBeFocused()
+
+			// Above the option: a ring on its side can be over the next one.
+			const { x, y, width } = await boxOf(option(page, theme))
+			const inner = await colourAt(page, x + width / 2, y - 2)
+			const outer = await colourAt(page, x + width / 2, y - 5)
+			expect.soft(contrast(inner, outer), theme).toBeGreaterThan(9)
+		}
+	})
+})
+
+test.describe("Theme toggle, at the first visit on a computer", () => {
+	test.use({
+		viewport: { width: 1280, height: 720 },
+		storageState: { cookies: [], origins: [] },
+	})
+
+	test("has room for a name under the hint (plan 008, D10)", async ({
+		page,
+	}) => {
+		await openPausedScene(page)
+		await choose(page, "Day")
+		await option(page, "Night").hover()
+
+		const name = option(page, "Night").getByText("Night", { exact: true })
+		const above = await boxOf(name.last())
+		const words = await boxOf(hint(page))
+		expect(words.y + words.height).toBeLessThanOrEqual(above.y)
 	})
 })
