@@ -3,7 +3,7 @@ import { WIDE_SCREEN_COLORS } from "../src/features/landing/quote/quote-words"
 import { fixDate } from "./fix-date"
 import { fixRandom } from "./fix-random"
 import { contrastsIn } from "./measure-contrast"
-import { playPictures, stopTime } from "./step-time"
+import { playPictures, STEP_SECONDS, stopTime } from "./step-time"
 
 // Software WebGL compiles the shaders slowly on a CI runner.
 const SCENE_TIMEOUT_MS = 30_000
@@ -74,6 +74,29 @@ async function shootWith(page: Page, letters: string, theme: string) {
 	// Above the toggles.
 	return page.screenshot({ clip: { x: 0, y: 0, width: 960, height: 420 } })
 }
+
+// By Day, nothing else is red in the sky or on the sea.
+const countRed = (page: Page, shot: string) =>
+	page.evaluate(async (source) => {
+		const picture = new Image()
+		picture.src = `data:image/png;base64,${source}`
+		await picture.decode()
+		const canvas = document.createElement("canvas")
+		canvas.width = picture.width
+		canvas.height = picture.height
+		const context = canvas.getContext("2d")
+		if (context === null) {
+			throw new Error("The test needs a 2D canvas.")
+		}
+		context.drawImage(picture, 0, 0)
+		const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+		let red = 0
+		for (let index = 0; index < data.length; index += 4) {
+			const [r = 0, g = 0, b = 0] = data.subarray(index, index + 3)
+			red += r > 2 * g && r > 2 * b ? 1 : 0
+		}
+		return red
+	}, shot)
 
 test.describe("Quote on a wide screen", () => {
 	test.describe.configure({ timeout: 90_000 })
@@ -160,5 +183,29 @@ test.describe("Quote on a wide screen", () => {
 
 		await press("ArrowLeft", 4)
 		expect(await isShown()).toBe(true)
+	})
+
+	test("has the seaplane behind it by Day, also after the phone was held upright (spec 005, AC2.1, AC3.3)", async ({
+		page,
+	}) => {
+		await openPaused(page, "2026-06-21T14:00:00+02:00")
+		const pauseToggle = page.getByRole("button", { name: "Pause animation" })
+		await pauseToggle.click()
+		await playPictures(page, 5 / STEP_SECONDS)
+		await pauseToggle.click()
+		await playPictures(page, 2)
+
+		// Between the edges of the words in the starting view.
+		const words = { x: 320, y: 85, width: 180, height: 85 }
+		const shoot = async () =>
+			(await page.screenshot({ clip: words })).toString("base64")
+		const before = await shoot()
+		expect(await countRed(page, before)).toBeGreaterThan(50)
+
+		await page.setViewportSize({ width: 540, height: 960 })
+		await playPictures(page, 2)
+		await page.setViewportSize({ width: 960, height: 540 })
+		await playPictures(page, 2)
+		expect(await countRed(page, await shoot())).toBeGreaterThan(50)
 	})
 })
