@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
 import { type Cloud, placeCloud } from "./cloud-place"
+import { EdgeHalo } from "./edge-halo"
 import { FallbackPicture } from "./fallback-picture"
 import { LoadingSpinner } from "./loading-spinner"
 import { PauseToggle } from "./pause-toggle"
@@ -15,7 +16,6 @@ import { resolveTheme } from "./theme/resolve-theme"
 import type { Theme } from "./theme/theme"
 import { ThemeToggle } from "./theme-toggle"
 import { useArrowKeys } from "./use-arrow-keys"
-import { ViewHint } from "./view-hint"
 
 // Loaded on its own, in the browser only: three.js is heavy and needs WebGL. The spinner covers
 // the download (AC4.1).
@@ -103,7 +103,6 @@ export function LandingView() {
 					{!showsPicture && (
 						<PauseToggle isPaused={isPaused} onPausedChange={setIsPaused} />
 					)}
-					{isReady && !showsPicture && !hasMoved && <ViewHint />}
 				</div>
 			)}
 			{showsPicture && theme !== undefined ? (
@@ -149,6 +148,7 @@ export function LandingView() {
 								)}
 						</div>
 					</div>
+					{isReady && !hasMoved && <EdgeHalo theme={theme ?? "Day"} />}
 					{!isReady && (
 						// Under reduced motion there is no scene to wait for, so no spinner either, even for the
 						// moment before the page runs in the browser.

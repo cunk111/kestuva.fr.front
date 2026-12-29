@@ -1,0 +1,83 @@
+/* A soft light on each edge that can be tapped. It breathes three times, one edge after another, as
+   a turn around the island. */
+.halo {
+	position: absolute;
+	opacity: 0;
+	animation: breathe 2.6s ease-in-out var(--wait) 3 both;
+}
+
+.left,
+.right {
+	top: 12%;
+	bottom: 12%;
+	width: clamp(4.5rem, 15vw, 12rem);
+}
+
+.top,
+.bottom {
+	left: 12%;
+	right: 12%;
+	height: clamp(4.5rem, 17vh, 9rem);
+}
+
+.left {
+	left: 0;
+	background: radial-gradient(ellipse 100% 50% at 0% 50%, var(--light));
+}
+
+.right {
+	right: 0;
+	background: radial-gradient(ellipse 100% 50% at 100% 50%, var(--light));
+}
+
+.top {
+	top: 0;
+	background: radial-gradient(ellipse 50% 100% at 50% 0%, var(--light));
+}
+
+.bottom {
+	bottom: 0;
+	background: radial-gradient(ellipse 50% 100% at 50% 100%, var(--light));
+}
+
+@keyframes breathe {
+	0%,
+	100% {
+		opacity: 0;
+	}
+	45%,
+	60% {
+		opacity: 1;
+	}
+}
+
+.arrow {
+	position: absolute;
+	width: 2rem;
+	height: 2rem;
+	color: var(--ink);
+}
+
+.left .arrow {
+	left: 0.75rem;
+	top: calc(50% - 1rem);
+}
+
+.right .arrow {
+	right: 0.75rem;
+	top: calc(50% - 1rem);
+	rotate: 180deg;
+}
+
+.top .arrow {
+	top: 0.75rem;
+	left: calc(50% - 1rem);
+	rotate: 90deg;
+}
+
+/* Above the toggles of a phone. */
+.bottom .arrow {
+	bottom: 5rem;
+	left: calc(50% - 1rem);
+	rotate: -90deg;
+}
