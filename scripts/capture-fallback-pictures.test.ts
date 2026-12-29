@@ -1,86 +1,90 @@
 import { expect, it, vi } from "vitest"
 
 // The Vitest job has no browser: a stand-in notes what the script asks of it.
-const { steps, files, seeds, memories, fakeContext } = vi.hoisted(() => {
-	const steps: string[] = []
-	const files = new Map<string, string>()
-	const seeds: unknown[] = []
-	// What the browser of each picture remembers of an earlier visit.
-	const memories: unknown[] = []
-	type Options = { viewport?: { width: number }; timezoneId?: string }
-	const fakePage = ({ viewport: opening, timezoneId }: Options) => {
-		let viewport = opening
-		let now = "no date"
-		// A page may only be opened once its random numbers are fixed, or its cloud would change at
-		// every run.
-		let seed: unknown
-		const fixDate = (time: unknown) => {
-			if (typeof time === "number") {
-				now = new Date(time).toISOString()
+const { steps, styles, files, seeds, memories, fakeContext } = vi.hoisted(
+	() => {
+		const steps: string[] = []
+		const styles: string[] = []
+		const files = new Map<string, string>()
+		const seeds: unknown[] = []
+		// What the browser of each picture remembers of an earlier visit.
+		const memories: unknown[] = []
+		type Options = { viewport?: { width: number }; timezoneId?: string }
+		const fakePage = ({ viewport: opening, timezoneId }: Options) => {
+			let viewport = opening
+			let now = "no date"
+			// A page may only be opened once its random numbers are fixed, or its cloud would change at
+			// every run.
+			let seed: unknown
+			const fixDate = (time: unknown) => {
+				if (typeof time === "number") {
+					now = new Date(time).toISOString()
+				}
+			}
+			return {
+				addInitScript: async (script: unknown, argument: unknown) => {
+					if (String(script).includes("Math.random")) {
+						seed = argument
+					} else if (String(script).includes("performance.now")) {
+						steps.push("stop time")
+					} else {
+						fixDate(argument)
+					}
+				},
+				setViewportSize: async (size: { width: number }) => {
+					viewport = size
+					steps.push(`resize ${size.width}`)
+				},
+				goto: async (url: string) => {
+					steps.push(`open ${url} ${viewport?.width} ${timezoneId} ${now}`)
+					seeds.push(seed)
+				},
+				getByRole: (_role: string, { name }: { name: string | RegExp }) => ({
+					click: async () => {
+						steps.push(`click ${name}`)
+					},
+					waitFor: async () => {
+						steps.push("scene ready")
+					},
+				}),
+				keyboard: {
+					press: async (key: string) => {
+						steps.push(`press ${key}`)
+					},
+				},
+				waitForTimeout: async () => {},
+				screenshot: async ({ style }: { style: string }) => {
+					steps.push(style.includes("display: none") ? "bare shot" : "shot")
+					styles.push(style)
+					return Buffer.from(`${timezoneId} ${now} ${viewport?.width}`)
+				},
+				// Stands for the conversion, which only a browser can do, for fixing the date and for playing
+				// the scene.
+				evaluate: async (_script: unknown, argument: unknown) => {
+					fixDate(argument)
+					if (
+						typeof argument === "object" &&
+						argument !== null &&
+						"pictures" in argument
+					) {
+						steps.push(`play ${argument.pictures}`)
+					}
+					return typeof argument === "object" &&
+						argument !== null &&
+						"source" in argument
+						? String(argument.source).replace("image/png", "image/webp")
+						: undefined
+				},
+				close: async () => {},
 			}
 		}
-		return {
-			addInitScript: async (script: unknown, argument: unknown) => {
-				if (String(script).includes("Math.random")) {
-					seed = argument
-				} else if (String(script).includes("performance.now")) {
-					steps.push("stop time")
-				} else {
-					fixDate(argument)
-				}
-			},
-			setViewportSize: async (size: { width: number }) => {
-				viewport = size
-				steps.push(`resize ${size.width}`)
-			},
-			goto: async (url: string) => {
-				steps.push(`open ${url} ${viewport?.width} ${timezoneId} ${now}`)
-				seeds.push(seed)
-			},
-			getByRole: (_role: string, { name }: { name: string | RegExp }) => ({
-				click: async () => {
-					steps.push(`click ${name}`)
-				},
-				waitFor: async () => {
-					steps.push("scene ready")
-				},
-			}),
-			keyboard: {
-				press: async (key: string) => {
-					steps.push(`press ${key}`)
-				},
-			},
-			waitForTimeout: async () => {},
-			screenshot: async ({ style }: { style: string }) => {
-				steps.push(style.includes("display: none") ? "bare shot" : "shot")
-				return Buffer.from(`${timezoneId} ${now} ${viewport?.width}`)
-			},
-			// Stands for the conversion, which only a browser can do, for fixing the date and for playing
-			// the scene.
-			evaluate: async (_script: unknown, argument: unknown) => {
-				fixDate(argument)
-				if (
-					typeof argument === "object" &&
-					argument !== null &&
-					"pictures" in argument
-				) {
-					steps.push(`play ${argument.pictures}`)
-				}
-				return typeof argument === "object" &&
-					argument !== null &&
-					"source" in argument
-					? String(argument.source).replace("image/png", "image/webp")
-					: undefined
-			},
+		const fakeContext = (options: Options = {}) => ({
+			newPage: async () => fakePage(options),
 			close: async () => {},
-		}
-	}
-	const fakeContext = (options: Options = {}) => ({
-		newPage: async () => fakePage(options),
-		close: async () => {},
-	})
-	return { steps, files, seeds, memories, fakeContext }
-})
+		})
+		return { steps, styles, files, seeds, memories, fakeContext }
+	},
+)
 
 vi.mock("@playwright/test", () => ({
 	chromium: {
@@ -131,6 +135,10 @@ it("writes each Theme for a wide and a tall screen, opened at its moment in Pari
 		"bare shot",
 	])
 	expect(steps.filter((step) => step === "bare shot")).toHaveLength(6)
+	// The page writes the Quote of a tall screen over the picture (plan 005, D11).
+	expect(styles.filter((style) => style.includes("[role=img] p"))).toHaveLength(
+		6,
+	)
 	// The same cloud every time the script runs (spec 003, AC6.2).
 	expect(seeds).toHaveLength(6)
 	for (const seed of seeds) {
