@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { CanvasTexture, SRGBColorSpace } from "three"
 import { quoteFont } from "../quote/quote-font"
-import { QUOTE_WIDTH } from "../quote/quote-settings"
+import type { QuoteSettings } from "../quote/quote-settings"
 import {
 	FIRST_LINE,
 	SECOND_LINE,
@@ -114,9 +114,11 @@ function useTypeface() {
 export function FloatingQuote({
 	theme,
 	startingAngle,
+	settings,
 }: {
 	theme: Theme
 	startingAngle: number
+	settings: QuoteSettings
 }) {
 	const isLoaded = useTypeface()
 	const words = useMemo(
@@ -124,16 +126,13 @@ export function FloatingQuote({
 		[isLoaded, theme],
 	)
 	useEffect(() => () => words?.dispose(), [words])
-	const { position, turn } = useMemo(
-		() => quotePlace(startingAngle),
-		[startingAngle],
-	)
+	const { position, turn } = quotePlace(startingAngle, settings)
 	if (words === undefined) {
 		return null
 	}
 	const { width, height } = words.image
 	// The width of the words, without the margins.
-	const scale = QUOTE_WIDTH / PIXELS_WIDE
+	const scale = settings.width / PIXELS_WIDE
 	return (
 		<mesh position={position} rotation={[0, turn, 0]}>
 			<planeGeometry args={[width * scale, height * scale]} />
