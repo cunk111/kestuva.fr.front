@@ -16,12 +16,17 @@ const MARGIN = 160
 // Between two lines, as a share of the width.
 const GAP = 0.07
 
-function drawWords(theme: Theme, { fontFamily, lines: writing }: QuoteWriting) {
-	const canvas = document.createElement("canvas")
-	const context = canvas.getContext("2d")
+function createContext() {
+	const context = document.createElement("canvas").getContext("2d")
 	if (context === null) {
 		throw new Error("The Quote needs a 2D canvas.")
 	}
+	return context
+}
+
+function drawWords(theme: Theme, { fontFamily, lines: writing }: QuoteWriting) {
+	const context = createContext()
+	const { canvas } = context
 	const { words, signature, halo } = WIDE_SCREEN_COLORS[theme]
 	const gap = GAP * PIXELS_WIDE
 	let bottom = MARGIN - gap
@@ -52,6 +57,7 @@ function drawWords(theme: Theme, { fontFamily, lines: writing }: QuoteWriting) {
 	canvas.height = Math.ceil(bottom + MARGIN)
 
 	const write = (
+		context: CanvasRenderingContext2D,
 		{
 			text,
 			font,
@@ -76,19 +82,24 @@ function drawWords(theme: Theme, { fontFamily, lines: writing }: QuoteWriting) {
 	}
 	// The halos first: that of a line must not cover the letters of another.
 	if (halo !== undefined) {
-		context.shadowColor = halo
+		// A blur is slow to draw and a copy is not: each one is drawn once, then copied for its layers.
+		const blurred = createContext()
 		for (const line of lines) {
 			for (const { blur, layers } of line.halo) {
-				context.shadowBlur = blur * line.pixels
+				// This also empties it.
+				blurred.canvas.width = canvas.width
+				blurred.canvas.height = canvas.height
+				blurred.shadowColor = halo
+				blurred.shadowBlur = blur * line.pixels
+				write(blurred, line, halo)
 				for (let layer = 0; layer < layers; layer += 1) {
-					write(line, halo)
+					context.drawImage(blurred.canvas, 0, 0)
 				}
 			}
 		}
-		context.shadowColor = "transparent"
 	}
 	for (const line of lines) {
-		write(line, line.color)
+		write(context, line, line.color)
 	}
 	const texture = new CanvasTexture(canvas)
 	texture.colorSpace = SRGBColorSpace
