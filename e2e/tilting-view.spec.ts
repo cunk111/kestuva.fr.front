@@ -66,6 +66,9 @@ async function expectLimit(page: Page, way: "up" | "down") {
 
 test.describe("Tilting the view", () => {
 	test.use({ timezoneId: "Europe/Paris", viewport: SMALL_SCREEN })
+	// Up to eight waits for the view to stop, and one test opens the page twice: together, they come close
+	// to 30 seconds on a slow CI runner.
+	test.slow()
 
 	test("tilts with a mouse drag, down to raise the view and up to lower it, as far as each limit (AC4.1, AC4.2)", async ({
 		page,
