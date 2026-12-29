@@ -6,6 +6,8 @@ import { type Cloud, placeCloud } from "./cloud-place"
 import { FallbackPicture } from "./fallback-picture"
 import { LoadingSpinner } from "./loading-spinner"
 import { PauseToggle } from "./pause-toggle"
+import { QuotePanel } from "./quote/quote-panel"
+import { type QuoteSettings, quoteSettings } from "./quote/quote-settings"
 import { QuoteText } from "./quote/quote-text"
 import { SceneBoundary } from "./scene-boundary"
 import { describeScene } from "./scene-description"
@@ -62,6 +64,9 @@ export function LandingView() {
 	// Whether the Visitor has moved the view themselves: they need no hint any more.
 	const [hasMoved, setHasMoved] = useState(false)
 	const isTallScreen = useTallScreen()
+	// What the panel of settings has changed. Only in development, and forgotten on reload.
+	const [changes, setChanges] = useState<Partial<QuoteSettings>>({})
+	const settings = { ...quoteSettings(isTallScreen), ...changes }
 
 	// Once, on opening: the Theme does not follow the sun afterwards (AC2.5).
 	useEffect(() => {
@@ -145,6 +150,7 @@ export function LandingView() {
 											steps={steps}
 											tilts={tilts}
 											showsQuote={!isTallScreen}
+											quoteSettings={settings}
 											onReady={() => setIsReady(true)}
 											onMove={() => setHasMoved(true)}
 										/>
@@ -159,6 +165,16 @@ export function LandingView() {
 					{isReady && theme !== undefined && !hasMoved && (
 						// Over the scene, under the toggles.
 						<ViewHint theme={theme} isPaused={isPaused} />
+					)}
+					{/* The build of the site leaves the panel out (plan 005, D5). */}
+					{process.env.NODE_ENV === "development" && isReady && (
+						<QuotePanel
+							settings={settings}
+							showsQuote={!isTallScreen}
+							onChange={(change) =>
+								setChanges((current) => ({ ...current, ...change }))
+							}
+						/>
 					)}
 					{!isReady && (
 						// Under reduced motion there is no scene to wait for, so no spinner either, even for the
