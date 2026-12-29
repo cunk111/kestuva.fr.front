@@ -1,7 +1,7 @@
 import type { QuoteSettings } from "./quote-settings"
 
 type Slider = {
-	name: Exclude<keyof QuoteSettings, "hasRay">
+	name: Exclude<keyof QuoteSettings, "hasRay" | "facesCamera">
 	label: string
 	min: number
 	max: number

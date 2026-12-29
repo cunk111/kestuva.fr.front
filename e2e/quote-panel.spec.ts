@@ -4,7 +4,11 @@ import { expect, test } from "@playwright/test"
 const SCENE_TIMEOUT_MS = 30_000
 
 // Words that only the panel holds, whatever the build does to the names in the code.
-const WORDS_OF_PANEL = ["Quote settings", "Red ray to the sea"]
+const WORDS_OF_PANEL = [
+	"Quote settings",
+	"Red ray to the sea",
+	"Face the camera",
+]
 
 test("leaves the panel of settings out of the built site, and its code too (plan 005, D5)", async ({
 	page,

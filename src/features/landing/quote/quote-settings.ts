@@ -24,6 +24,8 @@ export type QuoteSettings = {
 	circleHeight: number
 	// A red ray from the seaplane to the sea, to see how far it flies.
 	hasRay: boolean
+	// Whether the words turn with the view, instead of standing still in the scene.
+	facesCamera: boolean
 }
 
 export function quoteSettings(isTallScreen: boolean): QuoteSettings {
@@ -36,5 +38,6 @@ export function quoteSettings(isTallScreen: boolean): QuoteSettings {
 		circleRadius: circle.radius,
 		circleHeight: circle.height,
 		hasRay: false,
+		facesCamera: false,
 	}
 }
