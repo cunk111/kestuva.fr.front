@@ -10,10 +10,12 @@ const scene = vi.hoisted(() => ({
 	fails: false,
 }))
 // What the device can do is tested in scene-support.test.ts.
-const device = vi.hoisted(() => ({ canShowScene: true }))
+const device = vi.hoisted(() => ({ canShowScene: true, isTall: false }))
 vi.mock("./scene-support", () => ({
 	canShowGraphicScene: () => device.canShowScene,
 }))
+// Neither does jsdom have a shape of screen: see use-tall-screen.test.tsx.
+vi.mock("./use-tall-screen", () => ({ useTallScreen: () => device.isTall }))
 vi.mock("./graphic-scene/graphic-scene", () => ({
 	GraphicScene: (props: {
 		theme?: string
@@ -56,6 +58,7 @@ describe("LandingView", () => {
 		cleanup()
 		scene.fails = false
 		device.canShowScene = true
+		device.isTall = false
 		localStorage.clear()
 		vi.useRealTimers()
 		vi.restoreAllMocks()
@@ -77,6 +80,27 @@ describe("LandingView", () => {
 
 		expect(screen.queryByRole("status")).toBeNull()
 		expect(screen.queryByRole("img", { name: /island/i })).not.toBeNull()
+	})
+
+	it("shows the Quote over the scene of a tall screen, inside its description (spec 005, AC1.1, AC3.1)", async () => {
+		device.isTall = true
+		render(<LandingView />)
+		await screen.findByTestId("scene")
+		act(() => scene.onReady())
+
+		const lines = ["NO MAN", "is an island", "— John Donne"]
+		const described = screen.getByRole("img", { name: /island/i })
+		expect(
+			lines.filter((line) => described.textContent?.includes(line)),
+		).toEqual(lines)
+	})
+
+	it("has no Quote as text on a wide screen (spec 005, AC3.3)", async () => {
+		render(<LandingView />)
+		await screen.findByTestId("scene")
+		act(() => scene.onReady())
+
+		expect(screen.queryByText("NO MAN")).toBeNull()
 	})
 
 	it.each([
