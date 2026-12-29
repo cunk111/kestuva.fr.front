@@ -8,15 +8,15 @@ type PauseToggleProps = {
 }
 
 // The name stays the same in both states: "pressed" is what tells that the scene is paused. The
-// picture changes with it, so the state is not shown by colour alone (WCAG 1.4.1). The focus line
-// is inside the button: around it, it would be dark on a dark sky at Night.
+// picture changes with it, so the state is not shown by colour alone (WCAG 1.4.1). The focus is
+// a double ring, one light and one dark, so that one of them shows on any scene (plan 008, D12).
 export function PauseToggle({ isPaused, onPausedChange }: PauseToggleProps) {
 	return (
 		<Toggle
 			aria-label="Pause animation"
 			pressed={isPaused}
 			onPressedChange={(pressed) => onPausedChange(pressed)}
-			className="size-10 rounded-xl bg-white p-0 text-slate-900 shadow-md hover:bg-slate-100 focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-slate-900 focus-visible:outline-solid focus-visible:-outline-offset-4 aria-pressed:bg-slate-100"
+			className="glass-blur inset-ring-[1.5px] inset-ring-glass-edge size-13 rounded-full bg-glass p-0 text-glass-ink shadow-lg outline-offset-3 hover:bg-glass-solid hover:text-glass-ink focus-visible:border-transparent focus-visible:ring-3 focus-visible:ring-glass-solid focus-visible:outline-3 focus-visible:outline-glass-ink focus-visible:outline-solid aria-pressed:bg-glass aria-pressed:hover:bg-glass-solid"
 		>
 			<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
 				<path d={isPaused ? "M4 2l10 6-10 6z" : "M3 2h4v12H3zM9 2h4v12H9z"} />
