@@ -87,6 +87,7 @@ export async function measureContrasts(line: Locator) {
 	const color = await line.evaluate(
 		(element) => getComputedStyle(element).color,
 	)
+	const ownColor = await line.evaluate((element) => element.style.color)
 	const clip = await line.boundingBox()
 	if (clip === null) {
 		throw new Error("The line of text has no place on the page.")
@@ -104,6 +105,6 @@ export async function measureContrasts(line: Locator) {
 	}
 	await line.evaluate((element, value) => {
 		element.style.color = value
-	}, color)
+	}, ownColor)
 	return contrastsIn(page, shots, color)
 }
