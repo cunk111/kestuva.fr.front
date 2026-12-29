@@ -7,6 +7,8 @@ const SCENE_TIMEOUT_MS = 30_000
 const hint = (page: Page) =>
 	page.getByText(/near an edge .*to look around/).filter({ visible: true })
 
+const lights = (page: Page) => page.locator("[data-edge]")
+
 async function openScene(page: Page) {
 	await page.goto("/")
 	await expect(page.getByRole("img", { name: /island/i })).toBeVisible({
@@ -58,11 +60,37 @@ for (const { name, use, words } of [
 			await expect(hint(page)).toHaveCount(0)
 		})
 
+		test("lights each edge that a tap can use (spec 006, AC3.6)", async ({
+			page,
+		}) => {
+			await openScene(page)
+			await expect(lights(page)).toHaveCount(4)
+
+			const { width, height } = use.viewport
+			const places = await lights(page).evaluateAll((all) =>
+				all.map((light) => {
+					const { left, top, right, bottom } = light.getBoundingClientRect()
+					return { left, top, right, bottom }
+				}),
+			)
+			const [left, above, right, below] = places
+			expect(left?.left).toBeCloseTo(0, 0)
+			expect(above?.top).toBeCloseTo(0, 0)
+			expect(right?.right).toBeCloseTo(width, 0)
+			expect(below?.bottom).toBeCloseTo(height, 0)
+			// Not beyond the zone of the taps, or a tap on the light could do nothing.
+			expect(left?.right).toBeLessThanOrEqual(width / 4)
+			expect(above?.bottom).toBeLessThanOrEqual(height / 4)
+			expect(right?.left).toBeGreaterThanOrEqual((width * 3) / 4)
+			expect(below?.top).toBeGreaterThanOrEqual((height * 3) / 4)
+		})
+
 		test("goes away on its own (spec 006, AC3.6)", async ({ page }) => {
 			await openScene(page)
 			await expect(hint(page)).toBeVisible()
 
 			await expect(hint(page)).toHaveCount(0, { timeout: 10_000 })
+			await expect(lights(page)).toHaveCount(0)
 		})
 
 		test("passes the WCAG 2.2 AA audit by axe (AC5.1)", async ({ page }) => {
@@ -113,6 +141,7 @@ test.describe("Hint of the first visit", () => {
 
 			// Well before its 8 seconds.
 			await expect(hint(page)).toHaveCount(0, { timeout: 2_000 })
+			await expect(lights(page)).toHaveCount(0)
 		})
 	}
 })

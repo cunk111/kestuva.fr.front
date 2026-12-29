@@ -103,7 +103,9 @@ export function LandingView() {
 					{!showsPicture && (
 						<PauseToggle isPaused={isPaused} onPausedChange={setIsPaused} />
 					)}
-					{isReady && !showsPicture && !hasMoved && <ViewHint />}
+					{isReady && !showsPicture && !hasMoved && (
+						<ViewHint theme={theme} isPaused={isPaused} />
+					)}
 				</div>
 			)}
 			{showsPicture && theme !== undefined ? (
