@@ -48,6 +48,7 @@
 @theme inline {
 	--font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
 	--color-glass: var(--glass);
+	--color-glass-reading: var(--glass-reading);
 	--color-glass-solid: var(--glass-solid);
 	--color-glass-edge: var(--glass-edge);
 	--color-glass-ink: var(--glass-ink);
@@ -128,18 +129,21 @@
 	--sidebar-ring: oklch(0.708 0 0);
 }
 
-/* The controls of the Landing page follow its Theme (plan 008, D4). The glass is opaque enough for its
-   ink to be read over a black scene as over a white one: at least 5 to 1 (D5). */
+/* The controls of the Landing page follow its Theme (plan 008, D4). Over a black scene as over a white
+   one, the pictures on the glass stand out by at least 3 to 1. The words need 4.5 to 1, so they have a
+   glass of their own, less clear (D5). */
 [data-theme="Day"] {
-	--glass: rgb(248 252 251 / 0.66);
+	--glass: rgb(248 252 251 / 0.2);
+	--glass-reading: rgb(248 252 251 / 0.58);
 	--glass-solid: #f1f9f7;
 	--glass-edge: rgb(255 255 255 / 0.8);
-	--glass-ink: #173a40;
+	--glass-ink: #0f2b30;
 	--glass-active: #ffffff;
-	--glass-active-ink: #173a40;
+	--glass-active-ink: #0f2b30;
 }
 [data-theme="Dusk"] {
-	--glass: rgb(48 26 58 / 0.7);
+	--glass: rgb(48 26 58 / 0.2);
+	--glass-reading: rgb(48 26 58 / 0.66);
 	--glass-solid: #301a3a;
 	--glass-edge: rgb(255 241 220 / 0.38);
 	--glass-ink: #fff1dc;
@@ -147,7 +151,8 @@
 	--glass-active-ink: #2a1d10;
 }
 [data-theme="Night"] {
-	--glass: rgb(12 28 58 / 0.7);
+	--glass: rgb(12 28 58 / 0.2);
+	--glass-reading: rgb(12 28 58 / 0.65);
 	--glass-solid: #0c1c3a;
 	--glass-edge: rgb(213 225 244 / 0.38);
 	--glass-ink: #f4f0dc;
@@ -164,6 +169,7 @@
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
 	[data-theme] {
 		--glass: var(--glass-solid);
+		--glass-reading: var(--glass-solid);
 		--glass-edge: var(--glass-ink);
 	}
 }

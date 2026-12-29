@@ -139,7 +139,7 @@ test.describe("Glass of the Pause toggle and of the hint", () => {
 				if (theme === "Day") {
 					expect.soft(onGrey, what).toBeGreaterThan(150)
 				} else {
-					expect.soft(onGrey, what).toBeLessThan(105)
+					expect.soft(onGrey, what).toBeLessThan(120)
 				}
 			}
 		}
