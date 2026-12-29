@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
-import { QUOTE_WIDTH } from "../quote/quote-settings"
+import { WIDE_SCREEN_SETTINGS } from "../quote/quote-settings"
 import { STARTING_HEIGHT } from "../view-angle"
 import { cameraAim } from "./camera-aim"
 import { frameIsland, VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
@@ -9,8 +9,8 @@ import { quotePlace } from "./quote-place"
 import { buildVolcanoFacets } from "./volcano-shape"
 
 const DEGREE = Math.PI / 180
-// The three lines are about half as high as they are wide.
-const QUOTE_TALLNESS = QUOTE_WIDTH / 2
+// How high the three lines are, as a share of their width.
+const TALLNESS = 0.57
 
 // The camera of the starting view, as TurningCamera places it.
 function startingCamera(startingAngle: number, aspect: number) {
@@ -39,14 +39,18 @@ function startingCamera(startingAngle: number, aspect: number) {
 
 // On the screen, from -1 to 1 in both directions: top left, top right, bottom left, bottom right.
 function cornersOnScreen(startingAngle: number, camera: PerspectiveCamera) {
-	const { position, turn } = quotePlace(startingAngle)
+	const { position, turn, width } = quotePlace(
+		startingAngle,
+		WIDE_SCREEN_SETTINGS,
+		camera.aspect,
+	)
 	return [
 		[-1, 1],
 		[1, 1],
 		[-1, -1],
 		[1, -1],
 	].map(([right = 0, up = 0]) =>
-		new Vector3((right * QUOTE_WIDTH) / 2, (up * QUOTE_TALLNESS) / 2, 0)
+		new Vector3((right * width) / 2, (up * width * TALLNESS) / 2, 0)
 			.applyAxisAngle(new Vector3(0, 1, 0), turn)
 			.add(new Vector3(...position))
 			.project(camera),
@@ -111,11 +115,36 @@ describe("quotePlace", () => {
 		}
 	})
 
-	it("follows the place chosen in the panel of settings (plan 005, D5)", () => {
-		const { position } = quotePlace(0, { behind: 20, toTheLeft: 5, height: 9 })
-		const [x, y, z] = position
-		expect(x).toBeCloseTo(-5, 6)
-		expect(y).toBeCloseTo(9, 6)
-		expect(z).toBeCloseTo(-20, 6)
+	it("keeps the words as large on the screen at any distance (plan 005, D5)", () => {
+		const camera = startingCamera(0, 16 / 9)
+		const widthOnScreen = (distance: number) => {
+			const { position, width } = quotePlace(
+				0,
+				{ size: 100, distance, moveX: 0, moveY: 0 },
+				16 / 9,
+			)
+			const [left, right] = [-1, 1].map((side) =>
+				new Vector3(...position)
+					.add(new Vector3((side * width) / 2, 0, 0))
+					.project(camera),
+			)
+			return (right?.x ?? 0) - (left?.x ?? 0)
+		}
+		expect(widthOnScreen(14)).toBeCloseTo(widthOnScreen(170), 6)
+		expect(widthOnScreen(0)).toBeCloseTo(widthOnScreen(170), 6)
+	})
+
+	it("moves the words to the right and up, and changes their size, as the panel of settings asks (plan 005, D5)", () => {
+		const start = { size: 100, distance: 14, moveX: 0, moveY: 0 }
+		const { position, width } = quotePlace(0, start, 16 / 9)
+		const moved = quotePlace(
+			0,
+			{ ...start, size: 150, moveX: 3, moveY: -2 },
+			16 / 9,
+		)
+		expect(moved.position[0] - position[0]).toBeCloseTo(3, 6)
+		expect(moved.position[1] - position[1]).toBeCloseTo(-2, 6)
+		expect(moved.position[2]).toBeCloseTo(-14, 6)
+		expect(moved.width / width).toBeCloseTo(1.5, 6)
 	})
 })

@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest"
 import { STEP_SECONDS } from "../../../../e2e/step-time"
 import { FALLBACK_CAPTURES } from "../../../../scripts/fallback-captures"
 import {
-	QUOTE_WIDTH,
-	TALL_SCREEN_CIRCLE,
-	WIDE_SCREEN_CIRCLE,
+	flightCircle,
+	TALL_SCREEN_SETTINGS,
+	WIDE_SCREEN_SETTINGS,
 } from "../quote/quote-settings"
 import { startingAngle } from "../starting-view"
 import { resolveSky } from "../theme/resolve-sky"
@@ -267,6 +267,8 @@ describe("seaplane by Day (spec 004, AC1.1)", () => {
 })
 
 describe("circle of the seaplane by Day (spec 005)", () => {
+	const WIDE_SCREEN_CIRCLE = flightCircle(WIDE_SCREEN_SETTINGS)
+	const TALL_SCREEN_CIRCLE = flightCircle(TALL_SCREEN_SETTINGS)
 	const VIEW_ANGLES = Array.from(
 		{ length: 24 },
 		(_, index) => (index * Math.PI) / 12,
@@ -280,7 +282,8 @@ describe("circle of the seaplane by Day (spec 005)", () => {
 		for (const viewAngle of VIEW_ANGLES) {
 			const {
 				position: [x, y, z],
-			} = quotePlace(viewAngle)
+				width,
+			} = quotePlace(viewAngle, WIDE_SCREEN_SETTINGS, 16 / 9)
 			const awayFromViewer = (place: { x: number; z: number }) =>
 				-place.x * Math.sin(viewAngle) - place.z * Math.cos(viewAngle)
 			for (const aspect of WIDE_SCREENS) {
@@ -297,9 +300,9 @@ describe("circle of the seaplane by Day (spec 005)", () => {
 						const words = onScreen({ x, y, z }, viewNow, aspect)
 						const edge = onScreen(
 							{
-								x: x + (Math.cos(viewAngle) * QUOTE_WIDTH) / 2,
-								y: y + QUOTE_WIDTH / 4,
-								z: z - (Math.sin(viewAngle) * QUOTE_WIDTH) / 2,
+								x: x + (Math.cos(viewAngle) * width) / 2,
+								y: y + width / 4,
+								z: z - (Math.sin(viewAngle) * width) / 2,
 							},
 							viewNow,
 							aspect,
@@ -339,7 +342,8 @@ describe("circle of the seaplane by Day (spec 005)", () => {
 	it("stays clear of the parrot and of the words on a wide screen", () => {
 		const {
 			position: [x, , z],
-		} = quotePlace(0)
+			width,
+		} = quotePlace(0, WIDE_SCREEN_SETTINGS, 16 / 9)
 		for (const time of TWO_TURNS) {
 			const seaplane = seaplaneAt("Day", time, 0, WIDE_SCREEN_CIRCLE)
 			const parrot = parrotAt("Day", time, 0)
@@ -352,7 +356,7 @@ describe("circle of the seaplane by Day (spec 005)", () => {
 			// Farther than either end of the words: the browser draws what is see-through from the farthest
 			// to the nearest, and must never hesitate between the words and the propeller.
 			expect(Math.hypot(seaplane.x - x, seaplane.z - z)).toBeGreaterThan(
-				QUOTE_WIDTH / 2 + 2,
+				width / 2 + 2,
 			)
 		}
 	})

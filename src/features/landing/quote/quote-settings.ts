@@ -1,43 +1,67 @@
-// Where the words of the Quote stand in the scene, seen from the starting view, in scene units. Tom
-// chose these by eye.
-export const QUOTE_WIDTH = 9.8
-// From the centre of the island to the middle of the words.
-export const QUOTE_BEHIND = 14
-export const QUOTE_TO_THE_LEFT = 3.8
-export const QUOTE_HEIGHT = 8.3
-
-// The circle that the seaplane flies by Day: how far from the centre of the island, and how high.
+// The circle that the seaplane flies by Day: how far from the centre of the island, and how high, in
+// scene units.
 export type FlightCircle = { radius: number; height: number }
 
-// Wide enough to pass behind the words of a wide screen. On a tall one, it would be out of the view
-// most of the time (plan 005, D4).
-export const WIDE_SCREEN_CIRCLE: FlightCircle = { radius: 22, height: 8 }
-export const TALL_SCREEN_CIRCLE: FlightCircle = { radius: 12, height: 7 }
-
-// What the scene shows on a kind of screen. The panel of settings changes these in development.
+// What the panel of settings changes in development (plan 005, D5).
 export type QuoteSettings = {
-	width: number
-	behind: number
-	toTheLeft: number
-	height: number
-	circleRadius: number
-	circleHeight: number
-	// A red ray from the seaplane to the sea, to see how far it flies.
-	hasRay: boolean
-	// Whether the words turn with the view, instead of standing still in the scene.
+	isLowerCase: boolean
 	facesCamera: boolean
+	// Text of the page, over the scene, instead of an object of the scene.
+	isHtml: boolean
+	// A red ray falls from the words in the scene to the sea, to see where they stand.
+	hasRay: boolean
+	// The place of the typeface in TRIAL_FONTS.
+	font: number
+	// In percent of the size that the trial of PR 46 started with.
+	size: number
+	// How far the first line alone is stretched upwards, in percent, at the same width.
+	stretch: number
+	// How far the text of the page is moved up, in percent: 100 is against the top of the screen.
+	rise: number
+	// How far the words in the scene stand behind the centre of the island, in scene units. Their size
+	// and place on the screen stay the same in the starting view: only what passes before them changes.
+	distance: number
+	// How far they are moved to the right and up, in scene units.
+	moveX: number
+	moveY: number
+	seaplaneDistance: number
+	seaplaneHeight: number
 }
 
-export function quoteSettings(isTallScreen: boolean): QuoteSettings {
-	const circle = isTallScreen ? TALL_SCREEN_CIRCLE : WIDE_SCREEN_CIRCLE
-	return {
-		width: QUOTE_WIDTH,
-		behind: QUOTE_BEHIND,
-		toTheLeft: QUOTE_TO_THE_LEFT,
-		height: QUOTE_HEIGHT,
-		circleRadius: circle.radius,
-		circleHeight: circle.height,
-		hasRay: false,
-		facesCamera: false,
-	}
+// Tom chose these by eye, with the panel.
+export const WIDE_SCREEN_SETTINGS: QuoteSettings = {
+	isLowerCase: false,
+	facesCamera: false,
+	isHtml: false,
+	hasRay: false,
+	font: 4,
+	size: 150,
+	stretch: 100,
+	rise: 0,
+	distance: 14,
+	moveX: -8,
+	moveY: -4,
+	// Wide enough to pass behind the words. On a tall screen, it would be out of the view most of the
+	// time (plan 005, D4).
+	seaplaneDistance: 22,
+	seaplaneHeight: 8,
 }
+// Words in the scene would go out of a tall screen: they lie over it instead (plan 005, D1).
+export const TALL_SCREEN_SETTINGS: QuoteSettings = {
+	...WIDE_SCREEN_SETTINGS,
+	isHtml: true,
+	rise: 50,
+	seaplaneDistance: 12,
+	seaplaneHeight: 7,
+}
+
+export const quoteSettings = (isTallScreen: boolean) =>
+	isTallScreen ? TALL_SCREEN_SETTINGS : WIDE_SCREEN_SETTINGS
+
+export const flightCircle = ({
+	seaplaneDistance,
+	seaplaneHeight,
+}: QuoteSettings): FlightCircle => ({
+	radius: seaplaneDistance,
+	height: seaplaneHeight,
+})

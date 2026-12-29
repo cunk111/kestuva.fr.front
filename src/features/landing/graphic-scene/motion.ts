@@ -1,4 +1,8 @@
-import { type FlightCircle, TALL_SCREEN_CIRCLE } from "../quote/quote-settings"
+import {
+	type FlightCircle,
+	flightCircle,
+	TALL_SCREEN_SETTINGS,
+} from "../quote/quote-settings"
 import type { Theme } from "../theme/theme"
 import { cavePoint, FRONT } from "./cave-shape"
 import {
@@ -219,7 +223,7 @@ export function seaplaneAt(
 	theme: Theme,
 	time: number,
 	viewAngle: number,
-	dayCircle: FlightCircle = TALL_SCREEN_CIRCLE,
+	dayCircle: FlightCircle = flightCircle(TALL_SCREEN_SETTINGS),
 ): SeaplanePlace {
 	switch (theme) {
 		case "Day":

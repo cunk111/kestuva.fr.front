@@ -2,6 +2,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { LandingView } from "./landing-view"
+import type { QuoteSettings } from "./quote/quote-settings"
+import { QUOTE_LINES } from "./quote/quote-words"
 
 // jsdom has no WebGL: a stand-in replaces the scene and lets the test say when it is ready.
 const scene = vi.hoisted(() => ({
@@ -14,6 +16,20 @@ const device = vi.hoisted(() => ({ canShowScene: true, isTall: false }))
 vi.mock("./scene-support", () => ({
 	canShowGraphicScene: () => device.canShowScene,
 }))
+// It cannot measure letters either: the first line says what it was asked to measure.
+vi.mock("./quote/trial-writing", async (importOriginal) => ({
+	...(await importOriginal<typeof import("./quote/trial-writing")>()),
+	measureWriting: async ({ font, stretch, isLowerCase }: QuoteSettings) => ({
+		fontFamily: "trial",
+		lines: {
+			...QUOTE_LINES,
+			first: {
+				...QUOTE_LINES.first,
+				text: `font ${font}, ${stretch} %, ${isLowerCase ? "lower" : "upper"} case`,
+			},
+		},
+	}),
+}))
 // Neither does jsdom have a shape of screen: see use-tall-screen.test.tsx.
 vi.mock("./use-tall-screen", () => ({ useTallScreen: () => device.isTall }))
 vi.mock("./graphic-scene/graphic-scene", () => ({
@@ -25,6 +41,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		cloud?: object
 		showsQuote?: boolean
 		quoteSettings?: object
+		quoteWriting?: { lines: object }
 		onReady: () => void
 		onMove?: () => void
 	}) => {
@@ -42,6 +59,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 				data-tilts={props.tilts}
 				data-quote={props.showsQuote}
 				data-settings={JSON.stringify(props.quoteSettings)}
+				data-lines={JSON.stringify(props.quoteWriting?.lines)}
 				data-cloud={JSON.stringify(props.cloud)}
 			/>
 		)
@@ -321,68 +339,143 @@ describe("LandingView", () => {
 			render(<LandingView />)
 			const canvas = await screen.findByTestId("scene")
 			act(() => scene.onReady())
-			return () => JSON.parse(canvas.dataset.settings ?? "{}")
+			await screen.findByRole("slider", { name: /^Font/ })
+			return {
+				settings: () => JSON.parse(canvas.dataset.settings ?? "{}"),
+				lines: () => JSON.parse(canvas.dataset.lines ?? "{}"),
+				hasQuote: () => canvas.dataset.quote,
+			}
 		}
-		const slide = (name: RegExp, value: string) => {
-			const slider = screen.queryByRole("slider", { name })
-			expect(slider).not.toBeNull()
-			fireEvent.change(slider ?? document.body, { target: { value } })
-		}
-
-		it("gives the scene the value of a slider, and changes nothing else", async () => {
-			const settings = await openInDevelopment()
-			const chosen = settings()
-
-			slide(/width of the words/i, "12")
-			slide(/radius of the circle/i, "18")
-
-			expect(settings()).toEqual({ ...chosen, width: 12, circleRadius: 18 })
-		})
-
-		it("shows the red ray on demand", async () => {
-			const settings = await openInDevelopment()
-			expect(settings().hasRay).toBe(false)
-
-			const box = screen.queryByRole("checkbox", { name: /red ray/i })
-			expect(box).not.toBeNull()
-			fireEvent.click(box ?? document.body)
-
-			expect(settings().hasRay).toBe(true)
-		})
-
-		it("keeps the words facing the camera on demand", async () => {
-			const settings = await openInDevelopment()
-			expect(settings()).toMatchObject({ facesCamera: false })
-
-			const box = screen.queryByRole("checkbox", { name: /face the camera/i })
-			expect(box).not.toBeNull()
-			fireEvent.click(box ?? document.body)
-
-			expect(settings()).toMatchObject({ facesCamera: true })
-		})
-
-		it("changes only the circle on a tall screen, where the words are text of the page", async () => {
-			device.isTall = true
-			const settings = await openInDevelopment()
-
-			slide(/radius of the circle/i, "10")
-
-			expect(settings().circleRadius).toBe(10)
-			expect(screen.queryByRole("slider", { name: /words/i })).toBeNull()
-			expect(screen.queryByRole("checkbox", { name: /camera/i })).toBeNull()
-		})
-
-		it("starts from the chosen values, which differ between a wide and a tall screen", async () => {
-			const settings = await openInDevelopment()
-			expect(settings()).toMatchObject({ circleRadius: 22, circleHeight: 8 })
-			cleanup()
-
-			device.isTall = true
-			const tallSettings = await openInDevelopment()
-			expect(tallSettings()).toMatchObject({
-				circleRadius: 12,
-				circleHeight: 7,
+		const slider = (name: string) =>
+			screen.getByRole<HTMLInputElement>("slider", {
+				name: new RegExp(`^${name}`),
 			})
+		const box = (name: string) =>
+			screen.getByRole<HTMLInputElement>("checkbox", { name })
+
+		it("starts from the values that Tom chose on a wide screen", async () => {
+			const { settings } = await openInDevelopment()
+
+			expect(settings()).toEqual({
+				isLowerCase: false,
+				facesCamera: false,
+				isHtml: false,
+				hasRay: false,
+				font: 4,
+				size: 150,
+				stretch: 100,
+				rise: 0,
+				distance: 14,
+				moveX: -8,
+				moveY: -4,
+				seaplaneDistance: 22,
+				seaplaneHeight: 8,
+			})
+			expect(slider("Font").getAttribute("aria-valuetext")).toBe(
+				"Noto Serif Display Thin",
+			)
+		})
+
+		it.each([
+			["Size", "120", { size: 120 }],
+			["Quote distance", "20", { distance: 20 }],
+			["Move x", "5", { moveX: 5 }],
+			["Move y", "2.5", { moveY: 2.5 }],
+			["Seaplane distance", "18", { seaplaneDistance: 18 }],
+			["Seaplane height", "10", { seaplaneHeight: 10 }],
+		])(
+			"gives the scene the value of %s, and changes nothing else",
+			async (name, value, change) => {
+				const { settings } = await openInDevelopment()
+				const chosen = settings()
+
+				fireEvent.change(slider(name), { target: { value } })
+
+				expect(settings()).toEqual({ ...chosen, ...change })
+			},
+		)
+
+		it.each([
+			["Face the camera", { facesCamera: true }],
+			["Red ray to the sea", { hasRay: true }],
+		])("gives the scene the box %s", async (name, change) => {
+			const { settings } = await openInDevelopment()
+
+			fireEvent.click(box(name))
+
+			expect(settings()).toMatchObject(change)
+		})
+
+		it("measures the lines again for another typeface, height or case", async () => {
+			const { lines } = await openInDevelopment()
+			expect(lines()).toEqual(QUOTE_LINES)
+
+			fireEvent.change(slider("Font"), { target: { value: "3" } })
+			fireEvent.change(slider("No man height"), { target: { value: "120" } })
+			fireEvent.click(box("Lowercase"))
+
+			await vi.waitFor(() =>
+				expect(lines().first.text).toBe("font 3, 120 %, lower case"),
+			)
+		})
+
+		it("takes the words out of the scene and writes them on the page, where only the settings of a text are of use", async () => {
+			const { hasQuote } = await openInDevelopment()
+			expect(slider("Move up").disabled).toBe(true)
+			expect(slider("Move x").disabled).toBe(false)
+
+			fireEvent.click(box("HTML overlay"))
+
+			expect(hasQuote()).toBe("false")
+			expect(screen.queryByText("NO MAN")).not.toBeNull()
+			expect(slider("Move up").disabled).toBe(false)
+			for (const name of ["Quote distance", "Move x", "Move y"]) {
+				expect(slider(name).disabled).toBe(true)
+			}
+			for (const name of ["Face the camera", "Red ray to the sea"]) {
+				expect(box(name).disabled).toBe(true)
+			}
+		})
+
+		it("makes the seaplane fly around the words", async () => {
+			const { settings } = await openInDevelopment()
+
+			fireEvent.click(
+				screen.getByRole("button", { name: "Fly around the quote" }),
+			)
+
+			expect(settings()).toMatchObject({
+				facesCamera: true,
+				distance: 0,
+				moveX: 0,
+				moveY: 0,
+				seaplaneDistance: 12,
+				seaplaneHeight: 11.2,
+			})
+		})
+
+		it("starts from other values on a tall screen, and keeps the changes made to each screen", async () => {
+			vi.stubEnv("NODE_ENV", "development")
+			const view = render(<LandingView />)
+			const canvas = await screen.findByTestId("scene")
+			act(() => scene.onReady())
+			await screen.findByRole("slider", { name: /^Font/ })
+			const settings = () => JSON.parse(canvas.dataset.settings ?? "{}")
+			fireEvent.change(slider("Size"), { target: { value: "120" } })
+
+			device.isTall = true
+			view.rerender(<LandingView />)
+			expect(settings()).toMatchObject({
+				isHtml: true,
+				rise: 50,
+				size: 150,
+				seaplaneDistance: 12,
+				seaplaneHeight: 7,
+			})
+
+			device.isTall = false
+			view.rerender(<LandingView />)
+			expect(settings()).toMatchObject({ isHtml: false, size: 120 })
 		})
 
 		it("is not on the page out of development", async () => {
