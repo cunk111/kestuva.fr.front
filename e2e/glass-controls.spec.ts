@@ -6,6 +6,10 @@ const SCENE_TIMEOUT_MS = 30_000
 
 const THEMES = ["Day", "Dusk", "Night"] as const
 
+// The contrasts of WCAG 2.2 level AA: for words (1.4.3) and for pictures (1.4.11).
+const WORDS = 4.5
+const PICTURE = 3
+
 const hint = (page: Page) =>
 	page.getByText(/near an edge .*to look around/).filter({ visible: true })
 // One Theme of the Theme toggle: its picture, its name and all that reacts to a click.
@@ -45,7 +49,7 @@ async function choose(page: Page, theme: (typeof THEMES)[number]) {
 
 // In place of the scene. Any scene is between black and white, so what holds on both holds in every
 // direction of the view (plan 008, D5).
-const showBehind = (page: Page, colour: "#000" | "#fff") =>
+const showBehind = (page: Page, colour: "#000" | "#808080" | "#fff") =>
 	page.getByRole("application").evaluate((scene, background) => {
 		scene.style.background = background
 	}, colour)
@@ -117,9 +121,10 @@ test.describe("Glass of the Pause toggle and of the hint", () => {
 
 		for (const theme of THEMES) {
 			await choose(page, theme)
-			for (const { name, control } of [
-				{ name: "Pause toggle", control: pauseToggle(page) },
-				{ name: "hint", control: hint(page) },
+			for (const { name, control, least } of [
+				{ name: "Pause toggle", control: pauseToggle(page), least: 110 },
+				// Its words need a glass a little less clear (plan 008, D5).
+				{ name: "hint", control: hint(page), least: 80 },
 			]) {
 				await showBehind(page, "#000")
 				const onBlack = brightness(await glassColour(control))
@@ -127,11 +132,14 @@ test.describe("Glass of the Pause toggle and of the hint", () => {
 				const onWhite = brightness(await glassColour(control))
 
 				const what = `${name}, ${theme}`
-				expect.soft(onWhite - onBlack, what).toBeGreaterThan(40)
+				expect.soft(onWhite - onBlack, what).toBeGreaterThan(least)
+				// On a scene that is neither pale nor dark, the glass is what makes the difference.
+				await showBehind(page, "#808080")
+				const onGrey = brightness(await glassColour(control))
 				if (theme === "Day") {
-					expect.soft(onBlack, what).toBeGreaterThan(128)
+					expect.soft(onGrey, what).toBeGreaterThan(150)
 				} else {
-					expect.soft(onWhite, what).toBeLessThan(128)
+					expect.soft(onGrey, what).toBeLessThan(105)
 				}
 			}
 		}
@@ -146,15 +154,15 @@ test.describe("Glass of the Pause toggle and of the hint", () => {
 			await choose(page, theme)
 			for (const behind of ["#000", "#fff"] as const) {
 				await showBehind(page, behind)
-				for (const { name, control } of [
-					{ name: "Pause toggle", control: pauseToggle(page) },
-					{ name: "hint", control: hint(page) },
+				for (const { name, control, least } of [
+					{ name: "Pause toggle", control: pauseToggle(page), least: PICTURE },
+					{ name: "hint", control: hint(page), least: WORDS },
 				]) {
 					const contrasts = await measureContrasts(control)
 					expect(contrasts.length).toBeGreaterThan(20)
 					expect
 						.soft(contrasts[0], `${name}, ${theme}, on ${behind}`)
-						.toBeGreaterThanOrEqual(4.5)
+						.toBeGreaterThanOrEqual(least)
 				}
 			}
 		}
@@ -296,27 +304,60 @@ test.describe("Theme toggle", () => {
 		}
 	})
 
-	for (const { motion, animations } of [
-		{ motion: "no-preference", animations: 1 },
-		{ motion: "reduce", animations: 0 },
+	const pill = (page: Page) => page.locator("[data-slot=theme-pill]")
+
+	test("has its pill right behind the active Theme (spec 008, AC2.2)", async ({
+		page,
+	}) => {
+		await openPausedScene(page)
+
+		for (const theme of THEMES) {
+			await choose(page, theme)
+			const behind = await boxOf(pill(page))
+			const active = await boxOf(option(page, theme))
+			for (const side of ["x", "y", "width", "height"] as const) {
+				expect
+					.soft(behind[side], `${side}, ${theme}`)
+					.toBeCloseTo(active[side], 0)
+			}
+		}
+	})
+
+	for (const { what, motion, slides } of [
+		{
+			what: "slides the pill to the new Theme while its name opens",
+			motion: "no-preference",
+			slides: true,
+		},
+		{
+			what: "changes at once for those who ask for less motion",
+			motion: "reduce",
+			slides: false,
+		},
 	] as const) {
-		test(`slides the name open: ${animations} animation with the wish "${motion}" (spec 008, AC2.4)`, async ({
-			page,
-		}) => {
+		test(`${what} (spec 008, AC2.4)`, async ({ page }) => {
 			await page.emulateMedia({ reducedMotion: motion })
 			await page.goto("/")
 			await choose(page, "Day")
 			await expect(page.getByRole("radio", { name: "Day" })).toBeChecked()
 
-			const running = await option(page, "Night").evaluate(async (label) => {
-				if (label instanceof HTMLElement) {
-					label.click()
-				}
-				await new Promise((resolve) => setTimeout(resolve))
-				return label.getAnimations({ subtree: true }).length
-			})
+			const sliding = await page
+				.getByRole("radiogroup")
+				.evaluate(async (group) => {
+					const [, , night] = group.querySelectorAll("label")
+					night?.click()
+					await new Promise((resolve) => setTimeout(resolve))
+					return group
+						.getAnimations({ subtree: true })
+						.map((animation) =>
+							animation instanceof CSSTransition
+								? animation.transitionProperty
+								: "",
+						)
+				})
 
-			expect(running).toBe(animations)
+			expect(sliding.includes("translate"), "the pill").toBe(slides)
+			expect(sliding.includes("grid-template-columns"), "the name").toBe(slides)
 		})
 	}
 
@@ -372,7 +413,8 @@ test.describe("Theme toggle", () => {
 					expect(contrasts.length).toBeGreaterThan(20)
 					expect
 						.soft(contrasts[0], `${theme}, when ${active}, on ${behind}`)
-						.toBeGreaterThanOrEqual(4.5)
+						// Only the active one has a name to read, on its pill.
+						.toBeGreaterThanOrEqual(theme === active ? WORDS : PICTURE)
 				}
 			}
 		}
