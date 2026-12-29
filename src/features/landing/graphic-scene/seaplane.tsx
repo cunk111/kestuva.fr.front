@@ -12,6 +12,7 @@ import {
 	Shape,
 	Vector3,
 } from "three"
+import type { FlightCircle } from "../quote/quote-settings"
 import {
 	assemble,
 	box,
@@ -364,7 +365,13 @@ function buildBlades() {
 }
 
 // It casts no shadow: the sea shows none, so a shadow would appear and vanish at the shore.
-export function Seaplane({ waveHeight }: { waveHeight: number }) {
+export function Seaplane({
+	waveHeight,
+	dayCircle,
+}: {
+	waveHeight: number
+	dayCircle: FlightCircle
+}) {
 	const geometry = useMemo(buildSeaplane, [])
 	const propeller = useMemo(buildPropeller, [])
 	const blades = useMemo(buildBlades, [])
@@ -375,7 +382,7 @@ export function Seaplane({ waveHeight }: { waveHeight: number }) {
 		if (!seaplane.current || !spinning.current || !stopped.current) {
 			return
 		}
-		const place = seaplaneAt(theme, time, viewAngle)
+		const place = seaplaneAt(theme, time, viewAngle, dayCircle)
 		const { afloat, isEngineRunning } = place
 		const water =
 			afloat > 0
