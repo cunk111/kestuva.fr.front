@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { NextIntlClientProvider } from "next-intl"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { SignInForm } from "./sign-in-form"
 
@@ -296,5 +297,28 @@ describe("SignInForm", () => {
 
 		// false when something has prevented it.
 		expect(password !== null && fireEvent.paste(password)).toBe(true)
+	})
+
+	it("takes its texts from the file it is given (ADR 0009)", () => {
+		// As read from the file of another language, with the texts of this test only.
+		const messages = JSON.parse(
+			'{"SignIn":{"email":"Adresse","password":"Mot de passe","leave":"Non"}}',
+		)
+		render(
+			<NextIntlClientProvider
+				locale="en"
+				messages={messages}
+				onError={() => {}}
+			>
+				<SignInForm onSignedIn={onSignedIn} onLeave={vi.fn()} />
+			</NextIntlClientProvider>,
+		)
+
+		const labels = [...document.querySelectorAll("label")]
+		expect(labels.map((label) => label.textContent)).toEqual([
+			"Adresse",
+			"Mot de passe",
+		])
+		expect(button("Non")).not.toBeNull()
 	})
 })
