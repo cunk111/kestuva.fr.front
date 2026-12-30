@@ -28,8 +28,8 @@ test("leaves the panel of settings out of the built site, and its code too (plan
 	await expect(page.getByRole("slider")).toHaveCount(0)
 	await expect(page.getByText("Fly around the quote")).toHaveCount(0)
 	const code = (await Promise.all(scripts)).join("\n")
-	// The code of the page has been read: it holds the name of one of its controls.
-	expect(code).toContain("Pause animation")
+	// The code of the Quote has been read, where the panel would be: it holds the name of the author.
+	expect(code).toContain("John Donne")
 	for (const words of WORDS_OF_PANEL) {
 		expect(code).not.toContain(words)
 	}
