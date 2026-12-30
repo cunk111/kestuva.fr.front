@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen } from "@testing-library/react"
+import { Activity, type ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { render } from "@/i18n/testing/render"
+import { ThemeProvider } from "@/features/theme/theme-provider"
+import { render as renderWithTexts } from "@/i18n/testing/render"
 import { LandingView } from "./landing-view"
 import type { QuoteSettings } from "./quote/quote-settings"
 import { QUOTE_LINES } from "./quote/quote-words"
@@ -57,6 +59,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		isTravelling?: boolean
 		isEntering?: boolean
 		cloud?: object
+		startingAngle?: number
 		showsQuote?: boolean
 		quoteSettings?: object
 		quoteWriting?: { lines: object }
@@ -84,10 +87,28 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 				data-settings={JSON.stringify(props.quoteSettings)}
 				data-lines={JSON.stringify(props.quoteWriting?.lines)}
 				data-cloud={JSON.stringify(props.cloud)}
+				data-angle={props.startingAngle}
 			/>
 		)
 	},
 }))
+
+// With the Theme of the site, as the root layout gives it.
+function render(page: ReactNode) {
+	const view = renderWithTexts(<ThemeProvider>{page}</ThemeProvider>)
+	return {
+		...view,
+		rerender: (next: ReactNode) =>
+			view.rerender(<ThemeProvider>{next}</ThemeProvider>),
+	}
+}
+
+// Next.js keeps the island like this while another page is open.
+const Island = ({ isShown }: { isShown: boolean }) => (
+	<Activity mode={isShown ? "visible" : "hidden"}>
+		<LandingView />
+	</Activity>
+)
 
 function openAt(now: string, timeZone: string) {
 	vi.useFakeTimers({ toFake: ["Date"], now: new Date(now) })
@@ -194,6 +215,53 @@ describe("LandingView", () => {
 		expect(
 			screen.getByRole("radio", { name: "Dusk", checked: true }),
 		).not.toBeNull()
+	})
+
+	it("keeps the Theme chosen by hand while another page is open (spec 010, AC1.4)", async () => {
+		openAt("2026-06-21T12:00:00+02:00", "Europe/Paris")
+		const { rerender } = render(<Island isShown />)
+		const canvas = await screen.findByTestId("scene")
+		act(() => scene.onReady())
+		fireEvent.click(screen.getByRole("radio", { name: "Night" }))
+
+		rerender(<Island isShown={false} />)
+		rerender(<Island isShown />)
+
+		expect(canvas.dataset.theme).toBe("Night")
+		expect(
+			screen.getByRole("radio", { name: "Night", checked: true }),
+		).not.toBeNull()
+	})
+
+	it("is the same island after another page: same cloud, same way to look (spec 010, AC1.4)", async () => {
+		openAt("2026-06-21T12:00:00+02:00", "Europe/Paris")
+		const { rerender } = render(<Island isShown />)
+		const canvas = await screen.findByTestId("scene")
+		act(() => scene.onReady())
+		const { cloud, angle } = canvas.dataset
+		expect(angle).toBeDefined()
+		fireEvent.click(screen.getByRole("radio", { name: "Night" }))
+
+		rerender(<Island isShown={false} />)
+		vi.setSystemTime(new Date("2026-06-21T18:00:00+02:00"))
+		rerender(<Island isShown />)
+
+		expect(canvas.dataset.cloud).toBe(cloud)
+		expect(canvas.dataset.angle).toBe(angle)
+	})
+
+	it("does not try again, after another page, a scene that failed to start (AC4.3)", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {})
+		scene.fails = true
+		const { rerender } = render(<Island isShown />)
+		await screen.findByRole("img", { name: /island/i })
+		scene.fails = false
+
+		rerender(<Island isShown={false} />)
+		rerender(<Island isShown />)
+
+		expect(screen.queryByTestId("scene")).toBeNull()
+		expect(screen.queryByRole("img", { name: /island/i })).not.toBeNull()
 	})
 
 	it("draws a cloud once, and keeps it when the Theme changes (spec 003, AC4.2)", async () => {
