@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { SessionProvider, useUser } from "./session-provider"
+import { SessionProvider, useSession } from "./session-provider"
 
 const answers: ((body: unknown) => Promise<void>)[] = []
 const fetch = vi.fn<(request: Request) => Promise<Response>>(
@@ -12,9 +12,14 @@ const fetch = vi.fn<(request: Request) => Promise<Response>>(
 )
 
 function Name() {
-	const user = useUser()
+	const { user, setUser } = useSession()
 	return (
-		<p>{user === undefined ? "Not known yet" : (user?.name ?? "Visitor")}</p>
+		<>
+			<p>{user === undefined ? "Not known yet" : (user?.name ?? "Visitor")}</p>
+			<button type="button" onClick={() => setUser({ name: "Friday" })}>
+				Sign in
+			</button>
+		</>
 	)
 }
 
@@ -88,6 +93,16 @@ describe("Session", () => {
 		await answers[0]?.({ user: { name: "Robinson Crusoe" } })
 
 		expect(screen.getByText("Visitor")).toBeDefined()
+	})
+
+	it("keeps the User who signs in before the first answer (AC1.1)", async () => {
+		open()
+
+		fireEvent.click(screen.getByRole("button"))
+		expect(screen.getByText("Friday")).toBeDefined()
+		await answers[0]?.({ user: null })
+
+		expect(screen.getByText("Friday")).toBeDefined()
 	})
 
 	it("stops asking once it is gone", () => {

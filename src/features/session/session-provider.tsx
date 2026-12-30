@@ -13,7 +13,10 @@ import { askWhoIsThere, type User } from "./who-is-there"
 // undefined until the back has answered, null for a Visitor.
 const SessionContext = createContext<User | null | undefined>(undefined)
 
-export const useUser = () => useContext(SessionContext)
+export const useSession = () => ({
+	user: useContext(SessionContext),
+	setUser: (_user: User | null) => {},
+})
 
 export function SessionProvider({ children }: { children: ReactNode }) {
 	const [user, setUser] = useState<User | null>()

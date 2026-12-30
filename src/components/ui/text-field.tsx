@@ -2,6 +2,7 @@
 
 import { cn } from "cn"
 import { type ComponentProps, type ReactNode, useId } from "react"
+import { Message } from "./message"
 
 type TextFieldProps = Omit<ComponentProps<"input">, "id"> & {
 	label: string
@@ -11,8 +12,7 @@ type TextFieldProps = Omit<ComponentProps<"input">, "id"> & {
 	children?: ReactNode
 }
 
-// With a message, the outline is thicker and the message has a picture: colour is not the only sign
-// (spec 008, AC3.5).
+// With a message, the outline is thicker: colour is not the only sign (spec 008, AC3.5).
 export function TextField({
 	label,
 	message,
@@ -42,26 +42,7 @@ export function TextField({
 				/>
 				{children}
 			</div>
-			{hasMessage && (
-				<p
-					id={messageId}
-					className="flex items-center gap-2 font-semibold text-[0.9375rem] text-glass-error"
-				>
-					<svg
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="1.75"
-						strokeLinecap="round"
-						aria-hidden="true"
-						className="size-4.5 shrink-0"
-					>
-						<circle cx="8" cy="8" r="7" />
-						<path d="M8 4.5v4M8 11.25v.01" />
-					</svg>
-					{message}
-				</p>
-			)}
+			{hasMessage && <Message id={messageId}>{message}</Message>}
 		</div>
 	)
 }
