@@ -80,6 +80,11 @@ export function TurningCamera({
 	// Before the first picture, for a page opened at the sign-in.
 	useLayoutEffect(() => {
 		if (isAtPorthole === wasAtPorthole.current) {
+			// The page can change its mind before the scene has heard of it: the view is already where it should
+			// be, and the page waits for the end of a trip that never started.
+			if (isTravelling && journey.current === undefined) {
+				reportTravel.current(framing.current)
+			}
 			return
 		}
 		wasAtPorthole.current = isAtPorthole
