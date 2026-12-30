@@ -55,7 +55,11 @@ export function goToPorthole(
 }
 
 // The view stays where it is, and the island comes back to the middle of the screen.
-export function leavePorthole(view: View, framing: number): Journey {
+export function leavePorthole(
+	view: View,
+	framing: number,
+	_isEntering = false,
+): Journey {
 	return {
 		isGoing: false,
 		elapsed: 0,

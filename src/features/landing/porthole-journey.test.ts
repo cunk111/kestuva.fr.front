@@ -42,7 +42,7 @@ describe("goToPorthole", () => {
 
 describe("leavePorthole", () => {
 	it("empties the ring from where it stopped, in about 1 second, without turning the view (AC4.1, AC4.2)", () => {
-		const journey = leavePorthole(at(4), 0.6)
+		const journey = leavePorthole(at(4), 0.6, false)
 
 		expect(momentOf(journey).framing).toBeCloseTo(0.6)
 		expect(Math.abs(journey.seconds - 1)).toBeLessThan(0.2)
@@ -51,5 +51,12 @@ describe("leavePorthole", () => {
 			framing: 0,
 			isOver: true,
 		})
+	})
+
+	it("takes about 1.5 seconds after signing in (spec 009, AC1.7)", () => {
+		const { seconds } = leavePorthole(at(4), 1, true)
+
+		expect(seconds).toBeGreaterThanOrEqual(1.3)
+		expect(seconds).toBeLessThanOrEqual(1.7)
 	})
 })

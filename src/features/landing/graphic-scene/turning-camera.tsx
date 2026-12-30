@@ -45,6 +45,7 @@ export function TurningCamera({
 	isAtPorthole: boolean
 	// Whether the view goes there and back in a trip, rather than at once.
 	isTravelling: boolean
+	isEntering?: boolean
 	// Called when a drag, a tap or a click moves the view.
 	onMove: () => void
 	// Called with every picture of a trip: 0 is the whole island, 1 the island in the Porthole.
