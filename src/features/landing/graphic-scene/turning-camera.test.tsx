@@ -35,6 +35,7 @@ describe("TurningCamera", () => {
 					isPaused={false}
 					isAtPorthole={isAtPorthole}
 					isTravelling={isTravelling}
+					isEntering={false}
 					onMove={() => {}}
 					onTravel={onTravel}
 				/>

@@ -19,7 +19,7 @@ import { SignInForm } from "./sign-in-form"
 import { titleFont } from "./title-font"
 
 // "opening" while the view goes to the Porthole, and "closing" while it comes back.
-export type SignInPhase = "opening" | "open" | "closing"
+export type SignInPhase = "opening" | "open" | "closing" | "entering"
 
 type PortholeSignInProps = {
 	phase: SignInPhase

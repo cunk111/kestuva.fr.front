@@ -135,17 +135,20 @@ describe("PortholeSignIn", () => {
 		expect(router.back).toHaveBeenCalledTimes(1)
 	})
 
-	it("cannot be used on the way back, then can be left again (AC4.1)", () => {
-		const { container, rerender } = render(<SignIn />)
-		pressEscape()
-		rerender(<SignIn phase="closing" />)
-		expect(container.firstElementChild?.hasAttribute("inert")).toBe(true)
-		pressEscape()
-		expect(router.back).toHaveBeenCalledTimes(1)
+	it.each(["closing", "entering"] as const)(
+		"cannot be used on the way back, then can be left again, when %s (AC4.1)",
+		(way) => {
+			const { container, rerender } = render(<SignIn />)
+			pressEscape()
+			rerender(<SignIn phase={way} />)
+			expect(container.firstElementChild?.hasAttribute("inert")).toBe(true)
+			pressEscape()
+			expect(router.back).toHaveBeenCalledTimes(1)
 
-		rerender(<SignIn phase="opening" />)
-		pressEscape()
+			rerender(<SignIn phase="opening" />)
+			pressEscape()
 
-		expect(router.back).toHaveBeenCalledTimes(2)
-	})
+			expect(router.back).toHaveBeenCalledTimes(2)
+		},
+	)
 })

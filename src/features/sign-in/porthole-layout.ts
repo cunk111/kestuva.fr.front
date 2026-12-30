@@ -7,6 +7,7 @@ export type PortholeLayout = {
 	centreY: number
 	// 0 when the screen is too low for the form and a Porthole.
 	diameter: number
+	reach?: number
 	formLeft: number
 	formTop: number
 	formWidth: number

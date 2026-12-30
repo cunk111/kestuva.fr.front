@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto"
 import { type BrowserContext, expect, type Page, test } from "@playwright/test"
 import { holdGraphicScene } from "./hold-graphic-scene"
+import { playPictures, stopTime } from "./step-time"
 
 const DAY = 24 * 60 * 60
 
@@ -208,5 +209,82 @@ test.describe("Session, with the real back", () => {
 
 		await expect(page).toHaveURL("/sign-in")
 		await expect(form(page)).toBeVisible()
+	})
+})
+
+test.describe("Way back to the island after the sign-in", () => {
+	// Few pixels: without a GPU, a large scene is slow.
+	const SCREEN = { width: 320, height: 568 }
+	test.use({ viewport: SCREEN })
+
+	const ring = (page: Page) =>
+		page.locator('[data-phase] > [class*="porthole"]')
+
+	// The width of the ring, from outside to outside and from inside to inside, after each picture.
+	async function followRing(page: Page) {
+		const screen = page.locator("[data-phase]")
+		const widths: { outside: number; inside: number }[] = []
+		await expect(screen).not.toHaveAttribute("data-phase", "open")
+		while ((await screen.count()) > 0 && widths.length < 40) {
+			const width = await ring(page).evaluateAll(([element]) =>
+				element === undefined
+					? null
+					: {
+							outside: element.getBoundingClientRect().width,
+							inside: element.clientWidth,
+						},
+			)
+			if (width !== null) {
+				widths.push(width)
+			}
+			await playPictures(page, 1)
+		}
+		return widths
+	}
+
+	test.beforeEach(async ({ page }) => {
+		await page.setExtraHTTPHeaders({
+			"x-forwarded-for": `10.${[...randomBytes(3)].join(".")}`,
+		})
+		await stopTime(page)
+		await page.goto("/sign-in")
+		// The Fallback picture leaves the Porthole when the scene is there.
+		await expect(page.locator("img")).toBeVisible()
+		await expect(page.locator("img")).toHaveCount(0, { timeout: 30_000 })
+	})
+
+	test("goes through the Porthole, whose ring leaves the screen (AC1.7)", async ({
+		page,
+	}) => {
+		const place = await ring(page).boundingBox()
+		await button(page, "Use the Demo User").click()
+		await expect(button(page, "Sign in")).toBeFocused()
+		await page.keyboard.press("Enter")
+
+		const widths = await followRing(page)
+
+		expect(widths.length).toBeGreaterThan(10)
+		for (const [index, { outside }] of widths.slice(1).entries()) {
+			expect(outside).toBeGreaterThanOrEqual(widths[index]?.outside ?? 0)
+		}
+		// The Porthole is in the middle, near the top: the bottom corners are the last to come in.
+		const { y = 0, height = 0 } = place ?? {}
+		const farthest = Math.hypot(
+			SCREEN.width / 2,
+			SCREEN.height - (y + height / 2),
+		)
+		expect(widths.at(-1)?.inside).toBeGreaterThan(2 * farthest)
+		await expect(page).toHaveURL("/")
+	})
+
+	test("keeps the Porthole as it is for a Visitor who does not sign in (AC1.7)", async ({
+		page,
+	}) => {
+		await button(page, "Not now").click()
+
+		const widths = await followRing(page)
+
+		expect(widths.length).toBeGreaterThan(5)
+		expect(new Set(widths.map(({ outside }) => outside)).size).toBe(1)
 	})
 })

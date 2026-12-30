@@ -23,6 +23,13 @@ vi.mock("next/navigation", () => ({
 	usePathname: () => address.path,
 	useRouter: () => ({ back: () => {}, replace: () => {} }),
 }))
+const session = vi.hoisted(() => ({
+	user: null as { name: string } | null,
+	setUser: () => {},
+}))
+vi.mock("@/features/session/session-provider", () => ({
+	useSession: () => session,
+}))
 // It cannot measure letters either: the first line says what it was asked to measure.
 vi.mock("./quote/trial-writing", async (importOriginal) => ({
 	...(await importOriginal<typeof import("./quote/trial-writing")>()),
@@ -47,6 +54,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		tilts?: number
 		isAtPorthole?: boolean
 		isTravelling?: boolean
+		isEntering?: boolean
 		cloud?: object
 		showsQuote?: boolean
 		quoteSettings?: object
@@ -70,6 +78,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 				data-tilts={props.tilts}
 				data-porthole={props.isAtPorthole}
 				data-travelling={props.isTravelling}
+				data-entering={props.isEntering}
 				data-quote={props.showsQuote}
 				data-settings={JSON.stringify(props.quoteSettings)}
 				data-lines={JSON.stringify(props.quoteWriting?.lines)}
@@ -95,6 +104,7 @@ describe("LandingView", () => {
 		device.canShowScene = true
 		device.isTall = false
 		address.path = "/"
+		session.user = null
 		localStorage.clear()
 		vi.useRealTimers()
 		vi.restoreAllMocks()
@@ -380,6 +390,25 @@ describe("LandingView", () => {
 			act(() => scene.onTravel(0.2))
 			expect(phase()).toBe("closing")
 
+			act(() => scene.onTravel(0))
+			expect(phase()).toBeUndefined()
+		})
+
+		it("comes back through the Porthole for a User who has just signed in, and only for them (spec 009, AC1.7)", async () => {
+			const { canvas, goTo } = await open({ path: "/sign-in" })
+			goTo("/")
+			expect(phase()).toBe("closing")
+			expect(canvas.dataset.entering).toBe("false")
+			act(() => scene.onTravel(0))
+
+			goTo("/sign-in")
+			act(() => scene.onTravel(1))
+			session.user = { name: "Ada" }
+			goTo("/")
+
+			expect(phase()).toBe("entering")
+			expect(canvas.dataset.entering).toBe("true")
+			expect(canvas.dataset.travelling).toBe("true")
 			act(() => scene.onTravel(0))
 			expect(phase()).toBeUndefined()
 		})

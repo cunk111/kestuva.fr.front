@@ -85,4 +85,16 @@ describe("portholeLayout", () => {
 		expect(formTop).toBeGreaterThanOrEqual(60)
 		expect(formTop).toBeLessThan(80)
 	})
+
+	it.each([...COMPUTERS, ...PHONES])(
+		"knows how large the Porthole must be to hold the whole screen at %i x %i (spec 009, AC1.7)",
+		(width, height) => {
+			const { centreX, centreY, reach } = portholeLayout(width, height)
+			const corners = [0, width].flatMap((x) =>
+				[0, height].map((y) => Math.hypot(x - centreX, y - centreY)),
+			)
+
+			expect((reach ?? 0) / 2).toBeCloseTo(Math.max(...corners))
+		},
+	)
 })
