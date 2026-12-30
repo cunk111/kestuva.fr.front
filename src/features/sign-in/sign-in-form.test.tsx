@@ -243,6 +243,18 @@ describe("SignInForm", () => {
 		)
 	})
 
+	it("offers the Demo User before the fields (AC2.1)", async () => {
+		await open()
+		const demoUser = button("Use the Demo User")
+		const email = field("Email")
+
+		expect(
+			email !== null &&
+				demoUser?.compareDocumentPosition(email) ===
+					Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBe(true)
+	})
+
 	it("fills in the form with the Demo User, who only has to send it (AC2.1, AC2.2)", async () => {
 		await open()
 		press("Sign in")
