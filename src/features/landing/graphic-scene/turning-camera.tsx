@@ -1,10 +1,13 @@
 import { useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useLayoutEffect, useRef } from "react"
+import { PerspectiveCamera } from "three"
+import { portholeLayout } from "@/features/sign-in/porthole-layout"
 import { LONGEST_TAP_MOVE, stepForTap } from "../edge-tap"
 import {
 	advanceView,
 	dragTilt,
 	dragView,
+	STARTING_HEIGHT,
 	STARTING_VIEW,
 	stepView,
 	tiltView,
@@ -12,6 +15,7 @@ import {
 import { cameraAim } from "./camera-aim"
 import { frameIsland } from "./camera-framing"
 import { ISLAND_RADIUS, VOLCANO } from "./island-layout"
+import { frameInPorthole } from "./porthole-framing"
 
 // Moves the camera on a sphere around the island: its distance never changes (AC6.3, AC4.1).
 export function TurningCamera({
@@ -19,6 +23,7 @@ export function TurningCamera({
 	steps,
 	tilts,
 	isPaused,
+	isAtPorthole,
 	onMove,
 }: {
 	// Read once, when the scene starts: the view does not move when the Theme changes (AC6.13).
@@ -28,6 +33,8 @@ export function TurningCamera({
 	// Steps up asked for with the arrow keys since the page opened.
 	tilts: number
 	isPaused: boolean
+	// Whether the island is in the Porthole of the sign-in, where the view stands still.
+	isAtPorthole: boolean
 	// Called when a drag, a tap or a click moves the view.
 	onMove: () => void
 }) {
@@ -52,6 +59,22 @@ export function TurningCamera({
 	// While paused, a picture is drawn only when asked for.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new distance needs a new picture.
 	useLayoutEffect(() => invalidate(), [distance, invalidate])
+
+	// Before the first picture, for a page opened at the sign-in. Then the view stays there (AC4.2).
+	useLayoutEffect(() => {
+		if (isAtPorthole) {
+			view.current = {
+				...view.current,
+				// In front of the hut.
+				angle: 0,
+				height: STARTING_HEIGHT,
+				stepLeft: 0,
+				heightLeft: 0,
+				isGliding: false,
+			}
+		}
+		invalidate()
+	}, [isAtPorthole, invalidate])
 
 	useEffect(() => {
 		if (steps !== stepsTaken.current) {
@@ -163,13 +186,28 @@ export function TurningCamera({
 	}, [canvas, islandRadiusInPixels, invalidate])
 
 	useFrame((_, elapsed) => {
-		view.current = advanceView(view.current, elapsed, isPaused)
+		if (!isAtPorthole) {
+			view.current = advanceView(view.current, elapsed, isPaused)
+		}
 
 		const { angle, height: elevation, isGliding } = view.current
 		const height = Math.sin(elevation) * distance
 		const away = Math.cos(elevation) * distance
 		camera.position.set(Math.sin(angle) * away, height, Math.cos(angle) * away)
 		camera.lookAt(0, height - Math.tan(cameraAim(elevation)) * away, 0)
+
+		if (camera instanceof PerspectiveCamera) {
+			const { width, height: screenHeight } = size
+			const layout = portholeLayout(width, screenHeight)
+			const { zoom, x, y } = frameInPorthole(
+				layout,
+				{ width, height: screenHeight, distance },
+				isAtPorthole && layout.diameter > 0 ? 1 : 0,
+			)
+			camera.zoom = zoom
+			// The island moves right and down when the window on the scene moves left and up.
+			camera.setViewOffset(width, screenHeight, -x, -y, width, screenHeight)
+		}
 
 		if (isGliding) {
 			invalidate()

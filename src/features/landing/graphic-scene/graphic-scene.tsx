@@ -43,6 +43,7 @@ export function GraphicScene({
 	isPaused,
 	steps,
 	tilts,
+	isAtPorthole,
 	showsQuote,
 	quoteSettings,
 	quoteWriting,
@@ -57,6 +58,8 @@ export function GraphicScene({
 	isPaused: boolean
 	steps: number
 	tilts: number
+	// Whether the island is in the Porthole of the sign-in, where the view stands still.
+	isAtPorthole: boolean
 	// Whether the words of the Quote stand in the scene: on a tall screen, they are text of the page.
 	showsQuote: boolean
 	quoteSettings: QuoteSettings
@@ -85,6 +88,7 @@ export function GraphicScene({
 				steps={steps}
 				tilts={tilts}
 				isPaused={isPaused}
+				isAtPorthole={isAtPorthole}
 				onMove={onMove}
 			/>
 			<SceneTime theme={theme} isPaused={isPaused}>

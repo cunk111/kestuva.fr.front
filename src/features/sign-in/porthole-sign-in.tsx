@@ -1,26 +1,65 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useRef } from "react"
+import {
+	type CSSProperties,
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react"
 import { CloseSignIn } from "./close-sign-in"
+import { type PortholeLayout, portholeLayout } from "./porthole-layout"
+import styles from "./porthole-sign-in.module.css"
 import { SignInForm } from "./sign-in-form"
 import { titleFont } from "./title-font"
 
 type PortholeSignInProps = {
 	// Whether the page before this one, in the history of the browser, is the island.
 	comesFromIsland: boolean
-	// Without the Graphic Scene, there is nothing to see through the veil.
-	isOpaque?: boolean
+	// Shown in the Porthole when the Graphic Scene is not behind it.
+	picture?: ReactNode
 }
 
-// The sign-in, over the whole island. The Porthole itself comes with 007-T3.
+function styleOf(layout: PortholeLayout): CSSProperties {
+	const lengths = {
+		"--x": layout.centreX,
+		"--y": layout.centreY,
+		"--d": layout.diameter,
+		"--form-left": layout.formLeft,
+		"--form-top": layout.formTop,
+		"--form-width": layout.formWidth,
+	}
+	return Object.fromEntries(
+		Object.entries(lengths).map(([name, pixels]) => [name, `${pixels}px`]),
+	)
+}
+
+// The sign-in, over the whole island, which shows through the Porthole.
 export function PortholeSignIn({
 	comesFromIsland,
-	isOpaque,
+	picture,
 }: PortholeSignInProps) {
 	const router = useRouter()
+	const screen = useRef<HTMLDivElement>(null)
+	const [layout, setLayout] = useState<PortholeLayout>()
 	const title = useRef<HTMLHeadingElement>(null)
 	const isLeaving = useRef(false)
+
+	// Before the browser paints: the form never shows in the wrong place.
+	useLayoutEffect(() => {
+		function measure() {
+			if (screen.current !== null) {
+				const { clientWidth, clientHeight } = screen.current
+				setLayout(portholeLayout(clientWidth, clientHeight))
+			}
+		}
+		measure()
+		window.addEventListener("resize", measure)
+		return () => window.removeEventListener("resize", measure)
+	}, [])
 
 	// The title rather than the first field: on a phone, a field would open the keyboard at once
 	// (plan 007, D9).
@@ -40,16 +79,23 @@ export function PortholeSignIn({
 	}, [comesFromIsland, router])
 
 	return (
-		<div className="absolute inset-0 z-20 text-glass-ink">
-			<div
-				aria-hidden="true"
-				className={`absolute inset-0 ${isOpaque ? "bg-glass-solid" : "sign-in-veil"}`}
-			/>
+		<div
+			ref={screen}
+			className="absolute inset-0 z-20 text-glass-ink"
+			data-side-by-side={layout?.isStacked === false ? "" : undefined}
+			style={layout && styleOf(layout)}
+		>
+			<div aria-hidden="true" className={styles.veil} />
+			{layout !== undefined && layout.diameter > 0 && (
+				<div className={styles.porthole}>{picture}</div>
+			)}
 			<section
 				aria-labelledby="sign-in-title"
-				className="absolute inset-0 overflow-y-auto"
+				// Only the form scrolls, so its words never pass over the Porthole. The padding leaves room for the
+				// ring around the control that has the focus.
+				className="absolute top-(--form-top) bottom-0 left-[calc(var(--form-left)-1rem)] w-[calc(var(--form-width)+2rem)] overflow-y-auto px-4"
 			>
-				<div className="mx-auto flex min-h-full w-(--form-width) flex-col justify-center py-20 side-by-side:mr-0 side-by-side:ml-(--form-left) side-by-side:py-6">
+				<div className="flex min-h-full flex-col pt-2 pb-6 side-by-side:justify-center side-by-side:py-6">
 					<h1
 						id="sign-in-title"
 						ref={title}

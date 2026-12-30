@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { PortholeSignIn } from "@/features/sign-in/porthole-sign-in"
 import { type Cloud, placeCloud } from "./cloud-place"
-import { FallbackPicture } from "./fallback-picture"
+import { FallbackPicture, PortholePicture } from "./fallback-picture"
 import { LoadingSpinner } from "./loading-spinner"
 import { PauseToggle } from "./pause-toggle"
 import { QUOTE_WRITING } from "./quote/quote-font"
@@ -134,7 +134,8 @@ export function LandingView() {
 		<div
 			// The colours of the controls follow it (globals.css).
 			data-theme={theme}
-			className="relative h-dvh overflow-hidden bg-sky-50"
+			// At the sign-in, the veil over its own colour is opaque until the scene is behind it.
+			className={`relative h-dvh overflow-hidden ${isSigningIn ? "bg-glass-solid" : "bg-sky-50"}`}
 		>
 			{theme !== undefined && !isSigningIn && (
 				// First in the page, so first in the keyboard order (AC5.2); above the spinner and the
@@ -147,7 +148,7 @@ export function LandingView() {
 				</div>
 			)}
 			{showsPicture && theme !== undefined ? (
-				<FallbackPicture theme={theme} />
+				!isSigningIn && <FallbackPicture theme={theme} />
 			) : (
 				<>
 					<div
@@ -183,6 +184,7 @@ export function LandingView() {
 											isPaused={isPaused}
 											steps={steps}
 											tilts={tilts}
+											isAtPorthole={isSigningIn}
 											showsQuote={!settings.isHtml && !isSigningIn}
 											quoteSettings={settings}
 											quoteWriting={writing}
@@ -221,9 +223,9 @@ export function LandingView() {
 								onWriting={setWriting}
 							/>
 						)}
-					{!isReady && (
+					{!isReady && !(isSigningIn && theme !== undefined) && (
 						// Under reduced motion there is no scene to wait for, so no spinner either, even for the
-						// moment before the page runs in the browser.
+						// moment before the page runs in the browser. At the sign-in, the Visitor can start at once.
 						<div className="absolute inset-0 grid place-items-center bg-sky-50 motion-reduce:hidden">
 							<LoadingSpinner />
 						</div>
@@ -233,7 +235,10 @@ export function LandingView() {
 			{isSigningIn && theme !== undefined && (
 				<PortholeSignIn
 					comesFromIsland={hasShownIsland}
-					isOpaque={showsPicture}
+					// Also while the scene loads (AC5.1).
+					picture={
+						(showsPicture || !isReady) && <PortholePicture theme={theme} />
+					}
 				/>
 			)}
 		</div>
