@@ -19,9 +19,9 @@ const button = (page: Page, name: string) =>
 	page.getByRole("button", { name, exact: true })
 const themeToggle = (page: Page) => page.getByRole("radiogroup")
 
-// The Menu, which leads there, comes with 007-T4.
 async function goToSignIn(page: Page) {
-	await page.evaluate(() => window.history.pushState(null, "", "/sign-in"))
+	await button(page, "Menu").click()
+	await page.getByRole("menuitem", { name: "Sign in" }).click()
 	// The title takes the focus a moment after it shows.
 	await expect(title(page)).toBeFocused()
 }
@@ -282,7 +282,7 @@ test.describe("Look of the form", () => {
 					await showBehind(page, behind)
 					for (const { what, words } of [
 						{ what: "title", words: title(page) },
-						{ what: "sentence", words: page.getByText(/^Sign in to/) },
+						{ what: "sentence", words: page.getByText("Sign in to pick up") },
 						{ what: "label", words: page.getByText("Email", { exact: true }) },
 						{ what: "typed text", words: email(page) },
 						{ what: "Show", words: button(page, "Show password") },

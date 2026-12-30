@@ -71,8 +71,8 @@ async function shootWith(page: Page, letters: string, theme: string) {
 				),
 		)
 	}
-	// Above the toggles.
-	return page.screenshot({ clip: { x: 0, y: 0, width: 960, height: 420 } })
+	// Above the toggles and beside the Menu, whose colours fade when the Theme changes.
+	return page.screenshot({ clip: { x: 0, y: 0, width: 860, height: 420 } })
 }
 
 // By Day, nothing else is red in the sky or on the sea.
