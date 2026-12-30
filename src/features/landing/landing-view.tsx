@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
+import { useSession } from "@/features/session/session-provider"
 import {
 	PortholeSignIn,
 	type SignInPhase,
@@ -87,6 +88,8 @@ export function LandingView() {
 	const [hasMoved, setHasMoved] = useState(false)
 	// A picture cannot travel: without the scene, or before it, the Porthole is there at once (AC5.1).
 	const canTravel = isReady && !showsPicture
+	const { user } = useSession()
+	const wayBack = user ? "entering" : "closing"
 	// Follows the address. At the address of the sign-in from the start, there is no trip (AC2.6).
 	const [signIn, setSignIn] = useState<{
 		isAsked: boolean
@@ -95,14 +98,14 @@ export function LandingView() {
 	if (signIn.isAsked !== isSigningIn) {
 		const [travelling, arrived] = isSigningIn
 			? (["opening", "open"] as const)
-			: (["closing", undefined] as const)
+			: ([wayBack, undefined] as const)
 		setSignIn({
 			isAsked: isSigningIn,
 			phase: canTravel ? travelling : arrived,
 		})
 	}
 	const isTravelling =
-		canTravel && (signIn.phase === "opening" || signIn.phase === "closing")
+		canTravel && signIn.phase !== undefined && signIn.phase !== "open"
 	// The scene can also stop working on the way.
 	const phase =
 		canTravel || signIn.phase === undefined
@@ -233,6 +236,7 @@ export function LandingView() {
 											tilts={tilts}
 											isAtPorthole={isSigningIn}
 											isTravelling={isTravelling}
+											isEntering={phase === "entering"}
 											showsQuote={!settings.isHtml && !isSigningIn}
 											quoteSettings={settings}
 											quoteWriting={writing}

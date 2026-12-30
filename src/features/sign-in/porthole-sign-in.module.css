@@ -5,6 +5,8 @@
 .screen {
 	--journey: 1;
 	--rim: 9px;
+	/* The diameter of the Porthole now. */
+	--size: var(--d);
 }
 
 .screen[data-phase="opening"] {
@@ -15,8 +17,17 @@
 	--rim: 18px;
 }
 
-.screen[data-phase="closing"] {
+.screen:is([data-phase="closing"], [data-phase="entering"]) {
 	pointer-events: none;
+}
+
+/* Through the Porthole (plan 009, D16): it grows faster and faster, and covers the screen a little before the
+   island has stopped. Its ring is then off the screen, because the Porthole goes on growing. */
+.screen[data-phase="entering"] {
+	--way: pow((1 - var(--journey)) / 0.85, 1.6);
+	--size: calc(var(--d) + (var(--reach) - var(--d)) * var(--way));
+	/* The same without a unit: not every browser can divide two lengths. */
+	--growth: calc(1 + (var(--most-growth) - 1) * var(--way));
 }
 
 /* Everything but the Porthole is behind this veil. Behind the form, it is denser (plan 007, D8). */
@@ -30,8 +41,8 @@
 	/* The edge of the opening is under the ring. */
 	mask: radial-gradient(
 		circle at var(--x) var(--y),
-		transparent calc(var(--d) / 2 - 6px),
-		#000 calc(var(--d) / 2 - 5px)
+		transparent calc(var(--size) / 2 - 6px),
+		#000 calc(var(--size) / 2 - 5px)
 	);
 }
 
@@ -44,15 +55,30 @@
 	);
 }
 
+/* What covers the scene is outside the Porthole, which grows: no need to fade. */
+.screen[data-phase="entering"] > .veil {
+	opacity: 1;
+}
+
 .porthole {
 	--turned: calc(var(--journey) * 360deg);
 	--tail: min(75deg, var(--turned));
 	position: absolute;
-	left: calc(var(--x) - var(--d) / 2);
-	top: calc(var(--y) - var(--d) / 2);
-	width: var(--d);
-	height: var(--d);
+	left: calc(var(--x) - var(--size) / 2);
+	top: calc(var(--y) - var(--size) / 2);
+	width: var(--size);
+	height: var(--size);
 	pointer-events: none;
+}
+
+/* One full ring, thicker as it comes closer. A border: a mask as large as the Porthole would be slow. */
+.screen[data-phase="entering"] > .porthole {
+	border: calc(var(--rim) * var(--growth)) solid var(--porthole-ring);
+	border-radius: 50%;
+}
+
+.screen[data-phase="entering"] > .porthole > * {
+	display: none;
 }
 
 .porthole > img {

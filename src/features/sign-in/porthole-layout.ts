@@ -7,7 +7,8 @@ export type PortholeLayout = {
 	centreY: number
 	// 0 when the screen is too low for the form and a Porthole.
 	diameter: number
-	reach?: number
+	// The diameter of the smallest circle around the same centre that holds the whole screen.
+	reach: number
 	formLeft: number
 	formTop: number
 	formWidth: number
@@ -25,7 +26,9 @@ const STACKED_FORM_HEIGHT = 492
 const LEAST_FORM_HEIGHT = 300
 const SMALLEST_DIAMETER = 120
 
-function stackedLayout(width: number, height: number): PortholeLayout {
+type Places = Omit<PortholeLayout, "reach">
+
+function stackedLayout(width: number, height: number): Places {
 	const formWidth = Math.min(WIDEST_FORM, width - 2 * MARGIN)
 	const room = height - TOP_OF_STACKED_PORTHOLE - GAP_ABOVE_STACKED_FORM
 	const common = {
@@ -55,7 +58,7 @@ function stackedLayout(width: number, height: number): PortholeLayout {
 	}
 }
 
-export function portholeLayout(width: number, height: number): PortholeLayout {
+function placesOn(width: number, height: number): Places {
 	if (width < NARROWEST_SIDE_BY_SIDE || width <= height) {
 		return stackedLayout(width, height)
 	}
@@ -74,5 +77,19 @@ export function portholeLayout(width: number, height: number): PortholeLayout {
 		formLeft,
 		formTop: 0,
 		formWidth,
+	}
+}
+
+export function portholeLayout(width: number, height: number): PortholeLayout {
+	const places = placesOn(width, height)
+	const { centreX, centreY } = places
+	return {
+		...places,
+		reach:
+			2 *
+			Math.hypot(
+				Math.max(centreX, width - centreX),
+				Math.max(centreY, height - centreY),
+			),
 	}
 }

@@ -18,7 +18,8 @@ import styles from "./porthole-sign-in.module.css"
 import { SignInForm } from "./sign-in-form"
 import { titleFont } from "./title-font"
 
-// "opening" while the view goes to the Porthole, and "closing" while it comes back.
+// "opening" while the view goes to the Porthole, and "closing" while it comes back, or "entering" when it comes
+// back through the Porthole, for a User who has just signed in (spec 009, AC1.7).
 export type SignInPhase = "opening" | "open" | "closing" | "entering"
 
 type PortholeSignInProps = {
@@ -36,13 +37,16 @@ function styleOf(layout: PortholeLayout): CSSProperties {
 		"--x": layout.centreX,
 		"--y": layout.centreY,
 		"--d": layout.diameter,
+		"--reach": layout.reach,
 		"--form-left": layout.formLeft,
 		"--form-top": layout.formTop,
 		"--form-width": layout.formWidth,
 	}
-	return Object.fromEntries(
-		Object.entries(lengths).map(([name, pixels]) => [name, `${pixels}px`]),
-	)
+	return Object.fromEntries([
+		...Object.entries(lengths).map(([name, pixels]) => [name, `${pixels}px`]),
+		// Without a Porthole, there is no ring to enlarge.
+		["--most-growth", layout.reach / (layout.diameter || layout.reach)],
+	])
 }
 
 // The sign-in, over the whole island, which shows through the Porthole.
@@ -79,7 +83,7 @@ export function PortholeSignIn({
 		}
 	}, [phase])
 
-	const isLeft = phase === "closing"
+	const isLeft = phase === "closing" || phase === "entering"
 	useEffect(() => {
 		// The Visitor can come back before the way back is over.
 		isLeaving.current = isLeft

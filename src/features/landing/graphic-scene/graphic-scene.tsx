@@ -45,6 +45,7 @@ export function GraphicScene({
 	tilts,
 	isAtPorthole,
 	isTravelling,
+	isEntering,
 	showsQuote,
 	quoteSettings,
 	quoteWriting,
@@ -64,6 +65,8 @@ export function GraphicScene({
 	isAtPorthole: boolean
 	// Whether it goes there and back in a trip, rather than at once.
 	isTravelling: boolean
+	// Whether the way back is that of a User who has just signed in.
+	isEntering: boolean
 	// Whether the words of the Quote stand in the scene: on a tall screen, they are text of the page.
 	showsQuote: boolean
 	quoteSettings: QuoteSettings
@@ -96,6 +99,7 @@ export function GraphicScene({
 				isPaused={isPaused}
 				isAtPorthole={isAtPorthole}
 				isTravelling={isTravelling}
+				isEntering={isEntering}
 				onMove={onMove}
 				onTravel={onTravel}
 			/>

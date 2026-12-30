@@ -94,7 +94,7 @@ describe("portholeLayout", () => {
 				[0, height].map((y) => Math.hypot(x - centreX, y - centreY)),
 			)
 
-			expect((reach ?? 0) / 2).toBeCloseTo(Math.max(...corners))
+			expect(reach / 2).toBeCloseTo(Math.max(...corners))
 		},
 	)
 })
