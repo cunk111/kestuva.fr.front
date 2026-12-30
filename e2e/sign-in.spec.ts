@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, type Locator, type Page, test } from "@playwright/test"
 import { holdGraphicScene } from "./hold-graphic-scene"
-import { measureContrasts } from "./measure-contrast"
+import { measureAllContrasts, measureContrasts } from "./measure-contrast"
 
 const THEMES = ["Day", "Dusk", "Night"] as const
 
@@ -280,7 +280,7 @@ test.describe("Look of the form", () => {
 
 				for (const behind of ["#000", "#fff"] as const) {
 					await showBehind(page, behind)
-					for (const { what, words } of [
+					const texts = [
 						{ what: "title", words: title(page) },
 						{ what: "sentence", words: page.getByText("Sign in to pick up") },
 						{ what: "label", words: page.getByText("Email", { exact: true }) },
@@ -290,10 +290,11 @@ test.describe("Look of the form", () => {
 						{ what: "Sign in", words: button(page, "Sign in") },
 						{ what: "Not now", words: button(page, "Not now") },
 						{ what: "Demo User", words: button(page, "Use the Demo User") },
-					]) {
-						await words.scrollIntoViewIfNeeded()
-						const contrasts = await measureContrasts(words)
-						expect(contrasts.length).toBeGreaterThan(20)
+					]
+					const all = await measureAllContrasts(texts.map(({ words }) => words))
+					for (const [index, { what }] of texts.entries()) {
+						const contrasts = all[index] ?? []
+						expect(contrasts.length, what).toBeGreaterThan(20)
 						expect
 							.soft(contrasts[0], `${what}, ${theme}, on ${behind}`)
 							.toBeGreaterThanOrEqual(4.5)

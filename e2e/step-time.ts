@@ -15,11 +15,11 @@ function stopClock(step: number) {
 }
 
 // The scene then moves only when playPictures says so. To be called before the page is opened.
-export async function stopTime(page: Page) {
-	await page.addInitScript(stopClock, STEP_MS)
+export async function stopTime(page: Page, stepMs = STEP_MS) {
+	await page.addInitScript(stopClock, stepMs)
 }
 
-// Draws that many pictures, STEP_SECONDS apart.
+// Draws that many pictures, one step apart: STEP_SECONDS, unless stopTime was given another one.
 export async function playPictures(page: Page, count: number) {
 	await page.evaluate(
 		async ({ pictures }) => {

@@ -5,6 +5,10 @@ import type { Locator, Page } from "@playwright/test"
 type Shots = { black: string; white: string; behind: string }
 // Which part of the height of the text to measure, from 0 at its top to 1 at its bottom.
 type Part = { from: number; to: number }
+// Which part of the screenshots to measure. All of it when there is none.
+type Clip = { x: number; y: number; width: number; height: number }
+
+const WHOLE: Part = { from: 0, to: 1 }
 
 // Runs in the page, which can decode a picture without a dependency.
 async function compare({
@@ -14,7 +18,8 @@ async function compare({
 	color,
 	from,
 	to,
-}: Shots & Part & { color: string }) {
+	clip,
+}: Shots & Part & { color: string; clip?: Clip }) {
 	const context = document
 		.createElement("canvas")
 		.getContext("2d", { willReadFrequently: true })
@@ -26,9 +31,15 @@ async function compare({
 		const picture = new Image()
 		picture.src = `data:image/png;base64,${shot}`
 		await picture.decode()
-		canvas.width = picture.width
-		canvas.height = picture.height
-		context.drawImage(picture, 0, 0)
+		const left = Math.floor(clip?.x ?? 0)
+		const top = Math.floor(clip?.y ?? 0)
+		canvas.width =
+			clip === undefined ? picture.width : Math.ceil(clip.x + clip.width) - left
+		canvas.height =
+			clip === undefined
+				? picture.height
+				: Math.ceil(clip.y + clip.height) - top
+		context.drawImage(picture, -left, -top)
 		return context.getImageData(0, 0, canvas.width, canvas.height).data
 	}
 	const luminance = (data: Uint8ClampedArray, pixel: number) =>
@@ -78,38 +89,94 @@ export const contrastsIn = (
 	page: Page,
 	shots: Shots,
 	color: string,
-	part: Part = { from: 0, to: 1 },
+	part: Part = WHOLE,
 ) => page.evaluate(compare, { ...shots, color, ...part })
 
 // The same for a line of text of the page.
 export async function measureContrasts(line: Locator) {
-	const page = line.page()
-	const color = await line.evaluate(
-		(element) => getComputedStyle(element).color,
-	)
-	const ownColor = await line.evaluate((element) => element.style.color)
-	const clip = await line.boundingBox()
-	if (clip === null) {
-		throw new Error("The line of text has no place on the page.")
+	const [contrasts = []] = await measureAllContrasts([line])
+	return contrasts
+}
+
+// The same for many lines. Those that are on the screen together share their screenshots, which take most
+// of the time without a GPU.
+export async function measureAllContrasts(lines: readonly Locator[]) {
+	const measured = new Map<Locator, number[]>()
+	for (const line of lines) {
+		if (measured.has(line)) {
+			continue
+		}
+		await line.scrollIntoViewIfNeeded()
+		const together = [line]
+		for (const other of lines) {
+			if (other !== line && !measured.has(other) && (await isOnScreen(other))) {
+				together.push(other)
+			}
+		}
+		for (const [index, contrasts] of (
+			await measureOnScreen(together)
+		).entries()) {
+			measured.set(together[index] ?? line, contrasts)
+		}
 	}
+	return lines.map((line) => measured.get(line) ?? [])
+}
+
+const isOnScreen = (line: Locator) =>
+	line.evaluate((element) => {
+		const { top, bottom, left, right } = element.getBoundingClientRect()
+		// Something else may be over it, such as the edge of a form that scrolls.
+		const isInFront = [top + 1, bottom - 1].every((y) =>
+			element.contains(document.elementFromPoint((left + right) / 2, y)),
+		)
+		return isInFront && left >= 0 && right <= window.innerWidth
+	})
+
+async function measureOnScreen(lines: readonly Locator[]) {
+	const [first] = lines
+	if (first === undefined) {
+		return []
+	}
+	const page = first.page()
+	const styles = await Promise.all(
+		lines.map(async (line) => ({
+			line,
+			color: await line.evaluate((element) => getComputedStyle(element).color),
+			ownColor: await line.evaluate((element) => element.style.color),
+			clip: await line.boundingBox(),
+		})),
+	)
 	const shoot = async (letters: string) => {
-		await line.evaluate(async (element, value) => {
-			element.style.color = value
-			// Until the new colour has been drawn once. Without a GPU, Chromium can otherwise take the screenshot
-			// before the glass of a button is there again.
+		for (const { line } of styles) {
+			await line.evaluate((element, value) => {
+				element.style.color = value
+			}, letters)
+		}
+		// Until the new colour has been drawn once. Without a GPU, Chromium can otherwise take the screenshot
+		// before the glass of a button is there again.
+		await page.evaluate(async () => {
 			for (let picture = 0; picture < 2; picture += 1) {
 				await new Promise(requestAnimationFrame)
 			}
-		}, letters)
-		return (await page.screenshot({ clip })).toString("base64")
+		})
+		return (await page.screenshot()).toString("base64")
 	}
 	const shots = {
 		black: await shoot("#000"),
 		white: await shoot("#fff"),
 		behind: await shoot("transparent"),
 	}
-	await line.evaluate((element, value) => {
-		element.style.color = value
-	}, ownColor)
-	return contrastsIn(page, shots, color)
+	const contrasts: number[][] = []
+	for (const { line, color, ownColor, clip } of styles) {
+		if (clip === null) {
+			throw new Error("The line of text has no place on the page.")
+		}
+		await line.evaluate((element, value) => {
+			element.style.color = value
+		}, ownColor)
+		contrasts.push(
+			await page.evaluate(compare, { ...shots, color, ...WHOLE, clip }),
+		)
+	}
+	return contrasts
 }
