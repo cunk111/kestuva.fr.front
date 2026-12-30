@@ -28,6 +28,7 @@ const SHORTEST_TURN = FULL_TURN / 4
 const SHORTEST_SECONDS = 1.9
 const MORE_SECONDS_PER_TURN = 1.1
 const RETURN_SECONDS = 0.9
+const ENTRY_SECONDS = 1.5
 
 // Starts and stops without a jolt.
 function ease(share: number) {
@@ -54,16 +55,17 @@ export function goToPorthole(
 	}
 }
 
-// The view stays where it is, and the island comes back to the middle of the screen.
+// The view stays where it is, and the island comes back to the middle of the screen. It takes its time for a
+// User who has just signed in, and goes through the Porthole (plan 009, D16).
 export function leavePorthole(
 	view: View,
 	framing: number,
-	_isEntering = false,
+	isEntering: boolean,
 ): Journey {
 	return {
 		isGoing: false,
 		elapsed: 0,
-		seconds: RETURN_SECONDS,
+		seconds: isEntering ? ENTRY_SECONDS : RETURN_SECONDS,
 		fromAngle: view.angle,
 		turn: 0,
 		fromHeight: view.height,

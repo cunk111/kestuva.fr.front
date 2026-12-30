@@ -31,6 +31,7 @@ export function TurningCamera({
 	isPaused,
 	isAtPorthole,
 	isTravelling,
+	isEntering,
 	onMove,
 	onTravel,
 }: {
@@ -45,7 +46,8 @@ export function TurningCamera({
 	isAtPorthole: boolean
 	// Whether the view goes there and back in a trip, rather than at once.
 	isTravelling: boolean
-	isEntering?: boolean
+	// Whether the way back is that of a User who has just signed in (spec 009, AC1.7).
+	isEntering: boolean
 	// Called when a drag, a tap or a click moves the view.
 	onMove: () => void
 	// Called with every picture of a trip: 0 is the whole island, 1 the island in the Porthole.
@@ -101,7 +103,7 @@ export function TurningCamera({
 		if (isTravelling) {
 			journey.current = isAtPorthole
 				? goToPorthole(view.current, framing.current, STARTING_HEIGHT)
-				: leavePorthole(view.current, framing.current)
+				: leavePorthole(view.current, framing.current, isEntering)
 		} else {
 			journey.current = undefined
 			framing.current = isAtPorthole ? 1 : 0
@@ -111,7 +113,7 @@ export function TurningCamera({
 			}
 		}
 		invalidate()
-	}, [isAtPorthole, isTravelling, invalidate])
+	}, [isAtPorthole, isTravelling, isEntering, invalidate])
 
 	useEffect(() => {
 		if (steps !== stepsTaken.current) {
