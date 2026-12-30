@@ -23,7 +23,7 @@ describe("PortholeSignIn", () => {
 	afterEach(cleanup)
 
 	it("has a title, a sentence and the form (AC3.1)", () => {
-		render(<PortholeSignIn comesFromIsland isOpaque={false} />)
+		render(<PortholeSignIn comesFromIsland />)
 
 		expect(screen.queryByRole("heading", { level: 1 })).not.toBeNull()
 		expect(screen.queryByText(/^Sign in to .*\.$/)).not.toBeNull()
@@ -33,7 +33,7 @@ describe("PortholeSignIn", () => {
 	})
 
 	it("gives the focus to its title (AC5.2)", () => {
-		render(<PortholeSignIn comesFromIsland isOpaque={false} />)
+		render(<PortholeSignIn comesFromIsland />)
 
 		expect(document.activeElement?.tagName).toBe("H1")
 	})
@@ -41,7 +41,7 @@ describe("PortholeSignIn", () => {
 	it.each(WAYS_BACK)(
 		"goes back in the history with $way, for a Visitor who came from the island (AC4.1, AC4.3)",
 		({ leave }) => {
-			render(<PortholeSignIn comesFromIsland isOpaque={false} />)
+			render(<PortholeSignIn comesFromIsland />)
 
 			leave()
 
@@ -53,7 +53,7 @@ describe("PortholeSignIn", () => {
 	it.each(WAYS_BACK)(
 		"goes to the island with $way, for a Visitor who opened the address directly (AC4.1)",
 		({ leave }) => {
-			render(<PortholeSignIn comesFromIsland={false} isOpaque={false} />)
+			render(<PortholeSignIn comesFromIsland={false} />)
 
 			leave()
 
@@ -63,7 +63,7 @@ describe("PortholeSignIn", () => {
 	)
 
 	it("goes back only once, however many times Escape is pressed (AC4.3)", () => {
-		render(<PortholeSignIn comesFromIsland isOpaque={false} />)
+		render(<PortholeSignIn comesFromIsland />)
 
 		pressEscape()
 		pressEscape()

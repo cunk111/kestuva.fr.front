@@ -165,6 +165,93 @@ test.describe("Address of the sign-in", () => {
 	})
 })
 
+test.describe("Porthole", () => {
+	const picture = (page: Page) => page.getByRole("img", { name: /island/i })
+
+	async function expectPictureInPorthole(page: Page, file: string) {
+		await expect
+			.poll(() =>
+				picture(page).evaluate((element) =>
+					element instanceof HTMLImageElement && element.naturalWidth > 0
+						? new URL(element.currentSrc).pathname
+						: "not a loaded picture",
+				),
+			)
+			.toBe(file)
+	}
+
+	for (const { name, viewport, isBeside } of [
+		{ ...SCREENS[0], isBeside: true },
+		{ ...SCREENS[1], isBeside: false },
+		{ ...SCREENS[2], isBeside: false },
+	]) {
+		test(`shows the Fallback picture of each Theme without the scene, on ${name} (AC2.4, AC5.1)`, async ({
+			page,
+		}) => {
+			await page.emulateMedia({ reducedMotion: "reduce" })
+			await page.setViewportSize(viewport)
+			await page.goto("/")
+
+			for (const theme of THEMES) {
+				await goToSignInIn(page, theme)
+
+				await expectPictureInPorthole(
+					page,
+					`/fallback/${theme.toLowerCase()}-portrait.webp`,
+				)
+				await expectNoViolation(page)
+			}
+			const porthole = await boxOf(picture(page))
+			const form = await boxOf(page.getByRole("region"))
+			expect(porthole.width).toBeCloseTo(porthole.height, 0)
+			if (isBeside) {
+				expect(form.x + form.width).toBeLessThanOrEqual(porthole.x)
+			} else {
+				expect(porthole.y + porthole.height).toBeLessThanOrEqual(form.y)
+			}
+			// The veil is opaque around it, and nothing is over its middle.
+			const middle = porthole.y + porthole.height / 2
+			const [inside, outside] = [
+				await colourAt(page, porthole.x + porthole.width / 2, middle),
+				await colourAt(page, porthole.x - 8, middle),
+			]
+			expect(inside).not.toBe(outside)
+		})
+	}
+
+	test("shows the Fallback picture until the scene is ready (AC5.1)", async ({
+		page,
+	}) => {
+		await holdGraphicScene(page)
+		await page.emulateMedia({ reducedMotion: "no-preference" })
+		await page.goto("/sign-in")
+
+		await expectPictureInPorthole(
+			page,
+			await page
+				.locator("[data-theme]")
+				.evaluate(
+					({ dataset }) =>
+						`/fallback/${dataset.theme?.toLowerCase()}-portrait.webp`,
+				),
+		)
+		await expect(page.getByRole("status")).toHaveCount(0)
+	})
+
+	test("leaves the whole page to the form when it is enlarged by 400 % (AC5.3)", async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion: "reduce" })
+		await page.setViewportSize({ width: 320, height: 256 })
+		await page.goto("/sign-in")
+
+		await expect(title(page)).toBeFocused()
+		await expect(picture(page)).toHaveCount(0)
+		await button(page, "Not now").scrollIntoViewIfNeeded()
+		await expect(button(page, "Not now")).toBeInViewport({ ratio: 1 })
+	})
+})
+
 test.describe("Look of the form", () => {
 	// Up to 48 screenshots a test.
 	test.describe.configure({ timeout: 90_000 })
