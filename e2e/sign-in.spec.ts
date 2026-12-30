@@ -97,6 +97,8 @@ test.describe("Address of the sign-in", () => {
 		await expect(title(page)).toBeFocused()
 		await expect(page).toHaveTitle("Sign in to Kestuv'Island")
 		await page.keyboard.press("Tab")
+		await expect(button(page, "Use the Demo User")).toBeFocused()
+		await page.keyboard.press("Tab")
 		await expect(email(page)).toBeFocused()
 		await expect(themeToggle(page)).toHaveCount(0)
 		await expect(button(page, "Pause animation")).toHaveCount(0)
@@ -256,7 +258,7 @@ test.describe("Look of the form", () => {
 	// Up to 48 screenshots a test.
 	test.describe.configure({ timeout: 90_000 })
 	// High enough for the whole form.
-	test.use({ viewport: { width: 480, height: 640 } })
+	test.use({ viewport: { width: 480, height: 720 } })
 
 	for (const { name, viewport } of SCREENS) {
 		for (const theme of THEMES) {
