@@ -6,9 +6,36 @@ The Next.js front of kestuva.fr. Specs, plans, ADRs and the API contract live in
 
 Requires Bun 1.5 (see `packageManager` in `package.json`).
 
+The API contract is a package on GitHub Packages, which asks for a token even to read, so `bun install` fails without one. On GitHub, create a personal access token (classic) with `read:packages` only. Then add this line to `~/.npmrc`, in your home folder and never in a repository:
+
+```
+//npm.pkg.github.com/:_authToken=YOUR_TOKEN
+```
+
 ```sh
 bun install
+cp .env.example .env
 bun run dev
 ```
 
+The site then opens on http://localhost:3000. Without [the back](https://github.com/cunk111/kestuva.fr.back), it works as for a Visitor, and nobody can sign in. The browser never calls the back itself: `src/proxy.ts` relays four routes from `/api`.
+
 Other commands: `bun run lint`, `bun run typecheck`, `bun run test`, `bun run build`.
+
+## End-to-end tests
+
+`bun run test:e2e` builds the site and starts the image of the back, with an empty database, in Podman. On a Mac, start its machine first: `podman machine start`. Reading the image asks for the same token, once:
+
+```sh
+podman login ghcr.io --username YOUR_GITHUB_NAME
+```
+
+The version of the back is in `scripts/start-test-back.sh`. To try another one, build it in its repository, then run `BACK_IMAGE=kestuva-back:try bun run test:e2e`.
+
+## The image
+
+```sh
+podman build --secret id=npmrc,src=$HOME/.npmrc --tag kestuva-front:try --file Containerfile .
+```
+
+It needs `BACK_URL` when it runs, not when it is built.
