@@ -6,10 +6,12 @@
       "name": "kestuva.fr.front",
       "dependencies": {
         "@base-ui/react": "1.10.0",
+        "@cunk111/kestuva-contract": "1.0.0",
         "@react-three/fiber": "9.8.2",
         "class-variance-authority": "0.7.1",
         "cn": "0.5.2",
         "next": "16.5.3",
+        "openapi-fetch": "0.17.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "three": "0.188.0",
@@ -80,6 +82,8 @@
     "@biomejs/cli-win32-arm64": ["@biomejs/cli-win32-arm64@2.6.11", "", { "os": "win32", "cpu": "arm64" }, "sha512-Ihg71B52msrK8ioEQFGtnlRl5h0UFqaJCyJ/sbfzm2WgKVyg9oLQjHvDkKIhy+2okRWhwpWxwi485PbhO5wh0g=="],
 
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.11", "", { "os": "win32", "cpu": "x64" }, "sha512-437Nx3EftvyX0c6HwOPmtehmgjLR5sROsNEilp7sb+6rUmYPTjItsC6AG+Cuhp/xbgi0deMQ9+lyo1CKvxwHJQ=="],
+
+    "@cunk111/kestuva-contract": ["@cunk111/kestuva-contract@1.0.0", "https://npm.pkg.github.com/download/@cunk111/kestuva-contract/1.0.0/2aca2e26ba94837d2291c58198043862804cd0a7", {}, "sha512-QnWn6WV4aUlBmdnCQhy/gf0/9KwN7MesoVGphxCQOwG+K22vBaIHMmeMZeTtWdUXHtlMqhZ2eSBc9pgfCSwewQ=="],
 
     "@dimforge/rapier3d-compat": ["@dimforge/rapier3d-compat@0.21.0", "", {}, "sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA=="],
 
@@ -480,6 +484,10 @@
     "next": ["next@16.5.3", "", { "dependencies": { "@next/env": "16.5.3", "@next/safe-image-optimization": "0.0.5", "@swc/helpers": "0.5.24", "baseline-browser-mapping": "^2.9.19", "caniuse-lite": "^1.0.30001579", "postcss": "8.5.23", "styled-jsx": "5.1.6" }, "optionalDependencies": { "@next/swc-darwin-arm64": "16.5.3", "@next/swc-darwin-x64": "16.5.3", "@next/swc-linux-arm64-gnu": "16.5.3", "@next/swc-linux-arm64-musl": "16.5.3", "@next/swc-linux-x64-gnu": "16.5.3", "@next/swc-linux-x64-musl": "16.5.3", "@next/swc-win32-arm64-msvc": "16.5.3", "@next/swc-win32-x64-msvc": "16.5.3", "sharp": "^0.35.6" }, "peerDependencies": { "@opentelemetry/api": "^1.1.0", "@playwright/test": "^1.51.1", "babel-plugin-react-compiler": "*", "react": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0", "react-dom": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0", "sass": "^1.3.0" }, "optionalPeers": ["@opentelemetry/api", "@playwright/test", "babel-plugin-react-compiler", "sass"], "bin": { "next": "./dist/bin/next" } }, "sha512-B70cRnJcU6bYtTNOp3dA2kQypTQ1hLvqUvKqK/nsuRDXOj6dMpsC3KLk2AFCE3ZAM22/9ZRRbnOkuonQN4k1tA=="],
 
     "obug": ["obug@3.0.0", "", {}, "sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw=="],
+
+    "openapi-fetch": ["openapi-fetch@0.17.0", "", { "dependencies": { "openapi-typescript-helpers": "^0.1.0" } }, "sha512-PsbZR1wAPcG91eEthKhN+Zn92FMHxv+/faECIwjXdxfTODGSGegYv0sc1Olz+HYPvKOuoXfp+0pA2XVt2cI0Ig=="],
+
+    "openapi-typescript-helpers": ["openapi-typescript-helpers@0.1.0", "", {}, "sha512-OKTGPthhivLw/fHz6c3OPtg72vi86qaMlqbJuVJ23qOvQ+53uw1n7HdmkJFibloF7QEjDrDkzJiOJuockM/ljw=="],
 
     "parse5": ["parse5@8.1.1", "", { "dependencies": { "entities": "^9.0.0" } }, "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w=="],
 
