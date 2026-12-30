@@ -1,0 +1,50 @@
+{
+	"SignIn": {
+		"pageTitle": "Sign in to Kestuv'Island",
+		"title": "Come ashore",
+		"invitation": "Sign in to pick up where you left off.",
+		"useDemoUser": "Use the Demo User",
+		"email": "Email",
+		"emailMissing": "Enter your email address.",
+		"password": "Password",
+		"passwordMissing": "Enter your password.",
+		"show": "Show",
+		"showPassword": "Show password",
+		"hide": "Hide",
+		"hidePassword": "Hide password",
+		"signIn": "Sign in",
+		"signingIn": "Signing in…",
+		"leave": "Not now",
+		"close": "Back to the island",
+		"wrongCredentials": "The email or the password is wrong.",
+		"tooManyAttempts": "Too many attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+		"noAnswer": "The site is not answering. Try again in a moment."
+	},
+	"Menu": {
+		"name": "Menu",
+		"wait": "One moment…",
+		"signIn": "Sign in",
+		"signOut": "Sign out",
+		"signingOut": "Signing out…",
+		"signedOut": "You are signed out.",
+		"stillSignedIn": "You are still signed in. Try again."
+	},
+	"Theme": {
+		"name": "Theme",
+		"Day": "Day",
+		"Dusk": "Dusk",
+		"Night": "Night"
+	},
+	"Landing": {
+		"loading": "Loading",
+		"pause": "Pause animation",
+		"view": "View of the island: turn and tilt it with the arrow keys",
+		"touchHint": "Tap near an edge to look around",
+		"mouseHint": "Click near an edge or use the arrow keys to look around"
+	},
+	"Scene": {
+		"Day": "A small pirate island by day: a volcano with bubbling lava and a little smoke at its top, a waterfall that runs down its side into a small lake edged with bushes, a wooden dock that reaches out over the sea, {view, select, moving {a red seaplane circling the island, a red, blue and yellow parrot flying around the volcano} other {a red seaplane flying over the sea}}, a wooden hut with a thatched roof and a black flag, palm trees, a hammock hung between two of them, an open treasure chest full of gold, an unlit campfire and hermit crabs on a sandy beach, surrounded by a turquoise sea. Beside it float the words \"{quote}\", by {author}.",
+		"Dusk": "A small pirate island at dusk, under an orange sky{view, select, moving {, with the last sliver of the sun sinking into the sea} other {}}: a volcano with glowing, bubbling lava and a little smoke at its top, a waterfall that runs down its side into a small lake edged with bushes, a wooden dock that reaches out over the sea, {view, select, moving {a red seaplane coming in to land and moor at the dock} other {a red seaplane moored at the dock}}, a wooden hut with a thatched roof and a black flag, palm trees, a hammock hung between two of them, an open treasure chest full of gold, a burning campfire that lights the sand and hermit crabs on the beach, surrounded by a purple sea with orange reflections. Beside it float the words \"{quote}\", by {author}.",
+		"Night": "A small pirate island at night, under the stars{moon, select, none {} full {, with a full moon low over the sea} waxingGibbous {, with a waxing gibbous moon low over the sea} waxingHalf {, with a waxing half moon low over the sea} waxingCrescent {, with a waxing crescent moon low over the sea} thinWaxingCrescent {, with a thin waxing crescent moon low over the sea} waningGibbous {, with a waning gibbous moon low over the sea} waningHalf {, with a waning half moon low over the sea} waningCrescent {, with a waning crescent moon low over the sea} other {, with a thin waning crescent moon low over the sea}}: a volcano with glowing, bubbling lava and a little smoke at its top, a waterfall that runs down its side into a small lake edged with bushes, a wooden dock that reaches out over the sea, a red seaplane moored at the dock, a wooden hut with a thatched roof and a black flag, \"zzzz\" rising from its window, palm trees, a hammock hung between two of them, an open treasure chest full of gold, an unlit campfire and hermit crabs on a sandy beach, surrounded by a dark blue sea. Beside it float the words \"{quote}\", by {author}."
+	}
+}

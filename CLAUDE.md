@@ -20,5 +20,6 @@ Next.js 16 on Bun 1, TypeScript 7 strict, Tailwind CSS 4, shadcn/ui, Biome 2, Vi
 
 ## Rules
 
+- Put every text of the site in `messages/en.json`, not in a component (ADR 0009).
 - Read only the spec, plan and task you are working on, in `../kestuva.fr.specs/specs/`.
 - Do not start subagents without Tom's approval.

@@ -1,6 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import {
 	type CSSProperties,
 	type ReactNode,
@@ -57,6 +58,7 @@ export function PortholeSignIn({
 	picture,
 }: PortholeSignInProps) {
 	const router = useRouter()
+	const t = useTranslations("SignIn")
 	const { user, setUser } = useSession()
 	const [layout, setLayout] = useState<PortholeLayout>()
 	const title = useRef<HTMLHeadingElement>(null)
@@ -146,11 +148,9 @@ export function PortholeSignIn({
 						tabIndex={-1}
 						className={`${titleFont.className} text-[2.75rem] leading-none tracking-tight outline-none min-[1100px]:text-[3.875rem]`}
 					>
-						Come ashore
+						{t("title")}
 					</h1>
-					<p className="mt-3 mb-6 text-lg">
-						Sign in to pick up where you left off.
-					</p>
+					<p className="mt-3 mb-6 text-lg">{t("invitation")}</p>
 					<SignInForm onSignedIn={setUser} onLeave={leave} />
 				</div>
 			</section>

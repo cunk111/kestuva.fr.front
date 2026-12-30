@@ -1,5 +1,7 @@
 import localFont from "next/font/local"
+import { NextIntlClientProvider } from "next-intl"
 import { SessionProvider } from "@/features/session/session-provider"
+import { LANGUAGE, MESSAGES } from "@/i18n/language"
 import "./globals.css"
 
 const figtree = localFont({
@@ -10,9 +12,11 @@ const figtree = localFont({
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
 	return (
-		<html lang="en" className={figtree.variable}>
+		<html lang={LANGUAGE} className={figtree.variable}>
 			<body>
-				<SessionProvider>{children}</SessionProvider>
+				<NextIntlClientProvider locale={LANGUAGE} messages={MESSAGES}>
+					<SessionProvider>{children}</SessionProvider>
+				</NextIntlClientProvider>
 			</body>
 		</html>
 	)

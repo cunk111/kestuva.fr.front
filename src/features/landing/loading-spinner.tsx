@@ -1,12 +1,14 @@
+import { useTranslations } from "next-intl"
 import { SleepBubbles } from "./sleep-bubbles"
 
 const LABEL_ID = "loading-spinner-label"
 
 export function LoadingSpinner() {
+	const t = useTranslations("Landing")
 	return (
 		<div role="status" aria-labelledby={LABEL_ID} className="relative size-40">
 			<span id={LABEL_ID} className="sr-only">
-				Loading
+				{t("loading")}
 			</span>
 			<div
 				data-testid="spinner-ring"

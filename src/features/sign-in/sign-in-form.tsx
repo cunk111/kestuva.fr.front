@@ -1,10 +1,12 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { type FormEvent, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Message } from "@/components/ui/message"
 import { TextField } from "@/components/ui/text-field"
 import type { User } from "@/features/session/who-is-there"
+import type { Translator } from "@/i18n/translator"
 import { createSiteClient } from "@/lib/back-client"
 import { askForDemoUser, askToSignIn, type Refusal } from "./ask-to-sign-in"
 
@@ -13,18 +15,19 @@ type SignInFormProps = {
 	onLeave: () => void
 }
 
-function describeRefusal(refusal: Refusal): string {
+function describeRefusal(t: Translator<"SignIn">, refusal: Refusal): string {
 	switch (refusal.reason) {
 		case "wrong-credentials":
-			return "The email or the password is wrong."
+			return t("wrongCredentials")
 		case "too-many-attempts":
-			return `Too many attempts. Try again in ${refusal.minutes} ${refusal.minutes === 1 ? "minute" : "minutes"}.`
+			return t("tooManyAttempts", { minutes: refusal.minutes })
 		case "no-answer":
-			return "The site is not answering. Try again in a moment."
+			return t("noAnswer")
 	}
 }
 
 export function SignInForm({ onSignedIn, onLeave }: SignInFormProps) {
+	const t = useTranslations("SignIn")
 	const email = useRef<HTMLInputElement>(null)
 	const password = useRef<HTMLInputElement>(null)
 	const signInButton = useRef<HTMLButtonElement>(null)
@@ -113,44 +116,44 @@ export function SignInForm({ onSignedIn, onLeave }: SignInFormProps) {
 				>
 					<path d="M9 2.7A7 7 0 0 0 5 9v6a7 7 0 0 0 14 0V9a7 7 0 0 0-4-6.3M12 2v7" />
 				</svg>
-				Use the Demo User
+				{t("useDemoUser")}
 			</Button>
 			<TextField
 				ref={email}
-				label="Email"
+				label={t("email")}
 				name="email"
 				type="email"
 				autoComplete="username"
-				message={isEmailMissing ? "Enter your email address." : undefined}
+				message={isEmailMissing ? t("emailMissing") : undefined}
 				onChange={() => setIsEmailMissing(false)}
 			/>
 			<TextField
 				ref={password}
-				label="Password"
+				label={t("password")}
 				name="password"
 				type={isPasswordShown ? "text" : "password"}
 				autoComplete="current-password"
 				// Once shown, it is a text like any other for the browser, which would correct it.
 				autoCapitalize="none"
 				spellCheck={false}
-				message={isPasswordMissing ? "Enter your password." : undefined}
+				message={isPasswordMissing ? t("passwordMissing") : undefined}
 				onChange={() => setIsPasswordMissing(false)}
 				className="pr-20"
 			>
 				<button
 					type="button"
-					aria-label={isPasswordShown ? "Hide password" : "Show password"}
+					aria-label={t(isPasswordShown ? "hidePassword" : "showPassword")}
 					onClick={() => setIsPasswordShown((isShown) => !isShown)}
 					className="absolute top-1 right-1 h-11 min-w-11 cursor-pointer rounded-full px-4 font-semibold text-[0.9375rem] hover:bg-glass-solid focus-visible:outline-3 focus-visible:outline-glass-ink focus-visible:outline-solid"
 				>
-					{isPasswordShown ? "Hide" : "Show"}
+					{t(isPasswordShown ? "hide" : "show")}
 				</button>
 			</TextField>
 			<div className="mt-1 flex flex-wrap gap-3">
 				{/* Always there, even empty: screen readers announce what changes in it (AC5.1). */}
 				<div role="alert" className="basis-full empty:-mb-3">
 					{refusal !== undefined && (
-						<Message>{describeRefusal(refusal)}</Message>
+						<Message>{describeRefusal(t, refusal)}</Message>
 					)}
 				</div>
 				<Button
@@ -166,14 +169,14 @@ export function SignInForm({ onSignedIn, onLeave }: SignInFormProps) {
 								aria-hidden="true"
 								className="mr-2.5 size-4.5 animate-spin rounded-full border-[2.5px] border-current border-t-transparent motion-reduce:animate-none"
 							/>
-							Signing in…
+							{t("signingIn")}
 						</>
 					) : (
-						"Sign in"
+						t("signIn")
 					)}
 				</Button>
 				<Button variant="secondary" onClick={onLeave}>
-					Not now
+					{t("leave")}
 				</Button>
 			</div>
 		</form>

@@ -2,6 +2,7 @@
 
 import { Menu } from "@base-ui/react/menu"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Message } from "@/components/ui/message"
@@ -15,14 +16,13 @@ const ENTRY =
 
 type SigningOut = "not asked" | "waiting" | "done" | "failed"
 
-const FAILURE = "You are still signed in. Try again."
-
 type SiteMenuProps = {
 	// When the Visitor comes back from another part of the site, the focus is again where it was (AC5.2).
 	takesFocus: boolean
 }
 
 export function SiteMenu({ takesFocus }: SiteMenuProps) {
+	const t = useTranslations("Menu")
 	const button = useRef<HTMLButtonElement>(null)
 	// Inside the page and not at its end, to have the colours of the Theme.
 	const place = useRef<HTMLDivElement>(null)
@@ -67,7 +67,7 @@ export function SiteMenu({ takesFocus }: SiteMenuProps) {
 				<Menu.Trigger
 					ref={button}
 					render={<Button variant="secondary" size="icon" />}
-					aria-label="Menu"
+					aria-label={t("name")}
 					className="absolute top-4 right-4 z-10 shadow-lg data-popup-open:bg-glass-solid"
 				>
 					<svg
@@ -89,7 +89,7 @@ export function SiteMenu({ takesFocus }: SiteMenuProps) {
 							{user === undefined && (
 								// An entry that changes under the finger would do something else than what was chosen.
 								<Menu.Item disabled className={ENTRY}>
-									One moment…
+									{t("wait")}
 								</Menu.Item>
 							)}
 							{user === null && (
@@ -98,7 +98,7 @@ export function SiteMenu({ takesFocus }: SiteMenuProps) {
 									render={<Link href="/sign-in" />}
 									className={ENTRY}
 								>
-									Sign in
+									{t("signIn")}
 								</Menu.LinkItem>
 							)}
 							{user && (
@@ -111,14 +111,14 @@ export function SiteMenu({ takesFocus }: SiteMenuProps) {
 										onClick={signOut}
 										className={ENTRY}
 									>
-										{signingOut === "waiting" ? "Signing out…" : "Sign out"}
+										{t(signingOut === "waiting" ? "signingOut" : "signOut")}
 									</Menu.Item>
 								</Menu.Group>
 							)}
 							{signingOut === "failed" && (
 								// The colour of a failure needs more than the glass of the Menu to be read over any scene.
 								<div className="mt-1.5 rounded-[1.25rem] bg-glass-solid px-4 py-2.5">
-									<Message>{FAILURE}</Message>
+									<Message>{t("stillSignedIn")}</Message>
 								</div>
 							)}
 						</Menu.Popup>
@@ -127,8 +127,8 @@ export function SiteMenu({ takesFocus }: SiteMenuProps) {
 			</Menu.Root>
 			{/* Here and not in the Menu, which can only hold entries. Always there, so that a change is announced. */}
 			<p role="alert" className="sr-only">
-				{signingOut === "failed" && FAILURE}
-				{signingOut === "done" && "You are signed out."}
+				{signingOut === "failed" && t("stillSignedIn")}
+				{signingOut === "done" && t("signedOut")}
 			</p>
 		</div>
 	)

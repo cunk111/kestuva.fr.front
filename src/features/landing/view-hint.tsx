@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
 import { EdgeHalo } from "./edge-halo"
 import { hasSeenViewHint, rememberViewHint } from "./seen-hint"
@@ -18,6 +19,7 @@ export function ViewHint({
 	// The Pause toggle stops the lights too: they move for more than 5 seconds (WCAG 2.2.2).
 	isPaused: boolean
 }) {
+	const t = useTranslations("Landing")
 	const [isShown, setIsShown] = useState(() => !hasSeenViewHint())
 
 	useEffect(() => {
@@ -41,12 +43,8 @@ export function ViewHint({
 				// higher: the name of a Theme shows in between (plan 008, D10).
 				className="glass-blur inset-ring-[1.5px] inset-ring-glass-edge pointer-events-none absolute bottom-28 pointer-coarse:bottom-22 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full bg-glass-reading px-4 py-2 text-center text-[0.9375rem] text-glass-ink shadow-lg lg:right-4 lg:left-auto lg:translate-x-0"
 			>
-				<span className="hidden pointer-coarse:inline">
-					Tap near an edge to look around
-				</span>
-				<span className="pointer-coarse:hidden">
-					Click near an edge or use the arrow keys to look around
-				</span>
+				<span className="hidden pointer-coarse:inline">{t("touchHint")}</span>
+				<span className="pointer-coarse:hidden">{t("mouseHint")}</span>
 			</p>
 		</>
 	)

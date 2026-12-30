@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react"
+import { act, cleanup, screen } from "@testing-library/react"
 import { StrictMode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { render } from "@/i18n/testing/render"
 import { ViewHint } from "./view-hint"
 
 // The lights have no name: they are hidden from screen readers.
@@ -33,7 +34,11 @@ describe("ViewHint", () => {
 
 	it("is not shown again at the next visit (AC3.7)", () => {
 		// React's strict mode, on in development, runs the effects twice: that is not a second visit.
-		render(<ViewHint theme="Day" isPaused={false} />, { wrapper: StrictMode })
+		render(
+			<StrictMode>
+				<ViewHint theme="Day" isPaused={false} />
+			</StrictMode>,
+		)
 		expect(hint()).not.toBeNull()
 		cleanup()
 

@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useEffect, useRef, useState } from "react"
 import { useSession } from "@/features/session/session-provider"
 import {
@@ -63,6 +64,8 @@ function drawCloud(now: Date, timeZone: string) {
 }
 
 export function LandingView() {
+	const t = useTranslations("Landing")
+	const sceneTexts = useTranslations("Scene")
 	const isSigningIn = usePathname() === "/sign-in"
 	// Whether the island was shown before the sign-in: going back then leads to it (plan 007, D5).
 	const [hasShownIsland, setHasShownIsland] = useState(!isSigningIn)
@@ -209,8 +212,7 @@ export function LandingView() {
 						{...(isReady && !isSigningIn
 							? {
 									role: "application",
-									"aria-label":
-										"View of the island: turn and tilt it with the arrow keys",
+									"aria-label": t("view"),
 									tabIndex: 0,
 								}
 							: {})}
@@ -219,7 +221,10 @@ export function LandingView() {
 							className="absolute inset-0"
 							// Before the first picture is drawn, there is nothing to describe yet.
 							{...(isReady && theme !== undefined
-								? { role: "img", "aria-label": describeScene(theme, sky) }
+								? {
+										role: "img",
+										"aria-label": describeScene(sceneTexts, theme, sky),
+									}
 								: { "aria-hidden": true })}
 						>
 							{theme !== undefined &&
