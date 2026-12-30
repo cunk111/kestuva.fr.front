@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import type { Theme } from "./theme/theme"
+import type { Theme } from "@/features/theme/theme"
 import { ThemePicture } from "./theme-picture"
 
 const THEMES: readonly Theme[] = ["Day", "Dusk", "Night"]

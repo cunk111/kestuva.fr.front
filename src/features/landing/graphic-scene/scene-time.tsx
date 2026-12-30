@@ -6,7 +6,7 @@ import {
 	useContext,
 	useRef,
 } from "react"
-import type { Theme } from "../theme/theme"
+import type { Theme } from "@/features/theme/theme"
 import { advanceClock, type SceneClock, START_OF_CLOCK } from "./motion"
 
 const SceneClockContext = createContext<RefObject<SceneClock>>({

@@ -1,4 +1,4 @@
-import type { Theme } from "../theme/theme"
+import type { Theme } from "@/features/theme/theme"
 import { WIDE_SCREEN_SETTINGS } from "./quote-settings"
 
 const BEGINNING = "No man"

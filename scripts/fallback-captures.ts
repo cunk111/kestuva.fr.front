@@ -1,4 +1,4 @@
-import type { Theme } from "../src/features/landing/theme/theme"
+import type { Theme } from "../src/features/theme/theme"
 
 export type FallbackCapture = {
 	theme: Theme

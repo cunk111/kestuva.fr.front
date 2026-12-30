@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { resolveSky } from "@/features/theme/resolve-sky"
 import { STEP_SECONDS } from "../../../../e2e/step-time"
 import { FALLBACK_CAPTURES } from "../../../../scripts/fallback-captures"
 import {
@@ -7,7 +8,6 @@ import {
 	WIDE_SCREEN_SETTINGS,
 } from "../quote/quote-settings"
 import { startingAngle } from "../starting-view"
-import { resolveSky } from "../theme/resolve-sky"
 import { STARTING_VIEW } from "../view-angle"
 import { cameraAim } from "./camera-aim"
 import { frameIsland, VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"

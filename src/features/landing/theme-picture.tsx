@@ -1,4 +1,4 @@
-import type { Theme } from "./theme/theme"
+import type { Theme } from "@/features/theme/theme"
 
 const LINES: Readonly<Record<Theme, readonly string[]>> = {
 	Day: [

@@ -3,13 +3,13 @@
 import { Canvas, useFrame } from "@react-three/fiber"
 import { useRef } from "react"
 import { PCFShadowMap } from "three"
+// The sky the scene shows, as opposed to the Sky component that draws it.
+import type { Sky as ResolvedSky } from "@/features/theme/resolve-sky"
+import type { Theme } from "@/features/theme/theme"
 import type { Cloud } from "../cloud-place"
 import type { QuoteWriting } from "../quote/quote-font"
 import { flightCircle, type QuoteSettings } from "../quote/quote-settings"
 import { lightDirection, skyDirection } from "../starting-view"
-// The sky the scene shows, as opposed to the Sky component that draws it.
-import type { Sky as ResolvedSky } from "../theme/resolve-sky"
-import type { Theme } from "../theme/theme"
 import { VERTICAL_FIELD_OF_VIEW_DEGREES } from "./camera-framing"
 import { FloatingQuote } from "./floating-quote"
 import { Island } from "./island"

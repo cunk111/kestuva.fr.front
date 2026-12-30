@@ -1,4 +1,4 @@
-import type { Theme } from "../theme/theme"
+import type { Theme } from "@/features/theme/theme"
 import { QUOTE_WRITING, type QuoteWriting } from "./quote-font"
 import { type QuoteSettings, TALL_SCREEN_SETTINGS } from "./quote-settings"
 import { type QuoteLine, TALL_SCREEN_COLORS } from "./quote-words"

@@ -1,5 +1,5 @@
+import type { Theme } from "@/features/theme/theme"
 import styles from "./edge-halo.module.css"
-import type { Theme } from "./theme/theme"
 
 // Tom judges these colours by eye: the light stands out from the sky and the sea of its Theme, and
 // the arrow from the light.

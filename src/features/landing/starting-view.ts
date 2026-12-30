@@ -3,8 +3,8 @@ import {
 	CALIBRATION_TIME_ZONE,
 	resolveSky,
 	type Sky,
-} from "./theme/resolve-sky"
-import type { Theme } from "./theme/theme"
+} from "@/features/theme/resolve-sky"
+import type { Theme } from "@/features/theme/theme"
 
 // A direction in the Graphic Scene: x to the right of the starting view of spec 001, y up, z
 // towards the viewer.
