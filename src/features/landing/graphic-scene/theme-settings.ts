@@ -1,6 +1,6 @@
+import type { Sky } from "@/features/theme/resolve-sky"
+import type { Theme } from "@/features/theme/theme"
 import type { Direction } from "../starting-view"
-import type { Sky } from "../theme/resolve-sky"
-import type { Theme } from "../theme/theme"
 
 // What a Theme changes in the Graphic Scene (D13). Scene components read these settings and never
 // ask which Theme is active. Directions are designed for the starting view of spec 001; the scene

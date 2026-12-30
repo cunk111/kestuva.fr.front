@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl"
+import type { Theme } from "@/features/theme/theme"
 import { QuoteText } from "./quote/quote-text"
 import { describeScene } from "./scene-description"
-import type { Theme } from "./theme/theme"
 import { useTallScreen } from "./use-tall-screen"
 
 // Taken from the Graphic Scene by scripts/capture-fallback-pictures.ts.

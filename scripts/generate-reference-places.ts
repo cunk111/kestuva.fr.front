@@ -7,7 +7,7 @@ import {
 
 export type FetchText = (url: string) => Promise<string>
 
-const OUTPUT = "src/features/landing/theme/reference-places.ts"
+const OUTPUT = "src/features/theme/reference-places.ts"
 const TZDATA_RELEASE = /^\d{4}[a-z]$/
 
 // The tz maintainers' own repository, tagged at each tzdata release.

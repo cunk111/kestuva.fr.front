@@ -1,9 +1,9 @@
+import type { Theme } from "@/features/theme/theme"
 import {
 	type FlightCircle,
 	flightCircle,
 	TALL_SCREEN_SETTINGS,
 } from "../quote/quote-settings"
-import type { Theme } from "../theme/theme"
 import { cavePoint, FRONT } from "./cave-shape"
 import {
 	type HERMIT_CRABS,

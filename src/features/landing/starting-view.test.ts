@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { resolveSky, type Sky } from "@/features/theme/resolve-sky"
 import {
 	BODY_IN_VIEW,
 	type Direction,
@@ -9,7 +10,6 @@ import {
 	startingAngle,
 	turnToStartingView,
 } from "./starting-view"
-import { resolveSky, type Sky } from "./theme/resolve-sky"
 
 const DEGREE = Math.PI / 180
 const HALF_A_DEGREE = 0.5 * DEGREE

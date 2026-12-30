@@ -1,8 +1,8 @@
 import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
+import type { Theme } from "@/features/theme/theme"
 import { EdgeHalo } from "./edge-halo"
 import { hasSeenViewHint, rememberViewHint } from "./seen-hint"
-import type { Theme } from "./theme/theme"
 
 // Tom adjusts this time by eye (plan 006, D8).
 const SHOWN_MS = 8_000

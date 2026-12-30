@@ -1,7 +1,7 @@
+import type { Sky } from "@/features/theme/resolve-sky"
+import type { Theme } from "@/features/theme/theme"
 import type { Translator } from "@/i18n/translator"
 import { QUOTE, QUOTE_AUTHOR } from "./quote/quote-words"
-import type { Sky } from "./theme/resolve-sky"
-import type { Theme } from "./theme/theme"
 
 // The usual shapes of the moon, from the share of its disc that is lit.
 function moonShape(phase: number) {

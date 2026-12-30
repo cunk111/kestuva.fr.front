@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { moonPhase } from "../src/features/landing/theme/moon-phase"
+import { moonPhase } from "../src/features/theme/moon-phase"
 import {
 	CALIBRATION_INSTANT,
 	CALIBRATION_TIME_ZONE,
 	resolveSky,
 	THINNEST_CRESCENT,
-} from "../src/features/landing/theme/resolve-sky"
-import { resolveTheme } from "../src/features/landing/theme/resolve-theme"
-import type { Theme } from "../src/features/landing/theme/theme"
+} from "../src/features/theme/resolve-sky"
+import { resolveTheme } from "../src/features/theme/resolve-theme"
+import type { Theme } from "../src/features/theme/theme"
 import { FALLBACK_CAPTURES } from "./fallback-captures"
 
 const MINUTE = 60_000

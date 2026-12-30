@@ -10,9 +10,9 @@ import {
 	Object3D,
 	Vector3,
 } from "three"
+import type { Sky as ResolvedSky } from "@/features/theme/resolve-sky"
 import { type Cloud, cloudAt } from "../cloud-place"
 import { type Direction, skyDirection } from "../starting-view"
-import type { Sky as ResolvedSky } from "../theme/resolve-sky"
 import { assemble, between, createRandom, paint, place } from "./low-poly"
 import { useMotion } from "./scene-time"
 import type { ThemeSettings } from "./theme-settings"

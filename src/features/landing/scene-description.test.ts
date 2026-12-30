@@ -1,9 +1,9 @@
 import { createTranslator } from "next-intl"
 import { describe, expect, it } from "vitest"
+import type { Sky } from "@/features/theme/resolve-sky"
+import type { Theme } from "@/features/theme/theme"
 import { LANGUAGE, MESSAGES } from "@/i18n/language"
 import { describeScene as describeWith } from "./scene-description"
-import type { Sky } from "./theme/resolve-sky"
-import type { Theme } from "./theme/theme"
 
 const t = createTranslator({
 	locale: LANGUAGE,

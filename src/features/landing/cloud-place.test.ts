@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
+import { resolveSky } from "@/features/theme/resolve-sky"
 import { type Cloud, cloudAt, placeCloud } from "./cloud-place"
 import { type Direction, skyDirection } from "./starting-view"
-import { resolveSky } from "./theme/resolve-sky"
 
 const DEGREE = Math.PI / 180
 const DRAWS = 5_000

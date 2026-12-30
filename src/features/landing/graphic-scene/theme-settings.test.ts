@@ -1,7 +1,7 @@
 import { Color } from "three"
 import { describe, expect, it } from "vitest"
-import type { Sky } from "../theme/resolve-sky"
-import type { Theme } from "../theme/theme"
+import type { Sky } from "@/features/theme/resolve-sky"
+import type { Theme } from "@/features/theme/theme"
 import { THEME_SETTINGS, themeSettings } from "./theme-settings"
 
 const THEMES: readonly Theme[] = ["Day", "Dusk", "Night"]
