@@ -18,11 +18,13 @@ import styles from "./porthole-sign-in.module.css"
 import { SignInForm } from "./sign-in-form"
 import { titleFont } from "./title-font"
 
+// "opening" while the view goes to the Porthole, and "closing" while it comes back.
 export type SignInPhase = "opening" | "open" | "closing"
 
 type PortholeSignInProps = {
-	phase?: SignInPhase
-	screen?: RefObject<HTMLDivElement | null>
+	phase: SignInPhase
+	// Receives --journey with every picture of the trip, from 0, the whole island, to 1.
+	screen: RefObject<HTMLDivElement | null>
 	// Whether the page before this one, in the history of the browser, is the island.
 	comesFromIsland: boolean
 	// Shown in the Porthole when the Graphic Scene is not behind it.
@@ -45,12 +47,13 @@ function styleOf(layout: PortholeLayout): CSSProperties {
 
 // The sign-in, over the whole island, which shows through the Porthole.
 export function PortholeSignIn({
+	phase,
+	screen,
 	comesFromIsland,
 	picture,
 }: PortholeSignInProps) {
 	const router = useRouter()
 	const { user, setUser } = useSession()
-	const screen = useRef<HTMLDivElement>(null)
 	const [layout, setLayout] = useState<PortholeLayout>()
 	const title = useRef<HTMLHeadingElement>(null)
 	const isLeaving = useRef(false)
@@ -66,11 +69,21 @@ export function PortholeSignIn({
 		measure()
 		window.addEventListener("resize", measure)
 		return () => window.removeEventListener("resize", measure)
-	}, [])
+	}, [screen])
 
 	// The title rather than the first field: on a phone, a field would open the keyboard at once
 	// (plan 007, D9).
-	useEffect(() => title.current?.focus(), [])
+	useEffect(() => {
+		if (phase === "open") {
+			title.current?.focus()
+		}
+	}, [phase])
+
+	const isLeft = phase === "closing"
+	useEffect(() => {
+		// The Visitor can come back before the way back is over.
+		isLeaving.current = isLeft
+	}, [isLeft])
 
 	const leave = useCallback(() => {
 		// The address changes a moment later: a second press would go back once more, out of the site.
@@ -88,27 +101,39 @@ export function PortholeSignIn({
 	// Nothing to do here for a User (AC1.1), also when Forward or another tab brings them back (AC1.6).
 	const isSignedIn = user !== undefined && user !== null
 	useEffect(() => {
-		if (isSignedIn) {
+		if (isSignedIn && !isLeft) {
 			leave()
 		}
-	}, [isSignedIn, leave])
+	}, [isSignedIn, isLeft, leave])
 
 	return (
 		<div
 			ref={screen}
-			className="absolute inset-0 z-20 text-glass-ink"
+			className={`${styles.screen} absolute inset-0 z-20 text-glass-ink`}
+			// On the way back, the controls of the Landing page are there again, under the veil that goes away.
+			inert={isLeft}
+			data-phase={phase}
 			data-side-by-side={layout?.isStacked === false ? "" : undefined}
 			style={layout && styleOf(layout)}
 		>
 			<div aria-hidden="true" className={styles.veil} />
 			{layout !== undefined && layout.diameter > 0 && (
-				<div className={styles.porthole}>{picture}</div>
+				<div className={styles.porthole}>
+					{picture}
+					<div className={styles.rim} />
+					<div className={styles.filled} />
+					<div className={styles.halo} />
+					<div className={styles.tail} />
+					<div className={styles.head} />
+				</div>
 			)}
 			<section
 				aria-labelledby="sign-in-title"
+				// Until the view has stopped, there is nothing to use or to read.
+				inert={phase !== "open"}
 				// Only the form scrolls, so its words never pass over the Porthole. The padding leaves room for the
 				// ring around the control that has the focus.
-				className="absolute top-(--form-top) bottom-0 left-[calc(var(--form-left)-1rem)] w-[calc(var(--form-width)+2rem)] overflow-y-auto px-4"
+				className={`${styles.form} absolute top-(--form-top) bottom-0 left-[calc(var(--form-left)-1rem)] w-[calc(var(--form-width)+2rem)] overflow-y-auto px-4`}
 			>
 				<div className="flex min-h-full flex-col pt-2 pb-6 side-by-side:justify-center side-by-side:py-6">
 					<h1
@@ -125,7 +150,7 @@ export function PortholeSignIn({
 					<SignInForm onSignedIn={setUser} onLeave={leave} />
 				</div>
 			</section>
-			<CloseSignIn onClose={leave} />
+			{!isLeft && <CloseSignIn onClose={leave} />}
 		</div>
 	)
 }

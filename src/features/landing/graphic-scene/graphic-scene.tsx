@@ -44,11 +44,13 @@ export function GraphicScene({
 	steps,
 	tilts,
 	isAtPorthole,
+	isTravelling,
 	showsQuote,
 	quoteSettings,
 	quoteWriting,
 	onReady,
 	onMove,
+	onTravel,
 }: {
 	theme: Theme
 	sky: ResolvedSky
@@ -60,6 +62,8 @@ export function GraphicScene({
 	tilts: number
 	// Whether the island is in the Porthole of the sign-in, where the view stands still.
 	isAtPorthole: boolean
+	// Whether it goes there and back in a trip, rather than at once.
+	isTravelling: boolean
 	// Whether the words of the Quote stand in the scene: on a tall screen, they are text of the page.
 	showsQuote: boolean
 	quoteSettings: QuoteSettings
@@ -67,6 +71,8 @@ export function GraphicScene({
 	onReady: () => void
 	// Called when the Visitor moves the view with a drag, a tap or a click.
 	onMove: () => void
+	// Called with every picture of a trip, from 0, the whole island, to 1, the island in the Porthole.
+	onTravel: (framing: number) => void
 }) {
 	const settings = themeSettings(theme, sky)
 	const body = skyDirection(theme, sky)
@@ -89,7 +95,9 @@ export function GraphicScene({
 				tilts={tilts}
 				isPaused={isPaused}
 				isAtPorthole={isAtPorthole}
+				isTravelling={isTravelling}
 				onMove={onMove}
+				onTravel={onTravel}
 			/>
 			<SceneTime theme={theme} isPaused={isPaused}>
 				<Sky settings={settings} sky={sky} direction={body} cloud={cloud} />

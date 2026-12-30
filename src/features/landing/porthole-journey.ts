@@ -22,29 +22,60 @@ export type JourneyMoment = {
 	isOver: boolean
 }
 
-const NO_TRIP: Journey = {
-	isGoing: false,
-	elapsed: 0,
-	seconds: 0,
-	fromAngle: 0,
-	turn: 0,
-	fromHeight: 0,
-	toHeight: 0,
-	fromFraming: 0,
+const FULL_TURN = 2 * Math.PI
+// A shorter turn would hardly be seen: the view then makes a full one more.
+const SHORTEST_TURN = FULL_TURN / 4
+const SHORTEST_SECONDS = 1.9
+const MORE_SECONDS_PER_TURN = 1.1
+const RETURN_SECONDS = 0.9
+
+// Starts and stops without a jolt.
+function ease(share: number) {
+	return share ** 3 * (share * (share * 6 - 15) + 10)
 }
 
+// The view finishes its turn, faster, and stops where it faces the hut: the angle 0.
 export function goToPorthole(
-	_view: View,
-	_framing: number,
-	_toHeight: number,
+	view: View,
+	framing: number,
+	toHeight: number,
 ): Journey {
-	return NO_TRIP
+	const left = (FULL_TURN - view.angle) % FULL_TURN
+	const turn = left < SHORTEST_TURN ? left + FULL_TURN : left
+	return {
+		isGoing: true,
+		elapsed: 0,
+		seconds: SHORTEST_SECONDS + (MORE_SECONDS_PER_TURN * turn) / FULL_TURN,
+		fromAngle: view.angle,
+		turn,
+		fromHeight: view.height,
+		toHeight,
+		fromFraming: framing,
+	}
 }
 
-export function leavePorthole(_view: View, _framing: number): Journey {
-	return NO_TRIP
+// The view stays where it is, and the island comes back to the middle of the screen.
+export function leavePorthole(view: View, framing: number): Journey {
+	return {
+		isGoing: false,
+		elapsed: 0,
+		seconds: RETURN_SECONDS,
+		fromAngle: view.angle,
+		turn: 0,
+		fromHeight: view.height,
+		toHeight: view.height,
+		fromFraming: framing,
+	}
 }
 
-export function momentOf(_journey: Journey): JourneyMoment {
-	return { angle: 0, height: 0, framing: 0, isOver: true }
+export function momentOf(journey: Journey): JourneyMoment {
+	const isOver = journey.elapsed >= journey.seconds
+	const done = isOver ? 1 : ease(journey.elapsed / journey.seconds)
+	const toFraming = journey.isGoing ? 1 : 0
+	return {
+		angle: (journey.fromAngle + journey.turn * done) % FULL_TURN,
+		height: journey.fromHeight + (journey.toHeight - journey.fromHeight) * done,
+		framing: journey.fromFraming + (toFraming - journey.fromFraming) * done,
+		isOver,
+	}
 }
