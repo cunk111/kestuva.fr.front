@@ -1,6 +1,7 @@
 import localFont from "next/font/local"
 import { NextIntlClientProvider } from "next-intl"
 import { SessionProvider } from "@/features/session/session-provider"
+import { ThemeProvider } from "@/features/theme/theme-provider"
 import { LANGUAGE, MESSAGES } from "@/i18n/language"
 import "./globals.css"
 
@@ -15,7 +16,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 		<html lang={LANGUAGE} className={figtree.variable}>
 			<body>
 				<NextIntlClientProvider locale={LANGUAGE} messages={MESSAGES}>
-					<SessionProvider>{children}</SessionProvider>
+					<SessionProvider>
+						<ThemeProvider>{children}</ThemeProvider>
+					</SessionProvider>
 				</NextIntlClientProvider>
 			</body>
 		</html>
