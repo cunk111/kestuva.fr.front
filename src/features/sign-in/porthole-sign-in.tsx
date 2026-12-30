@@ -107,7 +107,7 @@ export function PortholeSignIn({
 					<p className="mt-3 mb-8 text-lg">
 						Sign in to pick up where you left off.
 					</p>
-					<SignInForm onLeave={leave} />
+					<SignInForm onSignedIn={() => {}} onLeave={leave} />
 				</div>
 			</section>
 			<CloseSignIn onClose={leave} />

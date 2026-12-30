@@ -4,6 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { PortholeSignIn } from "./porthole-sign-in"
 
 const router = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn() }))
+const session = vi.hoisted(() => ({
+	user: undefined as { name: string } | null | undefined,
+	setUser: vi.fn(),
+}))
+vi.mock("@/features/session/session-provider", () => ({
+	useSession: () => session,
+}))
 vi.mock("next/navigation", () => ({ useRouter: () => router }))
 
 const press = (name: string) => screen.queryByRole("button", { name })?.click()
@@ -17,6 +24,7 @@ const WAYS_BACK = [
 
 describe("PortholeSignIn", () => {
 	beforeEach(() => {
+		session.user = undefined
 		router.back.mockClear()
 		router.replace.mockClear()
 	})
@@ -69,5 +77,25 @@ describe("PortholeSignIn", () => {
 		pressEscape()
 
 		expect(router.back).toHaveBeenCalledTimes(1)
+	})
+
+	it("goes back to the island once the User is signed in (spec 009, AC1.1)", () => {
+		const { rerender } = render(<PortholeSignIn comesFromIsland />)
+		session.user = null
+		rerender(<PortholeSignIn comesFromIsland />)
+		expect(router.back).not.toHaveBeenCalled()
+
+		session.user = { name: "Ada" }
+		rerender(<PortholeSignIn comesFromIsland />)
+
+		expect(router.back).toHaveBeenCalledTimes(1)
+	})
+
+	it("sends a User back to the island when Forward brings them here (spec 009, AC1.6)", () => {
+		session.user = { name: "Ada" }
+
+		render(<PortholeSignIn comesFromIsland={false} />)
+
+		expect(router.replace.mock.calls).toEqual([["/"]])
 	})
 })

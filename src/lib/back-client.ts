@@ -7,3 +7,7 @@ export type BackClient = ReturnType<typeof createBackClient>
 export function createBackClient(baseUrl: string) {
 	return createClient<paths>({ baseUrl })
 }
+
+// In the browser, which only knows the site: src/proxy.ts relays its calls to the back (A6).
+export const createSiteClient = () =>
+	createBackClient(`${window.location.origin}/api`)

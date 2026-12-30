@@ -1,11 +1,14 @@
+import { randomBytes } from "node:crypto"
 import { type BrowserContext, expect, type Page, test } from "@playwright/test"
 import { holdGraphicScene } from "./hold-graphic-scene"
 
 const DAY = 24 * 60 * 60
 
+const button = (page: Page, name: string) =>
+	page.getByRole("button", { name, exact: true })
 const form = (page: Page) => page.getByRole("heading", { level: 1 })
 
-// The form does it with 009-T9. The Demo User is that of scripts/start-test-back.sh.
+// Without the form. The Demo User is that of scripts/start-test-back.sh.
 async function signIn(page: Page) {
 	const answer = await page.evaluate(async () => {
 		const response = await fetch("/api/session", {
@@ -44,7 +47,75 @@ async function openAndHearWhoIsThere(page: Page, path: string) {
 
 test.describe("Session, with the real back", () => {
 	test.use({ viewport: { width: 640, height: 400 } })
-	test.beforeEach(({ page }) => holdGraphicScene(page))
+	test.beforeEach(async ({ page }) => {
+		// Each test comes from an address of its own, so that they do not share the limit on attempts.
+		await page.setExtraHTTPHeaders({
+			"x-forwarded-for": `10.${[...randomBytes(3)].join(".")}`,
+		})
+		await holdGraphicScene(page)
+	})
+
+	test("starts with the Demo User, and brings back the same island (AC1.1, AC2.2)", async ({
+		page,
+	}) => {
+		await page.goto("/")
+		await page.getByRole("radio", { name: "Dusk" }).click()
+		// The Menu, which leads there, comes with 007-T4.
+		await page.evaluate(() => window.history.pushState(null, "", "/sign-in"))
+		await button(page, "Use the Demo User").click()
+		await expect(page.getByLabel("Email")).toHaveValue("demo@example.com")
+		await expect(button(page, "Sign in")).toBeFocused()
+		await page.keyboard.press("Enter")
+
+		await expect(page).toHaveURL("/")
+		await expect(form(page)).toHaveCount(0)
+		await expect(page.getByRole("radio", { name: "Dusk" })).toBeChecked()
+		// Forward is not a way to the form either (AC1.6).
+		await page.goForward()
+		await expect(page).toHaveURL("/")
+		await expect(form(page)).toHaveCount(0)
+		expect(await openAndHearWhoIsThere(page, "/")).toEqual({
+			user: { name: "Robinson Crusoe" },
+		})
+	})
+
+	test("starts from the address of the sign-in too (AC1.1)", async ({
+		page,
+	}) => {
+		await page.goto("/sign-in")
+		await button(page, "Use the Demo User").click()
+		await expect(button(page, "Sign in")).toBeFocused()
+		await button(page, "Sign in").click()
+
+		await expect(page).toHaveURL("/")
+		await expect(form(page)).toHaveCount(0)
+	})
+
+	test("is refused after many wrong attempts, even with the right password (AC1.2, AC4.1)", async ({
+		page,
+	}) => {
+		await page.goto("/sign-in")
+		await page.getByLabel("Email").fill("demo@example.com")
+		await page.getByLabel("Password", { exact: true }).fill("not this one")
+		for (let attempt = 0; attempt < 10; attempt += 1) {
+			await Promise.all([
+				page.waitForResponse("/api/session"),
+				button(page, "Sign in").click(),
+			])
+			await expect(
+				page.getByText("The email or the password is wrong."),
+			).toBeVisible()
+		}
+
+		await button(page, "Use the Demo User").click()
+		await expect(button(page, "Sign in")).toBeFocused()
+		await button(page, "Sign in").click()
+
+		await expect(
+			page.getByText("Too many attempts. Try again in 5 minutes."),
+		).toBeVisible()
+		await expect(page).toHaveURL("/sign-in")
+	})
 
 	test("lasts for 7 days after the last visit, in a cookie that comes through the relay (AC1.5)", async ({
 		page,

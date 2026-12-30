@@ -3,8 +3,10 @@
 import { type FormEvent, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { TextField } from "@/components/ui/text-field"
+import type { User } from "@/features/session/who-is-there"
 
 type SignInFormProps = {
+	onSignedIn: (user: User) => void
 	onLeave: () => void
 }
 

@@ -287,6 +287,7 @@ test.describe("Look of the form", () => {
 						{ what: "message", words: page.getByText("Enter your password.") },
 						{ what: "Sign in", words: button(page, "Sign in") },
 						{ what: "Not now", words: button(page, "Not now") },
+						{ what: "Demo User", words: button(page, "Use the Demo User") },
 					]) {
 						await words.scrollIntoViewIfNeeded()
 						const contrasts = await measureContrasts(words)
@@ -313,9 +314,13 @@ test.describe("Look of the form", () => {
 				button(page, "Show password"),
 				button(page, "Sign in"),
 				button(page, "Not now"),
+				button(page, "Use the Demo User"),
 				button(page, "Back to the island"),
 			]) {
-				await control.scrollIntoViewIfNeeded()
+				// Playwright's own way does not scroll for the last fraction of a pixel.
+				await control.evaluate((element) =>
+					element.scrollIntoView({ block: "center" }),
+				)
 				await expect(control).toBeInViewport({ ratio: 1 })
 				const { width, height } = await boxOf(control)
 				expect(width).toBeGreaterThanOrEqual(44)
@@ -323,6 +328,41 @@ test.describe("Look of the form", () => {
 			}
 		})
 	}
+
+	test("shows a refusal, then the wait, that can be read over any scene (spec 009, AC5.1)", async ({
+		page,
+	}) => {
+		await openOverPlainScene(page)
+
+		for (const theme of THEMES) {
+			await goToSignInIn(page, theme)
+			await page.route("/api/session", (route) =>
+				route.fulfill({ status: 401, json: { error: "wrong-credentials" } }),
+			)
+			await email(page).fill("ada@example.com")
+			await password(page).fill("open sesame")
+			await button(page, "Sign in").click()
+			const refusal = page.getByText("The email or the password is wrong.")
+			await expect(refusal).toBeVisible()
+			await expect(button(page, "Sign in")).toBeFocused()
+			await expectNoViolation(page)
+			for (const behind of ["#000", "#fff"] as const) {
+				await showBehind(page, behind)
+				const contrasts = await measureContrasts(refusal)
+				expect(contrasts.length).toBeGreaterThan(20)
+				expect.soft(contrasts[0], theme).toBeGreaterThanOrEqual(4.5)
+			}
+
+			// Never answered.
+			await page.unroute("/api/session")
+			await page.route("/api/session", () => {})
+			await button(page, "Sign in").click()
+			await expect(button(page, "Signing in…")).toBeFocused()
+			await expect(refusal).toHaveCount(0)
+			await expectNoViolation(page)
+			await page.unroute("/api/session")
+		}
+	})
 
 	test("has a solid main button and a translucent secondary one (spec 008, AC3.4)", async ({
 		page,

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { SignInForm } from "./sign-in-form"
 
 const field = (name: "Email" | "Password") =>
@@ -27,13 +27,43 @@ function messageOf(name: "Email" | "Password") {
 	return id ? document.getElementById(id)?.textContent : undefined
 }
 
+const fetch = vi.fn<(request: Request) => Promise<Response>>()
+const onSignedIn = vi.fn()
+
 async function open(onLeave = vi.fn()) {
-	render(<SignInForm onLeave={onLeave} />)
+	render(<SignInForm onSignedIn={onSignedIn} onLeave={onLeave} />)
 	return onLeave
 }
 
+function fillIn() {
+	type("Email", "ada@example.com")
+	type("Password", "open sesame")
+}
+
+// The site answers when the test says so.
+function holdAnswer() {
+	const { promise, resolve } = Promise.withResolvers<Response>()
+	fetch.mockReturnValueOnce(promise)
+	return (body: unknown, status = 200) =>
+		act(async () => resolve(Response.json(body, { status })))
+}
+
+async function holdAnswerAndPress() {
+	const answer = holdAnswer()
+	press("Sign in")
+	await answer({ error: "wrong-credentials" }, 401)
+}
+
 describe("SignInForm", () => {
-	afterEach(cleanup)
+	beforeEach(() => {
+		fetch.mockReset()
+		onSignedIn.mockReset()
+		vi.stubGlobal("fetch", fetch)
+	})
+	afterEach(() => {
+		cleanup()
+		vi.unstubAllGlobals()
+	})
 
 	it("says next to each empty field what to enter, and stays open (AC3.2)", async () => {
 		const onLeave = await open()
@@ -47,6 +77,7 @@ describe("SignInForm", () => {
 		expect(field("Email")?.getAttribute("aria-invalid")).toBe("true")
 		expect(document.activeElement).toBe(field("Email"))
 		expect(onLeave).not.toHaveBeenCalled()
+		expect(fetch).not.toHaveBeenCalled()
 	})
 
 	it("speaks only of the empty field, and takes the Visitor there (AC3.2)", async () => {
@@ -100,5 +131,158 @@ describe("SignInForm", () => {
 
 		expect(field("Email")?.autocomplete).toBe("username")
 		expect(field("Password")?.autocomplete).toBe("current-password")
+	})
+
+	it("says that the email or the password is wrong, and keeps the email (AC1.2)", async () => {
+		const answer = holdAnswer()
+		await open()
+		fillIn()
+
+		button("Sign in")?.focus()
+		press("Sign in")
+		await answer({ error: "wrong-credentials" }, 401)
+
+		const alert = await screen.findByRole("alert")
+		expect(alert.textContent).toBe("The email or the password is wrong.")
+		expect(field("Email")?.value).toBe("ada@example.com")
+		expect(onSignedIn).not.toHaveBeenCalled()
+		// The Visitor goes on from where they were (AC5.1).
+		expect(document.activeElement).toBe(button("Sign in"))
+	})
+
+	it("signs the User in with what was typed (AC1.1)", async () => {
+		const answer = holdAnswer()
+		await open()
+		fillIn()
+
+		press("Sign in")
+		await answer({ user: { name: "Ada" } })
+
+		await vi.waitFor(() =>
+			expect(onSignedIn.mock.calls).toEqual([[{ name: "Ada" }]]),
+		)
+		expect(await fetch.mock.calls[0]?.[0].json()).toEqual({
+			email: "ada@example.com",
+			password: "open sesame",
+		})
+	})
+
+	it("shows that it is waiting, and sends nothing more on a second press (AC1.3)", async () => {
+		const answer = holdAnswer()
+		await open()
+		fillIn()
+
+		// Both before the page is drawn again.
+		act(() => {
+			press("Sign in")
+			press("Sign in")
+		})
+
+		const waiting = await screen.findByRole("button", { name: "Signing in…" })
+		expect(waiting.getAttribute("aria-disabled")).toBe("true")
+		fireEvent.click(waiting)
+		expect(fetch).toHaveBeenCalledTimes(1)
+
+		await answer({ error: "wrong-credentials" }, 401)
+		expect(await screen.findByRole("button", { name: "Sign in" })).toBeDefined()
+		holdAnswer()
+		press("Sign in")
+		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+	})
+
+	it.each([
+		["5 minutes", "300"],
+		["1 minute", "20"],
+	])(
+		"says to wait %s after too many attempts (AC4.1)",
+		async (time, seconds) => {
+			fetch.mockResolvedValue(
+				Response.json(
+					{ error: "too-many-attempts" },
+					{ status: 429, headers: { "retry-after": seconds } },
+				),
+			)
+			await open()
+			fillIn()
+
+			press("Sign in")
+
+			expect(
+				await screen.findByText(`Too many attempts. Try again in ${time}.`),
+			).toBeDefined()
+		},
+	)
+
+	it("says that the site is not answering, and keeps what was typed (AC1.4)", async () => {
+		fetch.mockRejectedValue(new TypeError("fetch failed"))
+		await open()
+		fillIn()
+
+		press("Sign in")
+
+		expect(
+			await screen.findByText(
+				"The site is not answering. Try again in a moment.",
+			),
+		).toBeDefined()
+		expect(field("Email")?.value).toBe("ada@example.com")
+		expect(field("Password")?.value).toBe("open sesame")
+	})
+
+	it("takes the message away while it asks again, so that the same one is announced again (AC5.1)", async () => {
+		await open()
+		fillIn()
+		await holdAnswerAndPress()
+		expect(await screen.findByText(/is wrong/)).toBeDefined()
+
+		holdAnswer()
+		press("Sign in")
+
+		await vi.waitFor(() =>
+			expect(screen.getByRole("alert").textContent).toBe(""),
+		)
+	})
+
+	it("fills in the form with the Demo User, who only has to send it (AC2.1, AC2.2)", async () => {
+		await open()
+		press("Sign in")
+		await screen.findByText("Enter your email address.")
+		const answer = holdAnswer()
+
+		press("Use the Demo User")
+		await answer({
+			email: "demo@example.com",
+			password: "a-fictional-password",
+		})
+
+		await vi.waitFor(() =>
+			expect(field("Email")?.value).toBe("demo@example.com"),
+		)
+		expect(field("Password")?.value).toBe("a-fictional-password")
+		expect(field("Password")?.type).toBe("password")
+		expect(messageOf("Email")).toBeUndefined()
+		expect(messageOf("Password")).toBeUndefined()
+		expect(document.activeElement).toBe(button("Sign in"))
+		expect(onSignedIn).not.toHaveBeenCalled()
+	})
+
+	it("says that the site is not answering when the Demo User cannot be had, and keeps what was typed (AC1.4)", async () => {
+		fetch.mockResolvedValue(new Response("", { status: 500 }))
+		await open()
+		fillIn()
+
+		press("Use the Demo User")
+
+		expect(await screen.findByText(/^The site is not answering/)).toBeDefined()
+		expect(field("Email")?.value).toBe("ada@example.com")
+	})
+
+	it("lets the Visitor paste a password (AC5.2)", async () => {
+		await open()
+		const password = field("Password")
+		expect(password).not.toBeNull()
+
+		// false when something has prevented it.
+		expect(password !== null && fireEvent.paste(password)).toBe(true)
 	})
 })
