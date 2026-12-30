@@ -2,8 +2,11 @@
 
 import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
-import { useEffect, useState } from "react"
-import { PortholeSignIn } from "@/features/sign-in/porthole-sign-in"
+import { useEffect, useRef, useState } from "react"
+import {
+	PortholeSignIn,
+	type SignInPhase,
+} from "@/features/sign-in/porthole-sign-in"
 import { type Cloud, placeCloud } from "./cloud-place"
 import { FallbackPicture, PortholePicture } from "./fallback-picture"
 import { LoadingSpinner } from "./loading-spinner"
@@ -14,6 +17,7 @@ import { QuoteText } from "./quote/quote-text"
 import { SceneBoundary } from "./scene-boundary"
 import { describeScene } from "./scene-description"
 import { canShowGraphicScene } from "./scene-support"
+import { SiteMenu } from "./site-menu"
 import { skyDirection, startingAngle as startingAngleOf } from "./starting-view"
 import { resolveSky, type Sky } from "./theme/resolve-sky"
 import { resolveTheme } from "./theme/resolve-theme"
@@ -81,6 +85,33 @@ export function LandingView() {
 	const [tilts, setTilts] = useState(0)
 	// Whether the Visitor has moved the view themselves: they need no hint any more.
 	const [hasMoved, setHasMoved] = useState(false)
+	// A picture cannot travel: without the scene, or before it, the Porthole is there at once (AC5.1).
+	const canTravel = isReady && !showsPicture
+	// Follows the address. At the address of the sign-in from the start, there is no trip (AC2.6).
+	const [signIn, setSignIn] = useState<{
+		isAsked: boolean
+		phase: SignInPhase | undefined
+	}>({ isAsked: isSigningIn, phase: isSigningIn ? "open" : undefined })
+	if (signIn.isAsked !== isSigningIn) {
+		const [travelling, arrived] = isSigningIn
+			? (["opening", "open"] as const)
+			: (["closing", undefined] as const)
+		setSignIn({
+			isAsked: isSigningIn,
+			phase: canTravel ? travelling : arrived,
+		})
+	}
+	const isTravelling =
+		canTravel && (signIn.phase === "opening" || signIn.phase === "closing")
+	// The scene can also stop working on the way.
+	const phase =
+		canTravel || signIn.phase === undefined
+			? signIn.phase
+			: isSigningIn
+				? "open"
+				: undefined
+	const [hasBeenAtSignIn, setHasBeenAtSignIn] = useState(false)
+	const signInScreen = useRef<HTMLDivElement>(null)
 	const isTallScreen = useTallScreen()
 	// What the panel of settings has changed. Only in development, and forgotten on reload.
 	// Each kind of screen keeps its own changes when a phone is turned.
@@ -106,10 +137,23 @@ export function LandingView() {
 	}, [])
 
 	useEffect(() => {
-		if (!isSigningIn) {
+		if (isSigningIn) {
+			setHasBeenAtSignIn(true)
+		} else {
 			setHasShownIsland(true)
 		}
 	}, [isSigningIn])
+
+	// Not a React state: it changes with every picture (plan 007, D7).
+	function followTrip(framing: number) {
+		signInScreen.current?.style.setProperty("--journey", String(framing))
+		if (framing === (isSigningIn ? 1 : 0)) {
+			setSignIn({
+				isAsked: isSigningIn,
+				phase: isSigningIn ? "open" : undefined,
+			})
+		}
+	}
 
 	function chooseTheme(chosen: Theme) {
 		setTheme(chosen)
@@ -146,6 +190,9 @@ export function LandingView() {
 						<PauseToggle isPaused={isPaused} onPausedChange={setIsPaused} />
 					)}
 				</div>
+			)}
+			{theme !== undefined && !isSigningIn && (
+				<SiteMenu takesFocus={hasBeenAtSignIn} />
 			)}
 			{showsPicture && theme !== undefined ? (
 				!isSigningIn && <FallbackPicture theme={theme} />
@@ -185,11 +232,13 @@ export function LandingView() {
 											steps={steps}
 											tilts={tilts}
 											isAtPorthole={isSigningIn}
+											isTravelling={isTravelling}
 											showsQuote={!settings.isHtml && !isSigningIn}
 											quoteSettings={settings}
 											quoteWriting={writing}
 											onReady={() => setIsReady(true)}
 											onMove={() => setHasMoved(true)}
+											onTravel={followTrip}
 										/>
 									</SceneBoundary>
 								)}
@@ -232,8 +281,10 @@ export function LandingView() {
 					)}
 				</>
 			)}
-			{isSigningIn && theme !== undefined && (
+			{phase !== undefined && theme !== undefined && (
 				<PortholeSignIn
+					phase={phase}
+					screen={signInScreen}
 					comesFromIsland={hasShownIsland}
 					// Also while the scene loads (AC5.1).
 					picture={
