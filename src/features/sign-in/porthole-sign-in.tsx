@@ -114,7 +114,7 @@ export function PortholeSignIn({
 					>
 						Come ashore
 					</h1>
-					<p className="mt-3 mb-8 text-lg">
+					<p className="mt-3 mb-6 text-lg">
 						Sign in to pick up where you left off.
 					</p>
 					<SignInForm onSignedIn={setUser} onLeave={leave} />
