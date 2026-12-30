@@ -1,0 +1,48 @@
+/* The place of the Porthole comes from portholeLayout: --x, --y and --d, its centre and its diameter. */
+
+/* Everything but the Porthole is behind this veil. Behind the form, it is denser (plan 007, D8). */
+.veil {
+	position: absolute;
+	inset: 0;
+	background: var(--veil-reading);
+	backdrop-filter: blur(4px);
+	/* The edge of the opening is under the ring. */
+	mask: radial-gradient(
+		circle at var(--x) var(--y),
+		transparent calc(var(--d) / 2 - 6px),
+		#000 calc(var(--d) / 2 - 5px)
+	);
+}
+
+[data-side-by-side] > .veil {
+	--form-right: calc(var(--form-left) + var(--form-width) + 1rem);
+	background: linear-gradient(
+		to right,
+		var(--veil-reading) var(--form-right),
+		var(--veil) calc(var(--form-right) + 12rem)
+	);
+}
+
+.porthole {
+	position: absolute;
+	left: calc(var(--x) - var(--d) / 2);
+	top: calc(var(--y) - var(--d) / 2);
+	width: var(--d);
+	height: var(--d);
+	border-radius: 50%;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+/* Over the picture, whose edge it covers. */
+.porthole::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border: 9px solid var(--porthole-ring);
+	border-radius: 50%;
+}
+
+[data-side-by-side] > .porthole::after {
+	border-width: 18px;
+}

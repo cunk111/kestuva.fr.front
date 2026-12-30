@@ -4,10 +4,8 @@
    Night) is not one: this keeps dark: from following the operating system's setting. */
 @custom-variant dark (&:is(.dark *));
 
-/* Where there is room for the form of the sign-in beside the island. */
-@custom-variant side-by-side (
-	@media (min-width: 700px) and (orientation: landscape)
-);
+/* Where the form of the sign-in is beside the Porthole: portholeLayout decides. */
+@custom-variant side-by-side (&:is([data-side-by-side] *));
 
 @theme {
 	/* AC4.1: slow and smooth, so the wait feels serene rather than busy. */
@@ -155,6 +153,7 @@
 	--glass-action-ink: #ffffff;
 	--glass-line: #476f74;
 	--glass-error: #8c1a12;
+	--porthole-ring: #a8794f;
 }
 [data-theme="Dusk"] {
 	--glass: rgb(48 26 58 / 0.2);
@@ -169,6 +168,7 @@
 	--glass-action-ink: #2a1d10;
 	--glass-line: #d9b3b8;
 	--glass-error: #ffcabd;
+	--porthole-ring: #8f6844;
 }
 [data-theme="Night"] {
 	--glass: rgb(12 28 58 / 0.2);
@@ -183,6 +183,7 @@
 	--glass-action-ink: #2a1d10;
 	--glass-line: #a9bfe2;
 	--glass-error: #ffc7bb;
+	--porthole-ring: #8f6844;
 }
 
 /* For the look only: nothing needs the blur to be read (plan 008, D6). */
@@ -204,23 +205,6 @@
 [data-theme] {
 	--veil: color-mix(in srgb, var(--glass-solid) 64%, transparent);
 	--veil-reading: color-mix(in srgb, var(--glass-solid) 80%, transparent);
-	--form-left: min(10rem, 11vw);
-	--form-width: min(23.75rem, 100vw - 3rem);
-	@variant side-by-side {
-		--form-width: min(23.75rem, 36vw);
-	}
-}
-@utility sign-in-veil {
-	background: var(--veil-reading);
-	backdrop-filter: blur(4px);
-	@variant side-by-side {
-		--form-right: calc(var(--form-left) + var(--form-width) + 1rem);
-		background: linear-gradient(
-			to right,
-			var(--veil-reading) var(--form-right),
-			var(--veil) calc(var(--form-right) + 12rem)
-		);
-	}
 }
 
 /* Not every browser reports the first of these wishes (plan 008, D13). */

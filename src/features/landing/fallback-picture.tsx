@@ -10,6 +10,19 @@ const FILES: Readonly<Record<Theme, string>> = {
 	Night: "/fallback/night",
 }
 
+// In the Porthole of the sign-in: the tall picture, whose sky has no words. It shows as much of the island
+// as the scene does there.
+export function PortholePicture({ theme }: { theme: Theme }) {
+	return (
+		// biome-ignore lint/performance/noImgElement: the Fallback pictures are already sized and compressed.
+		<img
+			src={`${FILES[theme]}-portrait.webp`}
+			alt={describeScene(theme)}
+			className="size-full object-[50%_67%] object-cover"
+		/>
+	)
+}
+
 // The wider the screen, the more the tall picture is enlarged: the words are then over a sea that is
 // darker by Day than the sky and the far sea behind them in the Graphic Scene.
 const MORE_HALO = 4
