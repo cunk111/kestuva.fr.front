@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useEffect } from "react"
 import { Button } from "@/components/ui/button"
 
@@ -9,6 +10,7 @@ type CloseSignInProps = {
 
 // Escape does the same as the button, wherever the focus is.
 export function CloseSignIn({ onClose }: CloseSignInProps) {
+	const t = useTranslations("SignIn")
 	useEffect(() => {
 		function closeOnEscape(event: KeyboardEvent) {
 			if (event.key === "Escape") {
@@ -23,7 +25,7 @@ export function CloseSignIn({ onClose }: CloseSignInProps) {
 		<Button
 			variant="secondary"
 			size="icon"
-			aria-label="Back to the island"
+			aria-label={t("close")}
 			onClick={onClose}
 			className="absolute top-4 right-4"
 		>

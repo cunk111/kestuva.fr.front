@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { QuoteText } from "./quote/quote-text"
 import { describeScene } from "./scene-description"
 import type { Theme } from "./theme/theme"
@@ -13,11 +14,12 @@ const FILES: Readonly<Record<Theme, string>> = {
 // In the Porthole of the sign-in: the tall picture, whose sky has no words. It shows as much of the island
 // as the scene does there.
 export function PortholePicture({ theme }: { theme: Theme }) {
+	const t = useTranslations("Scene")
 	return (
 		// biome-ignore lint/performance/noImgElement: the Fallback pictures are already sized and compressed.
 		<img
 			src={`${FILES[theme]}-portrait.webp`}
-			alt={describeScene(theme)}
+			alt={describeScene(t, theme)}
 			className="size-full object-[50%_67%] object-cover"
 		/>
 	)
@@ -28,6 +30,7 @@ export function PortholePicture({ theme }: { theme: Theme }) {
 const MORE_HALO = 4
 
 export function FallbackPicture({ theme }: { theme: Theme }) {
+	const t = useTranslations("Scene")
 	const file = FILES[theme]
 	const isTallScreen = useTallScreen()
 	return (
@@ -40,7 +43,7 @@ export function FallbackPicture({ theme }: { theme: Theme }) {
 				/>
 				<img
 					src={`${file}.webp`}
-					alt={describeScene(theme)}
+					alt={describeScene(t, theme)}
 					// A very wide screen crops the picture: more at the bottom than at the top, where the words
 					// of the Quote are.
 					className="absolute inset-0 size-full object-[50%_15%] object-cover [@media(max-aspect-ratio:1/1)]:object-center"

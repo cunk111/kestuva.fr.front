@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, screen } from "@testing-library/react"
 import { createRef } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { render } from "@/i18n/testing/render"
 import { PortholeSignIn, type SignInPhase } from "./porthole-sign-in"
 
 const router = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn() }))

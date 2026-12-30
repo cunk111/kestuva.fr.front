@@ -22,6 +22,12 @@ The site then opens on http://localhost:3000. Without [the back](https://github.
 
 Other commands: `bun run lint`, `bun run typecheck`, `bun run test`, `bun run build`.
 
+## Texts
+
+Every text of the site is in `messages/en.json`, never in a component: `useTranslations` reads it. The site is only in English, but it is ready for another language (ADR 0009 of the specs). After a change in this file, `bun run typecheck` says which components ask for a text that is not there any more.
+
+Two exceptions: the Quote, which is a quotation, and the panel of settings, which exists in development only.
+
 ## End-to-end tests
 
 `bun run test:e2e` builds the site and starts the image of the back, with an empty database, in Podman. On a Mac, start its machine first: `podman machine start`. Reading the image asks for the same token, once:

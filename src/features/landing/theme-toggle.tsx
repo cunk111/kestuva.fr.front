@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import type { Theme } from "./theme/theme"
 import { ThemePicture } from "./theme-picture"
@@ -17,7 +18,7 @@ type ThemeToggleProps = {
 
 // A column of 0fr takes no width, and one of 1fr the width of the name: unlike "auto", they can slide
 // from one to the other.
-function SlidingName({ name, isOpen }: { name: Theme; isOpen: boolean }) {
+function SlidingName({ name, isOpen }: { name: string; isOpen: boolean }) {
 	return (
 		<span
 			className={`grid ${isOpen ? "grid-cols-[1fr]" : "grid-cols-[0fr]"} motion-safe:transition-[grid-template-columns] motion-safe:duration-600 motion-safe:ease-in-out`}
@@ -35,6 +36,7 @@ function SlidingName({ name, isOpen }: { name: Theme; isOpen: boolean }) {
 // that is how far it slides. It holds the same names as the options, unseen, that open and close at the
 // same time: so its width follows the active one all the way, and no script measures anything.
 function ThemePill({ theme }: { theme: Theme }) {
+	const t = useTranslations("Theme")
 	return (
 		<span
 			data-slot="theme-pill"
@@ -43,8 +45,8 @@ function ThemePill({ theme }: { theme: Theme }) {
 			style={{ translate: `${THEMES.indexOf(theme) * 2.75}rem` }}
 		>
 			<span className="w-5.5" />
-			{THEMES.map((name) => (
-				<SlidingName key={name} name={name} isOpen={name === theme} />
+			{THEMES.map((option) => (
+				<SlidingName key={option} name={t(option)} isOpen={option === theme} />
 			))}
 		</span>
 	)
@@ -53,9 +55,10 @@ function ThemePill({ theme }: { theme: Theme }) {
 // Three radio buttons side by side (plan 001, D12): any Theme is one click or one arrow key away. The
 // active one has its name beside its picture, so it is not shown by colour alone (WCAG 1.4.1).
 export function ThemeToggle({ theme, onThemeChange }: ThemeToggleProps) {
+	const t = useTranslations("Theme")
 	return (
 		<RadioGroup
-			aria-label="Theme"
+			aria-label={t("name")}
 			value={theme}
 			onValueChange={(value) => {
 				if (isTheme(value)) {
@@ -78,7 +81,7 @@ export function ThemeToggle({ theme, onThemeChange }: ThemeToggleProps) {
 					/>
 					<ThemePicture theme={option} />
 					{/* Always in the page, for screen readers. */}
-					<SlidingName name={option} isOpen={option === theme} />
+					<SlidingName name={t(option)} isOpen={option === theme} />
 					{/* The name of another Theme, under the mouse. Its lower margin is a part of it, so that the
 					mouse can go from the option to the name without closing it (WCAG 1.4.13). */}
 					<span
@@ -86,7 +89,7 @@ export function ThemeToggle({ theme, onThemeChange }: ThemeToggleProps) {
 						className="invisible absolute bottom-full left-1/2 -translate-x-1/2 pb-2 group-hover/theme:visible group-has-data-checked/theme:hidden"
 					>
 						<span className="block rounded-full bg-glass-solid px-3 py-1 text-glass-ink text-sm">
-							{option}
+							{t(option)}
 						</span>
 					</span>
 				</label>

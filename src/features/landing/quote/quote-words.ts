@@ -5,8 +5,9 @@ const BEGINNING = "No man"
 const END = "is an island"
 const AUTHOR = "John Donne"
 
-// As a sentence, for screen readers.
-export const QUOTE = `"${BEGINNING} ${END}", by ${AUTHOR}`
+// For screen readers. Never translated: it is a quotation (spec 005).
+export const QUOTE = `${BEGINNING} ${END}`
+export const QUOTE_AUTHOR = AUTHOR
 
 export type QuoteLine = {
 	text: string

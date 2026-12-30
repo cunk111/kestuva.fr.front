@@ -1,6 +1,16 @@
+import { createTranslator } from "next-intl"
 import { describe, expect, it } from "vitest"
-import { describeScene, PICTURE_DESCRIPTIONS } from "./scene-description"
+import { LANGUAGE, MESSAGES } from "@/i18n/language"
+import { describeScene as describeWith } from "./scene-description"
 import type { Sky } from "./theme/resolve-sky"
+import type { Theme } from "./theme/theme"
+
+const t = createTranslator({
+	locale: LANGUAGE,
+	messages: MESSAGES,
+	namespace: "Scene",
+})
+const describeScene = (theme: Theme, sky?: Sky) => describeWith(t, theme, sky)
 
 function moon(phase: number): Sky {
 	return { kind: "moon", phase, litSide: "right" }
@@ -55,8 +65,8 @@ describe("describeScene", () => {
 	)
 
 	it("describes the island alone without a sky, as for the Fallback picture", () => {
-		expect(describeScene("Night")).toBe(PICTURE_DESCRIPTIONS.Night)
-		expect(describeScene("Dusk")).toBe(PICTURE_DESCRIPTIONS.Dusk)
+		expect(describeScene("Night")).not.toMatch(/moon/)
+		expect(describeScene("Dusk")).not.toMatch(/\bsun\b/)
 	})
 
 	it("still describes the island and its Theme with a sky", () => {

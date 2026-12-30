@@ -3,11 +3,11 @@ import {
 	act,
 	cleanup,
 	fireEvent,
-	render,
 	screen,
 	waitFor,
 } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { render } from "@/i18n/testing/render"
 import { SiteMenu } from "./site-menu"
 
 const session = vi.hoisted(() => ({
