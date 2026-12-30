@@ -3,6 +3,8 @@ import { seenHintState } from "./e2e/seen-hint-state"
 
 const PORT = 3100
 const SITE = `http://localhost:${PORT}`
+const BACK_PORT = 4100
+const BACK = `http://127.0.0.1:${BACK_PORT}`
 
 export default defineConfig({
 	testDir: "./e2e",
@@ -26,10 +28,22 @@ export default defineConfig({
 			},
 		},
 	],
-	webServer: {
-		command: `bun run build && bun run start --port ${PORT}`,
-		port: PORT,
-		reuseExistingServer: !process.env.CI,
-		timeout: 120_000,
-	},
+	webServer: [
+		{
+			// The real back and a real database (T5).
+			command: `scripts/start-test-back.sh ${SITE} ${BACK_PORT}`,
+			url: `${BACK}/demo-user`,
+			reuseExistingServer: !process.env.CI,
+			timeout: 180_000,
+			// Lets the script remove its containers.
+			gracefulShutdown: { signal: "SIGTERM", timeout: 20_000 },
+		},
+		{
+			command: `bun run build && bun run start --port ${PORT}`,
+			env: { BACK_URL: BACK },
+			port: PORT,
+			reuseExistingServer: !process.env.CI,
+			timeout: 120_000,
+		},
+	],
 })
