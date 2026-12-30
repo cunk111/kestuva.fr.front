@@ -60,8 +60,8 @@ test.describe("Session, with the real back", () => {
 	}) => {
 		await page.goto("/")
 		await page.getByRole("radio", { name: "Dusk" }).click()
-		// The Menu, which leads there, comes with 007-T4.
-		await page.evaluate(() => window.history.pushState(null, "", "/sign-in"))
+		await button(page, "Menu").click()
+		await page.getByRole("menuitem", { name: "Sign in" }).click()
 		await button(page, "Use the Demo User").click()
 		await expect(page.getByLabel("Email")).toHaveValue("demo@example.com")
 		await expect(button(page, "Sign in")).toBeFocused()

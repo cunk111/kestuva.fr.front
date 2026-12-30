@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation"
 import {
 	type CSSProperties,
 	type ReactNode,
+	type RefObject,
 	useCallback,
 	useEffect,
 	useLayoutEffect,
@@ -17,7 +18,11 @@ import styles from "./porthole-sign-in.module.css"
 import { SignInForm } from "./sign-in-form"
 import { titleFont } from "./title-font"
 
+export type SignInPhase = "opening" | "open" | "closing"
+
 type PortholeSignInProps = {
+	phase?: SignInPhase
+	screen?: RefObject<HTMLDivElement | null>
 	// Whether the page before this one, in the history of the browser, is the island.
 	comesFromIsland: boolean
 	// Shown in the Porthole when the Graphic Scene is not behind it.

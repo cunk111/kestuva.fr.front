@@ -9,6 +9,7 @@ import { QUOTE_LINES } from "./quote/quote-words"
 const scene = vi.hoisted(() => ({
 	onReady: () => {},
 	onMove: () => {},
+	onTravel: (_framing: number) => {},
 	fails: false,
 }))
 // What the device can do is tested in scene-support.test.ts.
@@ -45,18 +46,21 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		steps?: number
 		tilts?: number
 		isAtPorthole?: boolean
+		isTravelling?: boolean
 		cloud?: object
 		showsQuote?: boolean
 		quoteSettings?: object
 		quoteWriting?: { lines: object }
 		onReady: () => void
 		onMove?: () => void
+		onTravel?: (framing: number) => void
 	}) => {
 		if (scene.fails) {
 			throw new Error("The scene cannot start.")
 		}
 		scene.onReady = props.onReady
 		scene.onMove = props.onMove ?? (() => {})
+		scene.onTravel = props.onTravel ?? (() => {})
 		return (
 			<canvas
 				data-testid="scene"
@@ -65,6 +69,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 				data-steps={props.steps}
 				data-tilts={props.tilts}
 				data-porthole={props.isAtPorthole}
+				data-travelling={props.isTravelling}
 				data-quote={props.showsQuote}
 				data-settings={JSON.stringify(props.quoteSettings)}
 				data-lines={JSON.stringify(props.quoteWriting?.lines)}
@@ -254,9 +259,12 @@ describe("LandingView", () => {
 		await screen.findByTestId("scene")
 		act(() => scene.onReady())
 
-		expect(screen.getAllByRole("button")).toEqual([
-			screen.getByRole("button", { name: "Pause animation" }),
-		])
+		expect(
+			screen
+				.getAllByRole("button")
+				.map((button) => button.ariaLabel)
+				.toSorted(),
+		).toEqual(["Menu", "Pause animation"])
 	})
 
 	describe("at the address of the sign-in", () => {
@@ -321,6 +329,93 @@ describe("LandingView", () => {
 			).not.toBeNull()
 			expect(canvas.dataset.theme).toBe("Dusk")
 			expect(canvas.dataset.paused).toBe("true")
+		})
+	})
+
+	describe("trip to the sign-in and back (spec 007)", () => {
+		const phase = () =>
+			document.querySelector<HTMLElement>("[data-phase]")?.dataset.phase
+		const progress = () =>
+			document
+				.querySelector<HTMLElement>("[data-phase]")
+				?.style.getPropertyValue("--journey")
+
+		async function open({ path = "/", isReady = true } = {}) {
+			address.path = path
+			const { rerender } = render(<LandingView />)
+			const canvas = await screen.findByTestId("scene")
+			if (isReady) {
+				act(() => scene.onReady())
+			}
+			const goTo = (next: string) => {
+				address.path = next
+				rerender(<LandingView />)
+			}
+			return { canvas, goTo }
+		}
+
+		it("follows the view there, then shows the form (AC2.1, AC2.2)", async () => {
+			const { canvas, goTo } = await open()
+			expect(phase()).toBeUndefined()
+
+			goTo("/sign-in")
+			expect(phase()).toBe("opening")
+			expect(canvas.dataset.travelling).toBe("true")
+			act(() => scene.onTravel(0.4))
+			expect(progress()).toBe("0.4")
+			expect(phase()).toBe("opening")
+
+			act(() => scene.onTravel(1))
+			expect(phase()).toBe("open")
+		})
+
+		it("gives the controls back at once, and is over when the island is back (AC4.1)", async () => {
+			const { goTo } = await open()
+			goTo("/sign-in")
+			act(() => scene.onTravel(0.4))
+
+			goTo("/")
+			expect(phase()).toBe("closing")
+			expect(screen.queryByRole("radiogroup")).not.toBeNull()
+			act(() => scene.onTravel(0.2))
+			expect(phase()).toBe("closing")
+
+			act(() => scene.onTravel(0))
+			expect(phase()).toBeUndefined()
+		})
+
+		it("does not happen when the address is opened directly, but the way back does (AC2.6, AC4.1)", async () => {
+			const { canvas, goTo } = await open({ path: "/sign-in" })
+			expect(phase()).toBe("open")
+			expect(canvas.dataset.travelling).toBe("false")
+
+			goTo("/")
+			expect(phase()).toBe("closing")
+		})
+
+		it("does not happen while the scene loads (AC5.1)", async () => {
+			const { canvas, goTo } = await open({ isReady: false })
+
+			goTo("/sign-in")
+			expect(phase()).toBe("open")
+			expect(canvas.dataset.travelling).toBe("false")
+
+			goTo("/")
+			expect(phase()).toBeUndefined()
+		})
+
+		it("gives the focus back to the button of the Menu, but not when the page opens (AC5.2)", async () => {
+			const { goTo } = await open()
+			const button = () => screen.queryByRole("button", { name: "Menu" })
+			expect(button()).not.toBeNull()
+			expect(document.activeElement).toBe(document.body)
+
+			goTo("/sign-in")
+			expect(button()).toBeNull()
+			goTo("/")
+
+			expect(button()).not.toBeNull()
+			expect(document.activeElement).toBe(button())
 		})
 	})
 
@@ -445,7 +540,7 @@ describe("LandingView", () => {
 		expect(screen.queryByRole("status")).toBeNull()
 	})
 
-	it("has a Theme toggle for the Fallback picture, and no other control (AC4.6, AC5.11, AC6.10)", () => {
+	it("has a Theme toggle and the Menu for the Fallback picture, and nothing that moves the scene (AC4.6, AC5.11, AC6.10)", () => {
 		openAt("2026-06-21T12:00:00+02:00", "Europe/Paris")
 		device.canShowScene = false
 		render(<LandingView />)
@@ -454,7 +549,9 @@ describe("LandingView", () => {
 
 		const picture = screen.queryByRole("img", { name: /at dusk/i })
 		expect(picture?.getAttribute("src")).toBe("/fallback/dusk.webp")
-		expect(screen.queryAllByRole("button")).toHaveLength(0)
+		expect(
+			screen.queryAllByRole("button").map((button) => button.ariaLabel),
+		).toEqual(["Menu"])
 	})
 
 	it("shows the Quote over the Fallback picture of a tall screen, and leaves it to the description (spec 005, AC4.3)", () => {

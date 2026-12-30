@@ -10,7 +10,7 @@ for (const { name, viewport } of [
 	test.describe(`Bare screen, on ${name}`, () => {
 		test.use({ viewport })
 
-		test("has the two toggles, and no button to turn or tilt the view (spec 006, AC1.1)", async ({
+		test("has the two toggles and the Menu, and no button to turn or tilt the view (spec 006, AC1.1)", async ({
 			page,
 		}) => {
 			await page.goto("/")
@@ -22,7 +22,10 @@ for (const { name, viewport } of [
 			await expect(
 				page.getByRole("button", { name: "Pause animation" }),
 			).toBeVisible()
-			await expect(page.getByRole("button")).toHaveCount(1)
+			await expect(
+				page.getByRole("button", { name: "Menu", exact: true }),
+			).toBeVisible()
+			await expect(page.getByRole("button")).toHaveCount(2)
 		})
 	})
 }
