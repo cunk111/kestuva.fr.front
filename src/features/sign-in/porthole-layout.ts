@@ -20,7 +20,7 @@ const NARROWEST_SIDE_BY_SIDE = 700
 const TOP_OF_STACKED_PORTHOLE = 76
 const GAP_ABOVE_STACKED_FORM = 24
 // The whole form without its messages, and what is enough of it to scroll the rest.
-const STACKED_FORM_HEIGHT = 400
+const STACKED_FORM_HEIGHT = 464
 const LEAST_FORM_HEIGHT = 300
 const SMALLEST_DIAMETER = 120
 
