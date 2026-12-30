@@ -9,9 +9,11 @@ test("the sign-in has its own address, over the same island (AC4.3)", async ({
 	const response = await page.goto("/sign-in")
 
 	expect(response?.status()).toBe(200)
-	await expect(page.getByRole("img", { name: /island/i })).toBeVisible({
-		timeout: SCENE_TIMEOUT_MS,
-	})
+	// The scene takes the place of the Fallback picture in the Porthole (AC5.1).
+	const picture = page.locator("img")
+	await expect(picture).toBeVisible()
+	await expect(picture).toHaveCount(0, { timeout: SCENE_TIMEOUT_MS })
+	await expect(page.getByRole("img", { name: /island/i })).toBeVisible()
 })
 
 test("the Graphic Scene does not start again when the address changes (AC4.3)", async ({

@@ -10,7 +10,7 @@ type PortholeSignInProps = {
 	// Whether the page before this one, in the history of the browser, is the island.
 	comesFromIsland: boolean
 	// Without the Graphic Scene, there is nothing to see through the veil.
-	isOpaque: boolean
+	isOpaque?: boolean
 }
 
 // The sign-in, over the whole island. The Porthole itself comes with 007-T3.

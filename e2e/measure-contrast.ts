@@ -93,8 +93,13 @@ export async function measureContrasts(line: Locator) {
 		throw new Error("The line of text has no place on the page.")
 	}
 	const shoot = async (letters: string) => {
-		await line.evaluate((element, value) => {
+		await line.evaluate(async (element, value) => {
 			element.style.color = value
+			// Until the new colour has been drawn once. Without a GPU, Chromium can otherwise take the screenshot
+			// before the glass of a button is there again.
+			for (let picture = 0; picture < 2; picture += 1) {
+				await new Promise(requestAnimationFrame)
+			}
 		}, letters)
 		return (await page.screenshot({ clip })).toString("base64")
 	}

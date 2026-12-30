@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { LandingView } from "./landing-view"
 import type { QuoteSettings } from "./quote/quote-settings"
 import { QUOTE_LINES } from "./quote/quote-words"
@@ -44,6 +44,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 		isPaused?: boolean
 		steps?: number
 		tilts?: number
+		isAtPorthole?: boolean
 		cloud?: object
 		showsQuote?: boolean
 		quoteSettings?: object
@@ -63,6 +64,7 @@ vi.mock("./graphic-scene/graphic-scene", () => ({
 				data-paused={props.isPaused}
 				data-steps={props.steps}
 				data-tilts={props.tilts}
+				data-porthole={props.isAtPorthole}
 				data-quote={props.showsQuote}
 				data-settings={JSON.stringify(props.quoteSettings)}
 				data-lines={JSON.stringify(props.quoteWriting?.lines)}
@@ -319,6 +321,56 @@ describe("LandingView", () => {
 			).not.toBeNull()
 			expect(canvas.dataset.theme).toBe("Dusk")
 			expect(canvas.dataset.paused).toBe("true")
+		})
+	})
+
+	describe("Porthole of the sign-in (spec 007)", () => {
+		// jsdom has no layout: without a size, there is no room for a Porthole.
+		beforeEach(() => {
+			vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1440)
+			vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(900)
+		})
+
+		const pictures = () =>
+			screen
+				.queryAllByRole("img", { name: /pirate island/i })
+				.map((picture) => picture.getAttribute("src"))
+
+		it("shows the island of the scene, which stands still (AC2.3, AC2.5)", async () => {
+			const { rerender } = render(<LandingView />)
+			const canvas = await screen.findByTestId("scene")
+			act(() => scene.onReady())
+			expect(canvas.dataset.porthole).toBe("false")
+
+			address.path = "/sign-in"
+			rerender(<LandingView />)
+
+			expect(canvas.dataset.porthole).toBe("true")
+			// The described scene, and no picture over it.
+			expect(pictures()).toEqual([null])
+		})
+
+		it("shows the Fallback picture until the scene is ready, without spinner (AC5.1)", async () => {
+			openAt("2026-06-21T12:00:00+02:00", "Europe/Paris")
+			address.path = "/sign-in"
+			render(<LandingView />)
+			await screen.findByTestId("scene")
+
+			expect(pictures()).toEqual(["/fallback/day-portrait.webp"])
+			expect(screen.queryByRole("status")).toBeNull()
+
+			act(() => scene.onReady())
+
+			expect(pictures()).toEqual([null])
+		})
+
+		it("shows only the Fallback picture of the Theme without the scene (AC5.1)", () => {
+			openAt("2026-06-21T23:30:00+02:00", "Europe/Paris")
+			device.canShowScene = false
+			address.path = "/sign-in"
+			render(<LandingView />)
+
+			expect(pictures()).toEqual(["/fallback/night-portrait.webp"])
 		})
 	})
 
