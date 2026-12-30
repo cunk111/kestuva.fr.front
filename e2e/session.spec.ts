@@ -79,6 +79,42 @@ test.describe("Session, with the real back", () => {
 		})
 	})
 
+	test("shows the name in the Menu, and signs out for good (AC3.1, AC3.2)", async ({
+		page,
+		context,
+	}) => {
+		const entry = (name: string) => page.getByRole("menuitem", { name })
+		await page.goto("/")
+		await button(page, "Menu").click()
+		await entry("Sign in").click()
+		await button(page, "Use the Demo User").click()
+		await expect(button(page, "Sign in")).toBeFocused()
+		await page.keyboard.press("Enter")
+		await expect(button(page, "Menu")).toBeFocused()
+
+		await page.keyboard.press("Enter")
+		await expect(
+			page.getByRole("group", { name: "Robinson Crusoe" }),
+		).toBeVisible()
+		await expect(entry("Sign in")).toHaveCount(0)
+		await page.keyboard.press("Escape")
+
+		// One more page, to have a page of a signed-in User to go back to.
+		await page.goto("/?again")
+		await button(page, "Menu").click()
+		await entry("Sign out").click()
+		await expect(page.getByRole("menu")).toHaveCount(0)
+		await expect(button(page, "Menu")).toBeFocused()
+		await expect(page).toHaveURL("/?again")
+		expect(await context.cookies()).toEqual([])
+
+		await page.goBack()
+		await expect(page).toHaveURL("/")
+		await button(page, "Menu").click()
+		await expect(entry("Sign in")).toBeVisible()
+		await expect(page.getByText("Robinson Crusoe")).toHaveCount(0)
+	})
+
 	test("starts from the address of the sign-in too (AC1.1)", async ({
 		page,
 	}) => {

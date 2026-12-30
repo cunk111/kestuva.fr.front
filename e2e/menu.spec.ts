@@ -139,4 +139,49 @@ test.describe("Menu", () => {
 			await expect(menu(page)).toHaveCount(0)
 		}
 	})
+
+	test("meets WCAG 2.2 AA with a long name and a failure, in every Theme (AC5.3, spec 009, D13)", async ({
+		page,
+	}) => {
+		test.slow()
+		// The longest name that a User can have.
+		const name = "Marie Wilhelmine Henriette Crusoe of Speyside Port"
+		await page.route("**/api/session", (route) =>
+			route.request().method() === "DELETE"
+				? route.fulfill({ status: 502 })
+				: route.fulfill({ json: { user: { name } } }),
+		)
+		await openPausedScene(page)
+		await page.addStyleTag({
+			content: "* { transition: none !important; } canvas { opacity: 0; }",
+		})
+
+		for (const theme of THEMES) {
+			await page.getByRole("radio", { name: theme }).click()
+			await menuButton(page).click()
+			await page.getByRole("menuitem", { name: "Sign out" }).click()
+			const failure = menu(page).getByText(
+				"You are still signed in. Try again.",
+			)
+			await expect(failure).toBeVisible()
+			const { violations } = await new AxeBuilder({ page })
+				.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+				.analyze()
+			expect.soft(violations, theme).toEqual([])
+
+			for (const behind of ["#000", "#fff"]) {
+				await page.getByRole("application").evaluate((scene, colour) => {
+					scene.style.background = colour
+				}, behind)
+				for (const words of [failure, menu(page).getByText(name)]) {
+					const [lowest] = await measureContrasts(words)
+					expect
+						.soft(lowest, `${theme} on ${behind}`)
+						.toBeGreaterThanOrEqual(4.5)
+				}
+			}
+			await page.keyboard.press("Escape")
+			await expect(menu(page)).toHaveCount(0)
+		}
+	})
 })
