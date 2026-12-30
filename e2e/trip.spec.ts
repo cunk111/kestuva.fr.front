@@ -1,7 +1,11 @@
 import { expect, type Page, test } from "@playwright/test"
+import { playPictures, stopTime } from "./step-time"
 
 // Software WebGL compiles the shaders slowly on a CI runner.
 const SCENE_TIMEOUT_MS = 30_000
+
+// Few pictures make a whole trip: without a GPU, each one is slow.
+const STEP_MS = 500
 
 const title = (page: Page) => page.getByRole("heading", { level: 1 })
 const menuButton = (page: Page) =>
@@ -28,11 +32,23 @@ async function chooseSignIn(page: Page) {
 	await page.getByRole("menuitem", { name: "Sign in" }).click()
 }
 
-async function waitForMiddle(page: Page) {
+// With stopTime, the view moves only here. Otherwise a slow computer can miss the middle of the trip.
+async function goToMiddle(page: Page) {
 	await expect(signIn(page)).toHaveAttribute("data-phase", "opening")
-	await expect.poll(() => progress(page)).toBeGreaterThan(0.05)
+	await expect
+		.poll(
+			async () => {
+				await playPictures(page, 1)
+				return progress(page)
+			},
+			{ timeout: SCENE_TIMEOUT_MS },
+		)
+		.toBeGreaterThan(0.2)
 	expect(await progress(page)).toBeLessThan(1)
 }
+
+// Longer than the longest trip, which takes 3.5 seconds (AC2.1).
+const finishTrip = (page: Page) => playPictures(page, 9)
 
 async function expectIsland(page: Page) {
 	await expect(page).toHaveURL("/")
@@ -48,16 +64,18 @@ test.describe("Trip to the Porthole", () => {
 	test("fills the ring, then gives the form and the focus (AC2.1, AC2.2, AC2.5, AC5.2)", async ({
 		page,
 	}) => {
+		await stopTime(page, STEP_MS)
 		await open(page)
 		await chooseSignIn(page)
 
-		await waitForMiddle(page)
+		await goToMiddle(page)
 		// Nothing to use before the view has stopped.
 		await expect(page.locator("[inert]", { has: title(page) })).toHaveCount(1)
 		await expect(menuButton(page)).toHaveCount(0)
 		await expect(page.getByRole("radiogroup")).toHaveCount(0)
 		await expect(pauseToggle(page)).toHaveCount(0)
 
+		await finishTrip(page)
 		await expect(signIn(page)).toHaveAttribute("data-phase", "open")
 		expect(await progress(page)).toBe(1)
 		await expect(title(page)).toBeFocused()
@@ -103,16 +121,23 @@ test.describe("Trip to the Porthole", () => {
 		test(`comes back with ${way}, from its end or its middle (AC4.1, AC4.3, AC5.2)`, async ({
 			page,
 		}) => {
+			await stopTime(page, STEP_MS)
 			await open(page)
 
 			await chooseSignIn(page)
-			await waitForMiddle(page)
+			await goToMiddle(page)
 			await leave(page)
+			await expect(signIn(page)).toHaveAttribute("data-phase", "closing")
+			await finishTrip(page)
 			await expectIsland(page)
 
 			await chooseSignIn(page)
+			await expect(signIn(page)).toHaveAttribute("data-phase", "opening")
+			await finishTrip(page)
 			await expect(title(page)).toBeFocused()
 			await leave(page)
+			await expect(signIn(page)).toHaveAttribute("data-phase", "closing")
+			await finishTrip(page)
 			await expectIsland(page)
 		})
 	}
