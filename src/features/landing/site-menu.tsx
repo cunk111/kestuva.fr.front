@@ -2,10 +2,20 @@
 
 import { Menu } from "@base-ui/react/menu"
 import Link from "next/link"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { Message } from "@/components/ui/message"
+import { askToSignOut } from "@/features/session/ask-to-sign-out"
+import { useSession } from "@/features/session/session-provider"
+import { createSiteClient } from "@/lib/back-client"
 
 const LINES = "M2 3.5h12M2 8h12M2 12.5h12"
+const ENTRY =
+	"flex h-11 cursor-pointer select-none items-center rounded-full px-4 font-semibold outline-none data-disabled:cursor-default data-highlighted:bg-glass-active data-highlighted:text-glass-active-ink"
+
+type SigningOut = "not asked" | "waiting" | "done" | "failed"
+
+const FAILURE = "You are still signed in. Try again."
 
 type SiteMenuProps = {
 	// When the Visitor comes back from another part of the site, the focus is again where it was (AC5.2).
@@ -17,6 +27,34 @@ export function SiteMenu({ takesFocus }: SiteMenuProps) {
 	// Inside the page and not at its end, to have the colours of the Theme.
 	const place = useRef<HTMLDivElement>(null)
 
+	const { user, setUser } = useSession()
+	const [isOpen, setIsOpen] = useState(false)
+	const [signingOut, setSigningOut] = useState<SigningOut>("not asked")
+
+	async function signOut() {
+		// Still an entry while it waits, so that the focus stays there. A second press sends nothing.
+		if (signingOut === "waiting") {
+			return
+		}
+		setSigningOut("waiting")
+		if (await askToSignOut(createSiteClient())) {
+			setSigningOut("done")
+			setUser(null)
+			setIsOpen(false)
+		} else {
+			setSigningOut("failed")
+			// Somebody who has closed the Menu must know it too (plan 009, D13).
+			setIsOpen(true)
+		}
+	}
+
+	function open(next: boolean) {
+		setIsOpen(next)
+		if (next && signingOut !== "waiting") {
+			setSigningOut("not asked")
+		}
+	}
+
 	useEffect(() => {
 		if (takesFocus) {
 			button.current?.focus()
@@ -25,7 +63,7 @@ export function SiteMenu({ takesFocus }: SiteMenuProps) {
 
 	return (
 		<div ref={place}>
-			<Menu.Root modal={false}>
+			<Menu.Root modal={false} open={isOpen} onOpenChange={open}>
 				<Menu.Trigger
 					ref={button}
 					render={<Button variant="secondary" size="icon" />}
@@ -47,18 +85,51 @@ export function SiteMenu({ takesFocus }: SiteMenuProps) {
 					{/* Takes the tap that closes the Menu, which would otherwise move the view as well (AC1.3). */}
 					<Menu.Backdrop className="fixed inset-0 z-20" />
 					<Menu.Positioner align="end" sideOffset={8} className="z-30">
-						<Menu.Popup className="glass-blur inset-ring-[1.5px] inset-ring-glass-edge min-w-44 origin-top-right rounded-[1.625rem] bg-glass-reading p-1.5 text-glass-ink shadow-lg outline-none transition duration-200 data-ending-style:scale-95 data-starting-style:scale-95 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
-							<Menu.LinkItem
-								closeOnClick
-								render={<Link href="/sign-in" />}
-								className="flex h-11 cursor-pointer items-center rounded-full px-4 font-semibold outline-none data-highlighted:bg-glass-active data-highlighted:text-glass-active-ink"
-							>
-								Sign in
-							</Menu.LinkItem>
+						<Menu.Popup className="glass-blur inset-ring-[1.5px] inset-ring-glass-edge min-w-44 max-w-72 origin-top-right rounded-[1.625rem] bg-glass-reading p-1.5 text-glass-ink shadow-lg outline-none transition duration-200 data-ending-style:scale-95 data-starting-style:scale-95 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
+							{user === undefined && (
+								// An entry that changes under the finger would do something else than what was chosen.
+								<Menu.Item disabled className={ENTRY}>
+									One moment…
+								</Menu.Item>
+							)}
+							{user === null && (
+								<Menu.LinkItem
+									closeOnClick
+									render={<Link href="/sign-in" />}
+									className={ENTRY}
+								>
+									Sign in
+								</Menu.LinkItem>
+							)}
+							{user && (
+								<Menu.Group>
+									<Menu.GroupLabel className="wrap-anywhere px-4 pt-2.5 pb-2">
+										{user.name}
+									</Menu.GroupLabel>
+									<Menu.Item
+										closeOnClick={false}
+										onClick={signOut}
+										className={ENTRY}
+									>
+										{signingOut === "waiting" ? "Signing out…" : "Sign out"}
+									</Menu.Item>
+								</Menu.Group>
+							)}
+							{signingOut === "failed" && (
+								// The colour of a failure needs more than the glass of the Menu to be read over any scene.
+								<div className="mt-1.5 rounded-[1.25rem] bg-glass-solid px-4 py-2.5">
+									<Message>{FAILURE}</Message>
+								</div>
+							)}
 						</Menu.Popup>
 					</Menu.Positioner>
 				</Menu.Portal>
 			</Menu.Root>
+			{/* Here and not in the Menu, which can only hold entries. Always there, so that a change is announced. */}
+			<p role="alert" className="sr-only">
+				{signingOut === "failed" && FAILURE}
+				{signingOut === "done" && "You are signed out."}
+			</p>
 		</div>
 	)
 }
