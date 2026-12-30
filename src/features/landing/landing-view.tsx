@@ -9,9 +9,8 @@ import {
 	PortholeSignIn,
 	type SignInPhase,
 } from "@/features/sign-in/porthole-sign-in"
-import { resolveSky, type Sky } from "@/features/theme/resolve-sky"
-import { resolveTheme } from "@/features/theme/resolve-theme"
-import type { Theme } from "@/features/theme/theme"
+import { resolveSky } from "@/features/theme/resolve-sky"
+import { useTheme } from "@/features/theme/theme-provider"
 import { type Cloud, placeCloud } from "./cloud-place"
 import { FallbackPicture, PortholePicture } from "./fallback-picture"
 import { LoadingSpinner } from "./loading-spinner"
@@ -69,17 +68,14 @@ export function LandingView() {
 	const isSigningIn = usePathname() === "/sign-in"
 	// Whether the island was shown before the sign-in: going back then leads to it (plan 007, D5).
 	const [hasShownIsland, setHasShownIsland] = useState(!isSigningIn)
-	// Unknown until the page runs in the browser: the server does not know the Visitor's time zone.
-	const [theme, setTheme] = useState<Theme>()
-	// When the page opened, and where: the sky never follows the time afterwards (AC1.5).
-	const [opening, setOpening] = useState<{ now: Date; timeZone: string }>()
-	const [sky, setSky] = useState<Sky>()
-	// Drawn once, when the page opens, and never stored: the next opening has another one.
-	const [cloud, setCloud] = useState<Cloud>()
-	// Decided with the Theme the page opens with, and kept when it changes (plan 002, D8).
-	const [startingAngle, setStartingAngle] = useState(0)
-	// Decided at the same time as the Theme, then only if the scene fails to start.
+	const { siteTheme, chooseTheme } = useTheme()
+	// Decided once, with the Theme that the island opens with, and never stored: the cloud, which is
+	// another one at the next opening, and the way to look, kept when the Theme changes (plan 002, D8).
+	const [view, setView] = useState<{ cloud: Cloud; startingAngle: number }>()
+	// Decided at the same time, then only if the scene fails to start.
 	const [showsPicture, setShowsPicture] = useState(false)
+	// Nothing depends on the Theme before the view is decided: both come in the same picture.
+	const { theme, sky } = (view && siteTheme) ?? {}
 	const [isReady, setIsReady] = useState(false)
 	// Never stored: the scene moves again after a reload (AC5.10).
 	const [isPaused, setIsPaused] = useState(false)
@@ -128,19 +124,19 @@ export function LandingView() {
 	const settings = { ...quoteSettings(isTallScreen), ...changes[shape] }
 	const [writing, setWriting] = useState(QUOTE_WRITING)
 
-	// Once, on opening: the Theme does not follow the sun afterwards (AC2.5).
+	// Next.js runs the effects again when the island comes back from another page: what is already
+	// decided must stay (plan 010, D14).
 	useEffect(() => {
-		const { timeZone } = new Intl.DateTimeFormat().resolvedOptions()
-		const now = new Date()
-		const openingTheme = resolveTheme(now, timeZone)
-		const openingSky = resolveSky(now, timeZone, openingTheme, false)
-		setOpening({ now, timeZone })
-		setTheme(openingTheme)
-		setSky(openingSky)
-		setCloud(drawCloud(now, timeZone))
-		setStartingAngle(startingAngleOf(openingTheme, openingSky))
+		if (view !== undefined || siteTheme === undefined) {
+			return
+		}
+		const { theme, sky, opening } = siteTheme
+		setView({
+			cloud: drawCloud(opening.now, opening.timeZone),
+			startingAngle: startingAngleOf(theme, sky),
+		})
 		setShowsPicture(!canShowGraphicScene())
-	}, [])
+	}, [view, siteTheme])
 
 	useEffect(() => {
 		if (isSigningIn) {
@@ -158,13 +154,6 @@ export function LandingView() {
 				isAsked: isSigningIn,
 				phase: isSigningIn ? "open" : undefined,
 			})
-		}
-	}
-
-	function chooseTheme(chosen: Theme) {
-		setTheme(chosen)
-		if (opening !== undefined) {
-			setSky(resolveSky(opening.now, opening.timeZone, chosen, true))
 		}
 	}
 
@@ -229,13 +218,13 @@ export function LandingView() {
 						>
 							{theme !== undefined &&
 								sky !== undefined &&
-								cloud !== undefined && (
+								view !== undefined && (
 									<SceneBoundary onFail={() => setShowsPicture(true)}>
 										<GraphicScene
 											theme={theme}
 											sky={sky}
-											cloud={cloud}
-											startingAngle={startingAngle}
+											cloud={view.cloud}
+											startingAngle={view.startingAngle}
 											isPaused={isPaused}
 											steps={steps}
 											tilts={tilts}
