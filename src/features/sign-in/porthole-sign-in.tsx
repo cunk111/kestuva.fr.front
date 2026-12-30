@@ -10,6 +10,7 @@ import {
 	useRef,
 	useState,
 } from "react"
+import { useSession } from "@/features/session/session-provider"
 import { CloseSignIn } from "./close-sign-in"
 import { type PortholeLayout, portholeLayout } from "./porthole-layout"
 import styles from "./porthole-sign-in.module.css"
@@ -43,6 +44,7 @@ export function PortholeSignIn({
 	picture,
 }: PortholeSignInProps) {
 	const router = useRouter()
+	const { user, setUser } = useSession()
 	const screen = useRef<HTMLDivElement>(null)
 	const [layout, setLayout] = useState<PortholeLayout>()
 	const title = useRef<HTMLHeadingElement>(null)
@@ -78,6 +80,14 @@ export function PortholeSignIn({
 		}
 	}, [comesFromIsland, router])
 
+	// Nothing to do here for a User (AC1.1), also when Forward or another tab brings them back (AC1.6).
+	const isSignedIn = user !== undefined && user !== null
+	useEffect(() => {
+		if (isSignedIn) {
+			leave()
+		}
+	}, [isSignedIn, leave])
+
 	return (
 		<div
 			ref={screen}
@@ -107,7 +117,7 @@ export function PortholeSignIn({
 					<p className="mt-3 mb-8 text-lg">
 						Sign in to pick up where you left off.
 					</p>
-					<SignInForm onSignedIn={() => {}} onLeave={leave} />
+					<SignInForm onSignedIn={setUser} onLeave={leave} />
 				</div>
 			</section>
 			<CloseSignIn onClose={leave} />

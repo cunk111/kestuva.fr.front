@@ -3,36 +3,50 @@
 import {
 	createContext,
 	type ReactNode,
+	useCallback,
 	useContext,
 	useEffect,
+	useMemo,
+	useRef,
 	useState,
 } from "react"
-import { createBackClient } from "@/lib/back-client"
+import { createSiteClient } from "@/lib/back-client"
 import { askWhoIsThere, type User } from "./who-is-there"
 
-// undefined until the back has answered, null for a Visitor.
-const SessionContext = createContext<User | null | undefined>(undefined)
+type Session = {
+	// undefined until the back has answered, null for a Visitor.
+	user: User | null | undefined
+	// For what the page learns by itself, when somebody signs in.
+	setUser: (user: User | null) => void
+}
 
-export const useSession = () => ({
-	user: useContext(SessionContext),
-	setUser: (_user: User | null) => {},
+const SessionContext = createContext<Session>({
+	user: undefined,
+	setUser: () => {},
 })
 
+export const useSession = () => useContext(SessionContext)
+
 export function SessionProvider({ children }: { children: ReactNode }) {
-	const [user, setUser] = useState<User | null>()
+	const [user, setKnownUser] = useState<User | null>()
+	// Only what was learnt last counts: the answer to an earlier question can arrive after it.
+	const question = useRef(0)
+
+	const setUser = useCallback((known: User | null) => {
+		question.current += 1
+		setKnownUser(known)
+	}, [])
 
 	useEffect(() => {
-		const client = createBackClient(`${window.location.origin}/api`)
-		// Only the last question counts: an earlier answer can arrive after it.
-		let question = 0
+		const client = createSiteClient()
 
 		async function ask() {
-			question += 1
-			const asked = question
-			setUser(undefined)
+			question.current += 1
+			const asked = question.current
+			setKnownUser(undefined)
 			const answer = await askWhoIsThere(client)
-			if (asked === question) {
-				setUser(answer)
+			if (asked === question.current) {
+				setKnownUser(answer)
 			}
 		}
 
@@ -46,10 +60,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 		ask()
 		window.addEventListener("pageshow", askOnReturn)
 		return () => {
-			question += 1
+			question.current += 1
 			window.removeEventListener("pageshow", askOnReturn)
 		}
 	}, [])
 
-	return <SessionContext value={user}>{children}</SessionContext>
+	const session = useMemo(() => ({ user, setUser }), [user, setUser])
+	return <SessionContext value={session}>{children}</SessionContext>
 }
