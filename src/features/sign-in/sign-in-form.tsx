@@ -98,6 +98,23 @@ export function SignInForm({ onSignedIn, onLeave }: SignInFormProps) {
 	return (
 		// The messages are ours: those of the browser have another look, and show one field at a time.
 		<form noValidate onSubmit={submit} className="flex flex-col gap-5">
+			{/* First, for those who only want to try the site: they have nothing to type (US2). */}
+			<Button variant="secondary" onClick={fillInDemoUser} className="gap-2">
+				{/* A computer mouse, seen from above. The wheel fills the opening at the top without touching it. */}
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth="1.75"
+					strokeLinecap="round"
+					strokeLinejoin="round"
+					aria-hidden="true"
+					className="size-6 shrink-0"
+				>
+					<path d="M9 2.7A7 7 0 0 0 5 9v6a7 7 0 0 0 14 0V9a7 7 0 0 0-4-6.3M12 2v7" />
+				</svg>
+				Use the Demo User
+			</Button>
 			<TextField
 				ref={email}
 				label="Email"
@@ -157,13 +174,6 @@ export function SignInForm({ onSignedIn, onLeave }: SignInFormProps) {
 				</Button>
 				<Button variant="secondary" onClick={onLeave}>
 					Not now
-				</Button>
-				<Button
-					variant="secondary"
-					onClick={fillInDemoUser}
-					className="basis-full"
-				>
-					Use the Demo User
 				</Button>
 			</div>
 		</form>
