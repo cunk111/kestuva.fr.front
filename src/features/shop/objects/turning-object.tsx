@@ -4,7 +4,7 @@ import { Canvas, useFrame } from "@react-three/fiber"
 import { useMemo, useRef } from "react"
 import { DoubleSide, type Mesh } from "three"
 import type { ObjectId } from "./object-ids"
-import { buildObject } from "./objects"
+import { buildObject, hasGlass } from "./objects"
 import { turnFrom } from "./turning"
 
 // A long lens, from a little above, and just far enough for the ball that holds the object (objects.ts).
@@ -60,7 +60,12 @@ function Turning({ id, isPaused, onReady }: TurningObjectProps) {
 	})
 	return (
 		<mesh ref={mesh} geometry={geometry} rotation-y={STARTING_ANGLE}>
-			<meshLambertMaterial vertexColors flatShading side={DoubleSide} />
+			<meshLambertMaterial
+				vertexColors
+				flatShading
+				side={DoubleSide}
+				transparent={hasGlass(geometry)}
+			/>
 		</mesh>
 	)
 }
