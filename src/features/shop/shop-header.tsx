@@ -1,9 +1,6 @@
-"use client"
-
-import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { buttonVariants } from "@/components/ui/button"
 import { titleFont } from "@/features/sign-in/title-font"
+import { WayBack } from "./way-back"
 
 export function ShopHeader() {
 	const t = useTranslations("Shop")
@@ -14,28 +11,7 @@ export function ShopHeader() {
 			>
 				{t("title")}
 			</h1>
-			<Link
-				href="/"
-				className={buttonVariants({
-					variant: "secondary",
-					// The usual edge is made for a picture behind it: here it would not show.
-					className: "inset-ring-glass-line gap-2.5 px-5.5",
-				})}
-			>
-				<svg
-					viewBox="0 0 16 16"
-					fill="none"
-					stroke="currentColor"
-					strokeWidth="2"
-					strokeLinecap="round"
-					strokeLinejoin="round"
-					aria-hidden="true"
-					className="size-4"
-				>
-					<path d="M10 3 5 8l5 5" />
-				</svg>
-				{t("island")}
-			</Link>
+			<WayBack href="/">{t("island")}</WayBack>
 		</header>
 	)
 }
