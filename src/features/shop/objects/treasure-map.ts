@@ -5,6 +5,7 @@ import {
 	paint,
 	type Random,
 } from "@/features/low-poly/low-poly"
+import { drawBackOfTheMap } from "./back-of-the-map"
 import { cutOut, fromTriangles, type Point, type Point3, quad } from "./shapes"
 
 const PAPER = "#ead7a4"
@@ -85,17 +86,17 @@ function edge() {
 	)
 }
 
-// Lays a flat drawing on the sheet, whose bend it follows.
-function drawnOn(geometry: BufferGeometry, x = 0, y = 0) {
-	geometry.translate(x, y, 0)
+function followBend(geometry: BufferGeometry, z: number) {
 	const position = geometry.getAttribute("position")
 	for (let index = 0; index < position.count; index += 1) {
-		position.setZ(
-			index,
-			position.getZ(index) + bend(position.getX(index)) + THICKNESS,
-		)
+		position.setZ(index, position.getZ(index) + bend(position.getX(index)) + z)
 	}
 	return geometry
+}
+
+// Lays a flat drawing on the sheet.
+function drawnOn(geometry: BufferGeometry, x = 0, y = 0) {
+	return followBend(geometry.translate(x, y, 0), THICKNESS)
 }
 
 const ISLAND: readonly Column[] = [
@@ -191,5 +192,8 @@ export function buildTreasureMap() {
 		paint(place(roll), ROLL, { random, face: 0.015 }),
 		...ends.map((end) => paint(place(end), DARK_INK, { random })),
 		...drawing(random),
+		...drawBackOfTheMap(random).map((part) =>
+			followBend(part.rotateY(Math.PI), 0),
+		),
 	])
 }
