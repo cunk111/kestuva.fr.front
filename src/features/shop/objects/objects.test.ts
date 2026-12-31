@@ -34,8 +34,18 @@ describe.each(OBJECT_IDS)("the object of %s", (id) => {
 })
 
 describe("findObjectId", () => {
-	it("tells which Products have an object", () => {
-		expect(findObjectId("spare-hook")).toBe("spare-hook")
+	it.each([
+		"spare-hook",
+		"eye-patch",
+		"wooden-leg",
+		"bottle-of-rum",
+		"treasure-map",
+		"rum-compass",
+	])("finds the object of %s", (id) => {
+		expect(findObjectId(id)).toBe(id)
+	})
+
+	it("finds none for a Product that has no object yet (AC3.5)", () => {
 		expect(findObjectId("something-new")).toBeUndefined()
 	})
 })
