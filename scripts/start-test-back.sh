@@ -4,7 +4,7 @@
 set -euo pipefail
 
 # The commit of the back that these tests were written for: a change over there never breaks them here.
-image=${BACK_IMAGE:-ghcr.io/cunk111/kestuva.fr.back:ed25e69be53d8abe91b65bbdcdcd92960f236af6}
+image=${BACK_IMAGE:-ghcr.io/cunk111/kestuva.fr.back:9da642daf4e8d66e45ba78d2255e6798892c51a2}
 site=${1:?the address of the site}
 port=${2:?the port of the back}
 
@@ -36,6 +36,9 @@ settings=(
 )
 podman run --rm "${settings[@]}" "$image" dist/commands/migrate-database.js
 podman run --rm "${settings[@]}" "$image" dist/commands/save-demo-user.js
+# Products of their own: adding one to the site never breaks these tests. ":Z" is for a computer with SELinux.
+podman run --rm "${settings[@]}" --volume "$(dirname "$0")/../e2e/products.json:/products.json:ro,Z" \
+	"$image" dist/commands/save-products.js /products.json
 podman run --detach --name kestuva-e2e-back "${settings[@]}" "$image" >/dev/null
 
 # In the background, so that this script hears Playwright asking it to stop.

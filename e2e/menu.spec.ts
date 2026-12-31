@@ -50,7 +50,7 @@ for (const { name, viewport } of [
 			await menuButton(page).click()
 
 			await expect(menu(page)).toBeVisible()
-			await expect(page.getByRole("menuitem")).toHaveCount(1)
+			await expect(page.getByRole("menuitem")).toHaveCount(2)
 			const panel = await boxOf(page, menu(page))
 			expect(panel.y).toBeGreaterThanOrEqual(button.y + button.height)
 			expect(panel.right).toBeCloseTo(button.right, 0)
@@ -85,15 +85,18 @@ test.describe("Menu", () => {
 
 	test("works with the keyboard only (AC1.3, D10)", async ({ page }) => {
 		await page.goto("/")
+		const shop = page.getByRole("menuitem", { name: "Shop" })
 		await menuButton(page).focus()
 		await page.keyboard.press("Enter")
-		await expect(entry(page)).toBeFocused()
+		await expect(shop).toBeFocused()
 
 		await page.keyboard.press("Escape")
 		await expect(menu(page)).toHaveCount(0)
 		await expect(menuButton(page)).toBeFocused()
 
 		await page.keyboard.press("Enter")
+		await expect(shop).toBeFocused()
+		await page.keyboard.press("ArrowDown")
 		await expect(entry(page)).toBeFocused()
 		await page.keyboard.press("Enter")
 		await expect(page).toHaveURL("/sign-in")

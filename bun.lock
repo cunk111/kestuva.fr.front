@@ -6,7 +6,7 @@
       "name": "kestuva.fr.front",
       "dependencies": {
         "@base-ui/react": "1.10.0",
-        "@cunk111/kestuva-contract": "1.0.0",
+        "@cunk111/kestuva-contract": "1.1.0",
         "@react-three/fiber": "9.8.2",
         "class-variance-authority": "0.7.1",
         "cn": "0.5.2",
@@ -84,7 +84,7 @@
 
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.11", "", { "os": "win32", "cpu": "x64" }, "sha512-437Nx3EftvyX0c6HwOPmtehmgjLR5sROsNEilp7sb+6rUmYPTjItsC6AG+Cuhp/xbgi0deMQ9+lyo1CKvxwHJQ=="],
 
-    "@cunk111/kestuva-contract": ["@cunk111/kestuva-contract@1.0.0", "https://npm.pkg.github.com/download/@cunk111/kestuva-contract/1.0.0/2aca2e26ba94837d2291c58198043862804cd0a7", {}, "sha512-QnWn6WV4aUlBmdnCQhy/gf0/9KwN7MesoVGphxCQOwG+K22vBaIHMmeMZeTtWdUXHtlMqhZ2eSBc9pgfCSwewQ=="],
+    "@cunk111/kestuva-contract": ["@cunk111/kestuva-contract@1.1.0", "https://npm.pkg.github.com/download/@cunk111/kestuva-contract/1.1.0/1743cef08c10e956872ff8c840b957a7dc1c644a", {}, "sha512-Ayz3qmj5GwbCanHW7ZKNQ7OVXlF+rQv5j2ZeHNiC0NmFgH0z1QoiufNd0AIgi+CqNGThRN4ns+gqwf0QbybP8g=="],
 
     "@dimforge/rapier3d-compat": ["@dimforge/rapier3d-compat@0.21.0", "", {}, "sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA=="],
 
