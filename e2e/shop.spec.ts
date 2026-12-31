@@ -65,41 +65,121 @@ test.describe("The way to the Shop and back, with the real back", () => {
 	})
 })
 
+test.describe("The page of a Product, with the real back", () => {
+	test("opens from the Catalogue, and leads back to it and to the island (AC1.3, AC2.3, AC3.1)", async ({
+		page,
+	}) => {
+		await page.goto("/shop")
+		await page.getByRole("link", { name: "Test hook" }).click()
+
+		await expect(page).toHaveURL("/shop/test-hook")
+		await expect(page).toHaveTitle("Test hook, Shop on Kestuv'Island")
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			"Test hook",
+		)
+		await expect(page.getByRole("main")).toContainText(
+			/Holds nothing but the tests\.€24\s*2\.4 DoubloonsIn stock/,
+		)
+		await expect(
+			page.getByRole("link", { name: "The island" }),
+		).toHaveAttribute("href", "/")
+
+		await page.getByRole("link", { name: "Shop", exact: true }).click()
+		await expect(page).toHaveURL("/shop")
+		await expect(catalogue(page)).toHaveCount(3)
+		await page.goBack()
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			"Test hook",
+		)
+	})
+
+	test("opens with the keyboard, even sold out (AC4.1, AC5.2)", async ({
+		page,
+	}) => {
+		await page.goto("/shop")
+		await expect(catalogue(page)).toHaveCount(3)
+		// The island, then the three Products.
+		for (let press = 0; press < 4; press++) {
+			await page.keyboard.press("Tab")
+		}
+		await expect(page.getByRole("link", { name: "Test rum" })).toBeFocused()
+		await page.keyboard.press("Enter")
+
+		await expect(page).toHaveURL("/shop/test-rum")
+		await expect(page.getByRole("article")).toContainText("Sold out")
+	})
+
+	for (const productId of ["no-such-thing", "Not_an-Identifier"]) {
+		test(`says that "${productId}" does not exist, and leads to the Catalogue (AC3.3)`, async ({
+			page,
+		}) => {
+			await page.goto(`/shop/${productId}`)
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				"This Product does not exist",
+			)
+			await expect(page).toHaveTitle("Unknown Product, Shop on Kestuv'Island")
+
+			await page.getByRole("link", { name: "See all the Products" }).click()
+			await expect(page).toHaveURL("/shop")
+			await expect(catalogue(page)).toHaveCount(3)
+		})
+	}
+})
+
 // Paris, where the hour gives the Theme.
 for (const { theme, now } of [
 	{ theme: "Day", now: "2026-06-21T12:00:00Z" },
 	{ theme: "Dusk", now: "2026-06-21T20:15:00Z" },
 	{ theme: "Night", now: "2026-06-21T23:30:00Z" },
 ]) {
-	test.describe(`Catalogue opened from its address, at ${theme}`, () => {
-		test.use({ timezoneId: "Europe/Paris" })
+	// Without a session: anybody can open these addresses (AC3.2).
+	for (const { address, heading } of [
+		{ address: "/shop", heading: "Shop" },
+		{
+			address: "/shop/test-map",
+			heading: "Test map with a very long name, folded many times over",
+		},
+		{
+			address: "/shop/no-such-thing",
+			heading: "This Product does not exist",
+		},
+	]) {
+		test.describe(`${address} opened from its address, at ${theme}`, () => {
+			test.use({ timezoneId: "Europe/Paris" })
 
-		test.beforeEach(async ({ page }) => {
-			await fixDate(page, now)
-			await page.goto("/shop")
-			await expect(page.getByRole("main")).toHaveAttribute("data-theme", theme)
-			await expect(catalogue(page)).toHaveCount(3)
-		})
-
-		test("meets WCAG 2.2 AA (AC5.3)", async ({ page }) => {
-			const { violations } = await new AxeBuilder({ page })
-				.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-				.analyze()
-			expect(violations).toEqual([])
-		})
-
-		for (const width of [320, 1280]) {
-			test(`fits in ${width} pixels, without scrolling sideways (AC5.1)`, async ({
-				page,
-			}) => {
-				await page.setViewportSize({ width, height: 640 })
-				const overflow = await page.evaluate(
-					() =>
-						document.documentElement.scrollWidth -
-						document.documentElement.clientWidth,
+			test.beforeEach(async ({ page }) => {
+				await fixDate(page, now)
+				await page.goto(address)
+				await expect(page.getByRole("main")).toHaveAttribute(
+					"data-theme",
+					theme,
 				)
-				expect(overflow).toBeLessThanOrEqual(0)
+				await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+					heading,
+				)
+				await expect(page.getByRole("status")).toHaveCount(0)
 			})
-		}
-	})
+
+			test("meets WCAG 2.2 AA (AC5.3)", async ({ page }) => {
+				const { violations } = await new AxeBuilder({ page })
+					.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+					.analyze()
+				expect(violations).toEqual([])
+			})
+
+			for (const width of [320, 1280]) {
+				test(`fits in ${width} pixels, without scrolling sideways (AC5.1)`, async ({
+					page,
+				}) => {
+					await page.setViewportSize({ width, height: 640 })
+					const overflow = await page.evaluate(
+						() =>
+							document.documentElement.scrollWidth -
+							document.documentElement.clientWidth,
+					)
+					expect(overflow).toBeLessThanOrEqual(0)
+				})
+			}
+		})
+	}
 }
