@@ -7,6 +7,12 @@ export const OBJECT_IDS = [
 	"bottle-of-rum",
 	"treasure-map",
 	"rum-compass",
+	"secret-telling-parrot",
+	"cutlass",
+	"spyglass",
+	"message-in-a-bottle",
+	"black-flag",
+	"empty-treasure-chest",
 ] as const
 
 export type ObjectId = (typeof OBJECT_IDS)[number]
