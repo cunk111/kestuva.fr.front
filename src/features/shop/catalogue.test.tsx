@@ -63,9 +63,16 @@ describe("Catalogue", () => {
 		])
 	})
 
-	it("shows a crate for a Product that has no picture yet (D20)", () => {
-		render(<Catalogue products={[HOOK]} />)
+	it("shows the picture of each Product, or a crate (AC2.1, D20)", () => {
+		render(
+			<Catalogue
+				products={[HOOK, { ...MAP, id: "something-new", name: "New" }]}
+			/>,
+		)
 
+		expect(
+			screen.queryByRole("img", { name: HOOK.pictureDescription }),
+		).not.toBeNull()
 		expect(
 			screen.queryByRole("img", { name: "A closed wooden crate" }),
 		).not.toBeNull()

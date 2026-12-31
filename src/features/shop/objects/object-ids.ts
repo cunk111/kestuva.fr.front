@@ -1,0 +1,9 @@
+// The Products that have an object, by their identifier. Apart from the objects themselves: the pages read
+// this list, and three.js is only downloaded by those who will see an object turn (plan 010, D21).
+export const OBJECT_IDS = ["spare-hook"] as const
+
+export type ObjectId = (typeof OBJECT_IDS)[number]
+
+export function findObjectId(_productId: string): ObjectId | undefined {
+	return undefined
+}

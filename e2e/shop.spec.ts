@@ -3,7 +3,8 @@ import AxeBuilder from "@axe-core/playwright"
 import { expect, type Page, test } from "@playwright/test"
 import { fixDate } from "./fix-date"
 
-// The Products are those of e2e/products.json.
+// The Products are those of e2e/products.json. The first one has the identifier of a real Product, whose
+// picture and object it borrows.
 const catalogue = (page: Page) => page.getByRole("listitem")
 const button = (page: Page, name: string) =>
 	page.getByRole("button", { name, exact: true })
@@ -72,7 +73,7 @@ test.describe("The page of a Product, with the real back", () => {
 		await page.goto("/shop")
 		await page.getByRole("link", { name: "Test hook" }).click()
 
-		await expect(page).toHaveURL("/shop/test-hook")
+		await expect(page).toHaveURL("/shop/spare-hook")
 		await expect(page).toHaveTitle("Test hook, Shop on Kestuv'Island")
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
 			"Test hook",
@@ -126,6 +127,61 @@ test.describe("The page of a Product, with the real back", () => {
 	}
 })
 
+test.describe("The object of a Product", () => {
+	// Software WebGL compiles the shaders slowly on a CI runner.
+	const OBJECT_TIMEOUT_MS = 30_000
+	const picture = (page: Page) =>
+		page.getByRole("img", { name: "A steel hook" })
+
+	// Two pictures of the Product, taken a second apart.
+	async function isTurning(page: Page) {
+		const product = page.getByRole("article")
+		const before = await product.screenshot()
+		await page.waitForTimeout(1_000)
+		return !before.equals(await product.screenshot())
+	}
+
+	test("turns, stops and starts again, also after a visit to the Catalogue (AC3.4)", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 640, height: 400 })
+		await page.goto("/shop/spare-hook")
+		const pause = button(page, "Pause animation")
+		await expect(pause).toBeVisible({ timeout: OBJECT_TIMEOUT_MS })
+		expect(await isTurning(page)).toBe(true)
+
+		await pause.click()
+		// A slow computer still shows for a moment what was drawn before the click.
+		await expect.poll(() => isTurning(page), { timeout: 10_000 }).toBe(false)
+
+		await pause.click()
+		await expect(pause).toHaveAttribute("aria-pressed", "false")
+		// The colours of the button fade for a moment after the click.
+		await page.waitForTimeout(500)
+		expect(await isTurning(page)).toBe(true)
+
+		await page.getByRole("link", { name: "Shop", exact: true }).click()
+		await expect(catalogue(page)).toHaveCount(3)
+		await page.goBack()
+		await expect(pause).toBeVisible({ timeout: OBJECT_TIMEOUT_MS })
+		expect(await isTurning(page)).toBe(true)
+	})
+
+	test("stays a picture for those who ask for less motion (AC3.5)", async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion: "reduce" })
+		await page.goto("/shop/spare-hook")
+
+		await expect(picture(page)).toBeVisible()
+		// Read by the browser, not only named.
+		await expect(picture(page)).not.toHaveJSProperty("naturalWidth", 0)
+		await page.waitForLoadState("networkidle")
+		await expect(page.locator("canvas")).toHaveCount(0)
+		await expect(button(page, "Pause animation")).toHaveCount(0)
+	})
+})
+
 // Paris, where the hour gives the Theme.
 for (const { theme, now } of [
 	{ theme: "Day", now: "2026-06-21T12:00:00Z" },
@@ -135,6 +191,7 @@ for (const { theme, now } of [
 	// Without a session: anybody can open these addresses (AC3.2).
 	for (const { address, heading } of [
 		{ address: "/shop", heading: "Shop" },
+		{ address: "/shop/spare-hook", heading: "Test hook" },
 		{
 			address: "/shop/test-map",
 			heading: "Test map with a very long name, folded many times over",

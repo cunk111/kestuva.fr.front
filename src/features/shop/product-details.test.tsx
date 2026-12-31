@@ -42,11 +42,11 @@ describe("ProductDetails", () => {
 		},
 	)
 
-	it("shows a crate for a Product that has no picture yet (D20)", () => {
+	it("shows the picture of the Product (AC3.1)", () => {
 		render(<ProductDetails product={HOOK} />)
 
 		expect(
-			screen.queryByRole("img", { name: "A closed wooden crate" }),
+			screen.queryByRole("img", { name: HOOK.pictureDescription }),
 		).not.toBeNull()
 	})
 
