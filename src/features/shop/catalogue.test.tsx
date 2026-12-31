@@ -50,6 +50,19 @@ describe("Catalogue", () => {
 		])
 	})
 
+	it("leads to the page of each Product (AC2.3)", () => {
+		render(<Catalogue products={[HOOK, MAP]} />)
+
+		expect(
+			screen
+				.queryAllByRole("link")
+				.map((link) => [link.textContent, link.getAttribute("href")]),
+		).toEqual([
+			["Spare hook", "/shop/spare-hook"],
+			["Treasure map", "/shop/treasure-map"],
+		])
+	})
+
 	it("shows a crate for a Product that has no picture yet (D20)", () => {
 		render(<Catalogue products={[HOOK]} />)
 
