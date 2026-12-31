@@ -12,7 +12,7 @@ const pressed = () =>
 describe("PauseToggle", () => {
 	afterEach(cleanup)
 
-	it("tells whether the Graphic Scene is paused (AC5.8)", () => {
+	it("tells whether the animation is paused (AC5.8)", () => {
 		const { rerender } = render(
 			<PauseToggle isPaused={false} onPausedChange={() => {}} />,
 		)

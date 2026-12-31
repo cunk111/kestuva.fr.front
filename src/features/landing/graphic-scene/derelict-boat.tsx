@@ -1,6 +1,5 @@
 import { useMemo } from "react"
 import { BufferAttribute, BufferGeometry, DoubleSide, Vector3 } from "three"
-import { DERELICT_BOAT } from "./island-layout"
 import {
 	assemble,
 	between,
@@ -9,7 +8,8 @@ import {
 	paint,
 	pole,
 	type Random,
-} from "./low-poly"
+} from "@/features/low-poly/low-poly"
+import { DERELICT_BOAT } from "./island-layout"
 
 const { length: LENGTH } = DERELICT_BOAT
 const HALF_WIDTH = 0.64

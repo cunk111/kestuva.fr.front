@@ -9,8 +9,8 @@ import {
 	type ShaderMaterial,
 	Vector4,
 } from "three"
+import { between, createRandom } from "@/features/low-poly/low-poly"
 import { VOLCANO } from "./island-layout"
-import { between, createRandom } from "./low-poly"
 import { flickerAt, LAVA_BUBBLES, lavaBubbleAt } from "./motion"
 import { useMotion } from "./scene-time"
 import {

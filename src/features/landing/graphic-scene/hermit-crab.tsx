@@ -1,6 +1,5 @@
 import { useMemo, useRef } from "react"
 import { IcosahedronGeometry, type Mesh, Object3D, Vector3 } from "three"
-import { groundHeight } from "./island-layout"
 import {
 	assemble,
 	createRandom,
@@ -8,7 +7,8 @@ import {
 	place,
 	pole,
 	type Random,
-} from "./low-poly"
+} from "@/features/low-poly/low-poly"
+import { groundHeight } from "./island-layout"
 import { type HermitCrabPlace, hermitCrabAt } from "./motion"
 import { useMotion } from "./scene-time"
 

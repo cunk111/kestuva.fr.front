@@ -1,7 +1,12 @@
 import { useMemo } from "react"
 import { IcosahedronGeometry, Vector3 } from "three"
+import {
+	assemble,
+	between,
+	createRandom,
+	paint,
+} from "@/features/low-poly/low-poly"
 import { groundHeight, type ROCKS } from "./island-layout"
-import { assemble, between, createRandom, paint } from "./low-poly"
 
 type RockPlace = (typeof ROCKS)[number]
 

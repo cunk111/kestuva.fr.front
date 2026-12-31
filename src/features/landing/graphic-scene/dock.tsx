@@ -1,7 +1,5 @@
 import { useMemo } from "react"
 import { Object3D, TorusGeometry, Vector3 } from "three"
-import { DECK_HEIGHT, dockPosts } from "./dock-shape"
-import { DOCK } from "./island-layout"
 import {
 	assemble,
 	between,
@@ -11,7 +9,9 @@ import {
 	place,
 	pole,
 	type Random,
-} from "./low-poly"
+} from "@/features/low-poly/low-poly"
+import { DECK_HEIGHT, dockPosts } from "./dock-shape"
+import { DOCK } from "./island-layout"
 
 const PLANK_WIDTH = 0.25
 const PLANK_THICKNESS = 0.07

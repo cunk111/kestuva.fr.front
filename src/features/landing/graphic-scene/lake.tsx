@@ -6,8 +6,8 @@ import {
 	type ShaderMaterial,
 	Vector2,
 } from "three"
+import { between, createRandom } from "@/features/low-poly/low-poly"
 import { LAKE, LAKE_LEVEL, VOLCANO, WATERFALL } from "./island-layout"
-import { between, createRandom } from "./low-poly"
 import { useMotion } from "./scene-time"
 import type { ThemeSettings } from "./theme-settings"
 

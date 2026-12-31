@@ -8,11 +8,11 @@ type PauseToggleProps = {
 	onPausedChange: (isPaused: boolean) => void
 }
 
-// The name stays the same in both states: "pressed" is what tells that the scene is paused. The
+// The name stays the same in both states: "pressed" is what tells that it is paused. The
 // picture changes with it, so the state is not shown by colour alone (WCAG 1.4.1). The focus is
 // a double ring, one light and one dark, so that one of them shows on any scene (plan 008, D12).
 export function PauseToggle({ isPaused, onPausedChange }: PauseToggleProps) {
-	const t = useTranslations("Landing")
+	const t = useTranslations("Motion")
 	const picture = isPaused ? "M4 2l10 6-10 6z" : "M3 2h4v12H3zM9 2h4v12H9z"
 	return (
 		<Toggle

@@ -11,7 +11,6 @@ import {
 	QuadraticBezierCurve3,
 	Vector3,
 } from "three"
-import { groundHeight, type PalmTreePlace } from "./island-layout"
 import {
 	alongSegment,
 	assemble,
@@ -20,7 +19,8 @@ import {
 	paint,
 	place,
 	type Random,
-} from "./low-poly"
+} from "@/features/low-poly/low-poly"
+import { groundHeight, type PalmTreePlace } from "./island-layout"
 import { useMotion } from "./scene-time"
 
 const TRUNK_LIGHT = "#b8905f"

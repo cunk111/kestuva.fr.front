@@ -8,7 +8,6 @@ import {
 	type PointLight,
 	Vector3,
 } from "three"
-import { CAMPFIRE, groundHeight } from "./island-layout"
 import {
 	assemble,
 	between,
@@ -17,7 +16,8 @@ import {
 	place,
 	pole,
 	type Random,
-} from "./low-poly"
+} from "@/features/low-poly/low-poly"
+import { CAMPFIRE, groundHeight } from "./island-layout"
 import { flickerAt } from "./motion"
 import { useMotion } from "./scene-time"
 

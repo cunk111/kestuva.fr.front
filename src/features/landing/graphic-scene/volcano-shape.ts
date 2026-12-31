@@ -1,5 +1,5 @@
+import { between, createRandom } from "@/features/low-poly/low-poly"
 import { VOLCANO, WATERFALL } from "./island-layout"
-import { between, createRandom } from "./low-poly"
 
 // The volcano is made of rings of points around its axis, joined by large triangles: a cone with
 // straight slopes and a narrow crater. This file knows nothing of React, so it is tested without a

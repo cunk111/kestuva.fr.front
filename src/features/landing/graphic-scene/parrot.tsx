@@ -9,7 +9,13 @@ import {
 	type Mesh,
 	Object3D,
 } from "three"
-import { assemble, createRandom, paint, place, type Random } from "./low-poly"
+import {
+	assemble,
+	createRandom,
+	paint,
+	place,
+	type Random,
+} from "@/features/low-poly/low-poly"
 import { parrotAt } from "./motion"
 import { useThemeMotion } from "./scene-time"
 

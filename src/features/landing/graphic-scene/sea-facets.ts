@@ -1,5 +1,9 @@
+import {
+	between,
+	createRandom,
+	type Random,
+} from "@/features/low-poly/low-poly"
 import { ISLAND_RADIUS, outlineRadius } from "./island-layout"
-import { between, createRandom, type Random } from "./low-poly"
 
 // The sea is made of rings of triangles around the island (D16). Each ring is wider than the one
 // inside it, so the triangles look about the same size on screen from the shore to the horizon.
