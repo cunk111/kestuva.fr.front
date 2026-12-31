@@ -5,6 +5,7 @@ import { fixRandom } from "../e2e/fix-random"
 import { seenHintState } from "../e2e/seen-hint-state"
 import { playPictures, STEP_SECONDS, stopTime } from "../e2e/step-time"
 import { FALLBACK_CAPTURES, type FallbackCapture } from "./fallback-captures"
+import { toWebP } from "./to-webp"
 
 // Takes the Fallback pictures from the real Graphic Scene (D6). Run it again whenever the look of
 // the scene changes:
@@ -40,27 +41,6 @@ async function play(page: Page, seconds: number) {
 	await press(page, "Pause animation")
 	await playPictures(page, Math.round(seconds / STEP_SECONDS))
 	await press(page, "Pause animation")
-}
-
-// The browser itself turns the screenshot into WebP, so no image library is needed.
-async function toWebP(page: Page, png: Buffer) {
-	const dataUrl = await page.evaluate(
-		async ({ source, quality }) => {
-			const image = new Image()
-			image.src = source
-			await image.decode()
-			const canvas = document.createElement("canvas")
-			canvas.width = image.width
-			canvas.height = image.height
-			canvas.getContext("2d")?.drawImage(image, 0, 0)
-			return canvas.toDataURL("image/webp", quality)
-		},
-		{
-			source: `data:image/png;base64,${png.toString("base64")}`,
-			quality: QUALITY,
-		},
-	)
-	return Buffer.from(dataUrl.replace(/^data:image\/webp;base64,/, ""), "base64")
 }
 
 // The page opens at the moment of the capture, so that its Theme, its sky and its starting view
@@ -102,7 +82,7 @@ async function capture(
 		style:
 			"button, [role=radiogroup], [role=img] p { display: none !important; }",
 	})
-	const webp = await toWebP(await context.newPage(), png)
+	const webp = await toWebP(await context.newPage(), png, QUALITY)
 	const file = `${FOLDER}/${theme.toLowerCase()}${screen.suffix}.webp`
 	await writeFile(file, webp)
 	console.log(`${file}: ${Math.round(webp.length / 1024)} kB`)

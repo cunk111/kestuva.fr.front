@@ -4,6 +4,6 @@ export const OBJECT_IDS = ["spare-hook"] as const
 
 export type ObjectId = (typeof OBJECT_IDS)[number]
 
-export function findObjectId(_productId: string): ObjectId | undefined {
-	return undefined
+export function findObjectId(productId: string): ObjectId | undefined {
+	return OBJECT_IDS.find((id) => id === productId)
 }

@@ -2,8 +2,8 @@ import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { titleFont } from "@/features/sign-in/title-font"
 import { Availability } from "./availability"
-import { Crate } from "./crate"
 import { Price } from "./price"
+import { ProductPicture } from "./product-picture"
 import { ProductPorthole } from "./product-porthole"
 import type { ProductSummary } from "./product-summary"
 
@@ -23,7 +23,7 @@ export function Catalogue({ products }: CatalogueProps) {
 				>
 					<div className="mb-2.5 w-full md:w-[88%]">
 						<ProductPorthole availability={product.availability}>
-							<Crate />
+							<ProductPicture product={product} />
 						</ProductPorthole>
 					</div>
 					<h2
