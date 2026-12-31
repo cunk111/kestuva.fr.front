@@ -17,8 +17,8 @@ const scene = vi.hoisted(() => ({
 }))
 // What the device can do is tested in scene-support.test.ts.
 const device = vi.hoisted(() => ({ canShowScene: true, isTall: false }))
-vi.mock("./scene-support", () => ({
-	canShowGraphicScene: () => device.canShowScene,
+vi.mock("@/features/low-poly/scene-support", () => ({
+	canShowScene: () => device.canShowScene,
 }))
 // The address decides what is over the scene.
 const address = vi.hoisted(() => ({ path: "/" }))

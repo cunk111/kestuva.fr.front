@@ -7,7 +7,6 @@ import {
 	TorusGeometry,
 	Vector3,
 } from "three"
-import { groundHeight, HUT } from "./island-layout"
 import {
 	assemble,
 	between,
@@ -17,7 +16,8 @@ import {
 	place,
 	pole,
 	type Random,
-} from "./low-poly"
+} from "@/features/low-poly/low-poly"
+import { groundHeight, HUT } from "./island-layout"
 
 const WIDTH = 2.1
 const DEPTH = 1.8

@@ -4,6 +4,9 @@ import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useEffect, useRef, useState } from "react"
+import { PauseToggle } from "@/features/low-poly/pause-toggle"
+import { SceneBoundary } from "@/features/low-poly/scene-boundary"
+import { canShowScene } from "@/features/low-poly/scene-support"
 import { useSession } from "@/features/session/session-provider"
 import {
 	PortholeSignIn,
@@ -14,13 +17,10 @@ import { useTheme } from "@/features/theme/theme-provider"
 import { type Cloud, placeCloud } from "./cloud-place"
 import { FallbackPicture, PortholePicture } from "./fallback-picture"
 import { LoadingSpinner } from "./loading-spinner"
-import { PauseToggle } from "./pause-toggle"
 import { QUOTE_WRITING } from "./quote/quote-font"
 import { type QuoteSettings, quoteSettings } from "./quote/quote-settings"
 import { QuoteText } from "./quote/quote-text"
-import { SceneBoundary } from "./scene-boundary"
 import { describeScene } from "./scene-description"
-import { canShowGraphicScene } from "./scene-support"
 import { SiteMenu } from "./site-menu"
 import { skyDirection, startingAngle as startingAngleOf } from "./starting-view"
 import { ThemeToggle } from "./theme-toggle"
@@ -135,7 +135,7 @@ export function LandingView() {
 			cloud: drawCloud(opening.now, opening.timeZone),
 			startingAngle: startingAngleOf(theme, sky),
 		})
-		setShowsPicture(!canShowGraphicScene())
+		setShowsPicture(!canShowScene())
 	}, [view, siteTheme])
 
 	useEffect(() => {

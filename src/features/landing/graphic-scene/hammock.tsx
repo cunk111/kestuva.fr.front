@@ -1,7 +1,12 @@
 import { useMemo } from "react"
 import { BufferAttribute, BufferGeometry, DoubleSide, Vector3 } from "three"
+import {
+	assemble,
+	createRandom,
+	paint,
+	pole,
+} from "@/features/low-poly/low-poly"
 import { HAMMOCK, PALM_TREES } from "./island-layout"
-import { assemble, createRandom, paint, pole } from "./low-poly"
 import { pointOnTrunk } from "./palm-tree"
 
 const STRIPES = ["#d9533f", "#f7ead0", "#d9533f", "#f7ead0", "#d9533f"]

@@ -7,8 +7,8 @@ import {
 	IcosahedronGeometry,
 	type ShaderMaterial,
 } from "three"
+import { between, createRandom } from "@/features/low-poly/low-poly"
 import { LAKE_LEVEL, WATERFALL } from "./island-layout"
-import { between, createRandom } from "./low-poly"
 import { FOAM_FACETS, foamAt } from "./motion"
 import { useMotion } from "./scene-time"
 import type { ThemeSettings } from "./theme-settings"

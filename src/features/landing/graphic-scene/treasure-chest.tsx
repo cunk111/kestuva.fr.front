@@ -6,7 +6,6 @@ import {
 	Object3D,
 	OctahedronGeometry,
 } from "three"
-import { groundHeight, TREASURE_CHEST } from "./island-layout"
 import {
 	assemble,
 	between,
@@ -15,7 +14,8 @@ import {
 	paint,
 	place,
 	type Random,
-} from "./low-poly"
+} from "@/features/low-poly/low-poly"
+import { groundHeight, TREASURE_CHEST } from "./island-layout"
 
 const WIDTH = 0.92
 const DEPTH = 0.56

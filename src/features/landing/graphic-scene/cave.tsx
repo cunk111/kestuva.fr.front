@@ -6,9 +6,9 @@ import {
 	DoubleSide,
 	MathUtils,
 } from "three"
+import { between, createRandom } from "@/features/low-poly/low-poly"
 import { cavePoint, DARK_WALL, FRONT, OPENING } from "./cave-shape"
 import { VOLCANO } from "./island-layout"
-import { between, createRandom } from "./low-poly"
 import { ROCK_AT_FOOT, ROCK_AT_TOP } from "./volcano"
 import type { Facet, Point } from "./volcano-shape"
 import { SPRING_HEIGHT } from "./waterfall-shape"

@@ -1,7 +1,12 @@
 import { useMemo, useRef } from "react"
 import { DoubleSide, type Mesh, Object3D } from "three"
+import {
+	assemble,
+	between,
+	createRandom,
+	place,
+} from "@/features/low-poly/low-poly"
 import { type BUSHES, groundHeight } from "./island-layout"
-import { assemble, between, createRandom, place } from "./low-poly"
 import { leaf } from "./palm-tree"
 import { useMotion } from "./scene-time"
 

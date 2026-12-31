@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { canShowGraphicScene } from "./scene-support"
+import { canShowScene } from "./scene-support"
 
 const { getContext: jsdomGetContext } = HTMLCanvasElement.prototype
 
@@ -22,7 +22,7 @@ function openOn(device: { reducesMotion: boolean; hasWebGL: boolean }) {
 	return { getContext, loseContext }
 }
 
-describe("canShowGraphicScene", () => {
+describe("canShowScene", () => {
 	afterEach(() => {
 		vi.unstubAllGlobals()
 		Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
@@ -34,20 +34,20 @@ describe("canShowGraphicScene", () => {
 	it("says yes with WebGL, and gives the trial context back", () => {
 		const { loseContext } = openOn({ reducesMotion: false, hasWebGL: true })
 
-		expect(canShowGraphicScene()).toBe(true)
+		expect(canShowScene()).toBe(true)
 		expect(loseContext).toHaveBeenCalledTimes(1)
 	})
 
 	it("says no without WebGL (AC4.3)", () => {
 		openOn({ reducesMotion: false, hasWebGL: false })
 
-		expect(canShowGraphicScene()).toBe(false)
+		expect(canShowScene()).toBe(false)
 	})
 
 	it("says no when the device is asked to reduce motion, whatever it can draw (AC4.4)", () => {
 		const { getContext } = openOn({ reducesMotion: true, hasWebGL: true })
 
-		expect(canShowGraphicScene()).toBe(false)
+		expect(canShowScene()).toBe(false)
 		expect(getContext).not.toHaveBeenCalled()
 	})
 })

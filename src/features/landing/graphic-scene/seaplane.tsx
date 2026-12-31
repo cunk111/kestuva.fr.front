@@ -12,7 +12,6 @@ import {
 	Shape,
 	Vector3,
 } from "three"
-import type { FlightCircle } from "../quote/quote-settings"
 import {
 	assemble,
 	box,
@@ -21,7 +20,8 @@ import {
 	place,
 	pole,
 	type Random,
-} from "./low-poly"
+} from "@/features/low-poly/low-poly"
+import type { FlightCircle } from "../quote/quote-settings"
 import { seaplaneAt } from "./motion"
 import { useThemeMotion } from "./scene-time"
 import { floatAt } from "./sea-waves"

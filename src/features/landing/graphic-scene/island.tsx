@@ -1,5 +1,6 @@
 import { useMemo } from "react"
 import { BufferAttribute, BufferGeometry, Color } from "three"
+import { createRandom } from "@/features/low-poly/low-poly"
 import { Bush } from "./bush"
 import { Campfire } from "./campfire"
 import { Cave } from "./cave"
@@ -20,7 +21,6 @@ import {
 	ROCKS,
 } from "./island-layout"
 import { Lake } from "./lake"
-import { createRandom } from "./low-poly"
 import { PalmTree } from "./palm-tree"
 import { Rock } from "./rock"
 import { SleepBubbles } from "./sleep-bubbles"

@@ -56,9 +56,11 @@
 		"Dusk": "Dusk",
 		"Night": "Night"
 	},
+	"Motion": {
+		"pause": "Pause animation"
+	},
 	"Landing": {
 		"loading": "Loading",
-		"pause": "Pause animation",
 		"view": "View of the island: turn and tilt it with the arrow keys",
 		"touchHint": "Tap near an edge to look around",
 		"mouseHint": "Click near an edge or use the arrow keys to look around"

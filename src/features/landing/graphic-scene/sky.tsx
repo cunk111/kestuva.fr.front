@@ -10,10 +10,16 @@ import {
 	Object3D,
 	Vector3,
 } from "three"
+import {
+	assemble,
+	between,
+	createRandom,
+	paint,
+	place,
+} from "@/features/low-poly/low-poly"
 import type { Sky as ResolvedSky } from "@/features/theme/resolve-sky"
 import { type Cloud, cloudAt } from "../cloud-place"
 import { type Direction, skyDirection } from "../starting-view"
-import { assemble, between, createRandom, paint, place } from "./low-poly"
 import { useMotion } from "./scene-time"
 import type { ThemeSettings } from "./theme-settings"
 

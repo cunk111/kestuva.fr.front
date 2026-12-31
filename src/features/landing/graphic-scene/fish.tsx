@@ -9,8 +9,14 @@ import {
 	Object3D,
 	RingGeometry,
 } from "three"
+import {
+	assemble,
+	createRandom,
+	paint,
+	place,
+	type Random,
+} from "@/features/low-poly/low-poly"
 import { LAKE_LEVEL } from "./island-layout"
-import { assemble, createRandom, paint, place, type Random } from "./low-poly"
 import { FISH, fishJumpAt } from "./motion"
 import { useMotion } from "./scene-time"
 

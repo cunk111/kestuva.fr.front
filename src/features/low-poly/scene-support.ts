@@ -1,6 +1,6 @@
-// Whether to show the Graphic Scene or the Fallback picture, decided before downloading the scene:
+// Whether to show a scene in three dimensions or its still picture, decided before downloading the scene:
 // three.js is heavy, and useless to those who will not see it.
-export function canShowGraphicScene() {
+export function canShowScene() {
 	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 		return false
 	}
