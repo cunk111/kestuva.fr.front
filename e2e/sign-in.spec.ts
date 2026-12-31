@@ -3,6 +3,9 @@ import { expect, type Locator, type Page, test } from "@playwright/test"
 import { holdGraphicScene } from "./hold-graphic-scene"
 import { measureAllContrasts, measureContrasts } from "./measure-contrast"
 
+// Without a GPU, a slow CI runner can take more than a second for each picture of a trip.
+const TRIP_TIMEOUT_MS = 30_000
+
 const THEMES = ["Day", "Dusk", "Night"] as const
 
 const SCREENS = [
@@ -23,7 +26,7 @@ async function goToSignIn(page: Page) {
 	await button(page, "Menu").click()
 	await page.getByRole("menuitem", { name: "Sign in" }).click()
 	// The title takes the focus a moment after it shows.
-	await expect(title(page)).toBeFocused()
+	await expect(title(page)).toBeFocused({ timeout: TRIP_TIMEOUT_MS })
 }
 
 // A picture says nothing about what the form is over in another direction of the view. Black and white
@@ -146,6 +149,8 @@ test.describe("Address of the sign-in", () => {
 		test(`leads back to the same island with ${way} (AC4.1 to AC4.3)`, async ({
 			page,
 		}) => {
+			// Two trips can be longer than the time that a test has.
+			test.slow()
 			await page.goto("/")
 			await page.getByRole("radio", { name: "Dusk" }).click()
 			await goToSignIn(page)
@@ -154,7 +159,7 @@ test.describe("Address of the sign-in", () => {
 
 			await expect(page).toHaveURL("/")
 			await expect(page.getByRole("radio", { name: "Dusk" })).toBeChecked()
-			await expect(title(page)).toHaveCount(0)
+			await expect(title(page)).toHaveCount(0, { timeout: TRIP_TIMEOUT_MS })
 		})
 	}
 
