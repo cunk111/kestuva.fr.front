@@ -1,9 +1,19 @@
 import type { BufferGeometry } from "three"
+import { buildBottleOfRum } from "./bottle-of-rum"
+import { buildEyePatch } from "./eye-patch"
 import type { ObjectId } from "./object-ids"
+import { buildRumCompass } from "./rum-compass"
 import { buildSpareHook } from "./spare-hook"
+import { buildTreasureMap } from "./treasure-map"
+import { buildWoodenLeg } from "./wooden-leg"
 
 const BUILDERS: Readonly<Record<ObjectId, () => BufferGeometry>> = {
 	"spare-hook": buildSpareHook,
+	"eye-patch": buildEyePatch,
+	"wooden-leg": buildWoodenLeg,
+	"bottle-of-rum": buildBottleOfRum,
+	"treasure-map": buildTreasureMap,
+	"rum-compass": buildRumCompass,
 }
 
 // Whatever its size, an object ends up in a ball of radius 1 around the point it turns on: the camera then
