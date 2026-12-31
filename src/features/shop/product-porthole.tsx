@@ -10,7 +10,7 @@ const GAP = 1.4
 
 type ProductPortholeProps = {
 	availability: ProductSummary["availability"]
-	// The picture of the Product, or later the object that turns.
+	// The picture of the Product, and the object that turns over it.
 	children: ReactNode
 }
 

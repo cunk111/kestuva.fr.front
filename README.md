@@ -38,6 +38,16 @@ podman login ghcr.io --username YOUR_GITHUB_NAME
 
 The version of the back is in `scripts/start-test-back.sh`. To try another one, build it in its repository, then run `BACK_IMAGE=kestuva-back:try bun run test:e2e`.
 
+## The objects of the Shop
+
+Each Product of the Shop can have a low-poly object, written in code, which turns on its page. To add one:
+
+1. Write it in a file of its own, in `src/features/shop/objects/`.
+2. Add the identifier of the Product to `object-ids.ts`, and the object to `objects.ts`.
+3. Run `bun run capture:product-pictures`, which takes its still picture. It needs neither the site nor the back.
+
+A Product without an object shows a wooden crate.
+
 ## The image
 
 ```sh

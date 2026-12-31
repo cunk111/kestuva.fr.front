@@ -1,9 +1,8 @@
 import { titleFont } from "@/features/sign-in/title-font"
 import { Availability } from "./availability"
-import { Crate } from "./crate"
 import { Price } from "./price"
 import type { Product } from "./product"
-import { ProductPorthole } from "./product-porthole"
+import { TurningProduct } from "./turning-product"
 
 type ProductDetailsProps = { product: Product }
 
@@ -11,9 +10,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
 	return (
 		<article className="mx-auto grid max-w-290 items-center gap-x-20 gap-y-8 md:grid-cols-2">
 			<div className="w-full max-w-140 justify-self-center">
-				<ProductPorthole availability={product.availability}>
-					<Crate />
-				</ProductPorthole>
+				<TurningProduct product={product} />
 			</div>
 			<div className="flex min-w-0 flex-col gap-5">
 				<h1
