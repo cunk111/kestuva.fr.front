@@ -3,7 +3,7 @@ import type { BackClient } from "@/lib/back-client"
 import type { ProductSummary } from "./product-summary"
 
 // After that, the page rather says that the Shop does not answer.
-const PATIENCE_MS = 5_000
+export const PATIENCE_MS = 5_000
 
 // null when the back does not give them, whatever the reason: only the logs say which (AC2.4).
 export async function readCatalogue(

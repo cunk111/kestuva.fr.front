@@ -1,6 +1,9 @@
-import { useFormatter, useTranslations } from "next-intl"
+import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { titleFont } from "@/features/sign-in/title-font"
+import { Availability } from "./availability"
 import { Crate } from "./crate"
+import { Price } from "./price"
 import { ProductPorthole } from "./product-porthole"
 import type { ProductSummary } from "./product-summary"
 
@@ -16,7 +19,7 @@ export function Catalogue({ products }: CatalogueProps) {
 			{products.map((product) => (
 				<li
 					key={product.id}
-					className="flex min-w-0 flex-col items-center gap-1.5 text-center"
+					className="group relative flex min-w-0 flex-col items-center gap-1.5 text-center"
 				>
 					<div className="mb-2.5 w-full md:w-[88%]">
 						<ProductPorthole availability={product.availability}>
@@ -26,49 +29,23 @@ export function Catalogue({ products }: CatalogueProps) {
 					<h2
 						className={`${titleFont.className} wrap-break-word max-w-full text-lg leading-tight md:text-[1.4375rem]`}
 					>
-						{product.name}
+						{/* It covers the whole Product, but a screen reader only hears the name. */}
+						<Link
+							href={`/shop/${product.id}`}
+							className="outline-none after:absolute after:-inset-1.5 after:rounded-3xl after:outline-glass-ink focus-visible:after:outline-3 focus-visible:after:outline-solid group-hover:underline"
+						>
+							{product.name}
+						</Link>
 					</h2>
 					<Price price={product.price} />
-					<Availability availability={product.availability} />
+					{/* Only what stands out: most Products are simply in stock. */}
+					{product.availability.kind !== "in-stock" && (
+						<div className="text-sm">
+							<Availability availability={product.availability} />
+						</div>
+					)}
 				</li>
 			))}
 		</ul>
 	)
-}
-
-function Price({ price }: Pick<ProductSummary, "price">) {
-	const t = useTranslations("Shop")
-	const format = useFormatter()
-	const euros = format.number(price.euroCents / 100, {
-		style: "currency",
-		currency: "EUR",
-		trailingZeroDisplay: "stripIfInteger",
-	})
-	return (
-		<p className="flex flex-wrap items-baseline justify-center gap-x-2.5">
-			<span className="font-bold text-lg">{euros}</span>{" "}
-			<span className="text-[0.9375rem] text-glass-line">
-				{t("doubloons", { amount: price.doubloons })}
-			</span>
-		</p>
-	)
-}
-
-// Says nothing of a Product that is simply in stock.
-function Availability({ availability }: Pick<ProductSummary, "availability">) {
-	const t = useTranslations("Shop")
-	switch (availability.kind) {
-		case "in-stock":
-			return null
-		case "low-stock":
-			return (
-				<p className="font-bold text-sm">
-					{t("left", { left: availability.left })}
-				</p>
-			)
-		case "sold-out":
-			return (
-				<p className="font-bold text-glass-error text-sm">{t("soldOut")}</p>
-			)
-	}
 }

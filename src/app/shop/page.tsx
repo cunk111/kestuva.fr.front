@@ -1,12 +1,12 @@
 import type { Metadata } from "next"
 import { connection } from "next/server"
-import { useTranslations } from "next-intl"
 import { getTranslations } from "next-intl/server"
 import { Suspense } from "react"
 import { Catalogue } from "@/features/shop/catalogue"
 import { NoAnswer } from "@/features/shop/no-answer"
 import { readCatalogue } from "@/features/shop/read-catalogue"
 import { ShopHeader } from "@/features/shop/shop-header"
+import { Unpacking } from "@/features/shop/unpacking"
 import { createBackClient } from "@/lib/back-client"
 import { readBackUrl } from "@/lib/back-url"
 
@@ -23,15 +23,6 @@ export default function ShopPage() {
 				<Shelves />
 			</Suspense>
 		</>
-	)
-}
-
-function Unpacking() {
-	const t = useTranslations("Shop")
-	return (
-		<p role="status" className="mx-auto max-w-290">
-			{t("loading")}
-		</p>
 	)
 }
 
