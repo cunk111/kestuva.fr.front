@@ -62,6 +62,10 @@
 	--color-glass-action-ink: var(--glass-action-ink);
 	--color-glass-line: var(--glass-line);
 	--color-glass-error: var(--glass-error);
+	--color-porthole-wood: var(--porthole-wood);
+	--color-porthole-sky: var(--porthole-sky);
+	--color-porthole-sea: var(--porthole-sea);
+	--color-porthole-deep-sea: var(--porthole-deep-sea);
 	--color-sidebar-ring: var(--sidebar-ring);
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -154,6 +158,10 @@
 	--glass-line: #476f74;
 	--glass-error: #8c1a12;
 	--porthole-ring: #a8794f;
+	--porthole-wood: #a8794f;
+	--porthole-sky: #a9dde6;
+	--porthole-sea: #4fb3b8;
+	--porthole-deep-sea: #3a9ba3;
 }
 [data-theme="Dusk"] {
 	--glass: rgb(48 26 58 / 0.2);
@@ -169,6 +177,10 @@
 	--glass-line: #d9b3b8;
 	--glass-error: #ffcabd;
 	--porthole-ring: #8f6844;
+	--porthole-wood: #b98a5c;
+	--porthole-sky: #ff9e6b;
+	--porthole-sea: #c9564a;
+	--porthole-deep-sea: #b8402a;
 }
 [data-theme="Night"] {
 	--glass: rgb(12 28 58 / 0.2);
@@ -184,7 +196,14 @@
 	--glass-line: #a9bfe2;
 	--glass-error: #ffc7bb;
 	--porthole-ring: #8f6844;
+	--porthole-wood: #b98a5c;
+	--porthole-sky: #4a6ea8;
+	--porthole-sea: #1f3f78;
+	--porthole-deep-sea: #18336a;
 }
+
+/* --porthole-ring is over the Graphic Scene, at the sign-in. The others are for the Portholes of the Shop,
+   where the wood stands out from the page by at least 3 to 1 (plan 010, D22, D23). */
 
 /* For the look only: nothing needs the blur to be read (plan 008, D6). */
 @utility glass-blur {
