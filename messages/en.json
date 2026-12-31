@@ -22,12 +22,27 @@
 	},
 	"Menu": {
 		"name": "Menu",
+		"shop": "Shop",
 		"wait": "One moment…",
 		"signIn": "Sign in",
 		"signOut": "Sign out",
 		"signingOut": "Signing out…",
 		"signedOut": "You are signed out.",
 		"stillSignedIn": "You are still signed in. Try again."
+	},
+	"Shop": {
+		"pageTitle": "Shop on Kestuv'Island",
+		"title": "Shop",
+		"island": "The island",
+		"loading": "Unpacking the crates…",
+		"doubloons": "{amount, plural, one {# Doubloon} other {# Doubloons}}",
+		"left": "Only {left, number} left",
+		"soldOut": "Sold out",
+		"crate": "A closed wooden crate",
+		"empty": "The shelves are empty. Come back at the next tide.",
+		"noAnswer": "The Shop is not answering.",
+		"tryAgain": "Try again",
+		"trying": "Trying again…"
 	},
 	"Theme": {
 		"name": "Theme",

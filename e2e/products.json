@@ -1,0 +1,38 @@
+[
+	{
+		"id": "test-hook",
+		"euroCents": 2400,
+		"stock": 18,
+		"texts": {
+			"en": {
+				"name": "Test hook",
+				"description": "Holds nothing but the tests.",
+				"pictureDescription": "A steel hook"
+			}
+		}
+	},
+	{
+		"id": "test-map",
+		"euroCents": 3550,
+		"stock": 3,
+		"texts": {
+			"en": {
+				"name": "Test map with a very long name, folded many times over",
+				"description": "Leads from the first assertion to the last.",
+				"pictureDescription": "A folded map"
+			}
+		}
+	},
+	{
+		"id": "test-rum",
+		"euroCents": 1500,
+		"stock": 0,
+		"texts": {
+			"en": {
+				"name": "Test rum",
+				"description": "Gone before the first run.",
+				"pictureDescription": "An empty bottle"
+			}
+		}
+	}
+]

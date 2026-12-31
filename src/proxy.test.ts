@@ -37,6 +37,8 @@ describe("Relay to the back", () => {
 		["POST", "/api/demo-user"],
 		["GET", "/api"],
 		["GET", "/api/orders"],
+		["GET", "/api/products"],
+		["GET", "/api/products/spare-hook"],
 		["GET", "/api/constructor"],
 		["GET", "/api//session"],
 		["POST", "/api/auth/sign-up/email"],

@@ -11,6 +11,9 @@ export const config = { matcher: ["/api/:path*", "/sign-in"] }
 const RELAYED: Record<keyof paths, readonly string[]> = {
 	"/session": ["GET", "POST", "DELETE"],
 	"/demo-user": ["GET"],
+	// Only the server of the site asks for the Products (plan 010, D17).
+	"/products": [],
+	"/products/{productId}": [],
 }
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
