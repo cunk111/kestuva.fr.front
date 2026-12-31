@@ -7,6 +7,8 @@ set -euo pipefail
 image=${BACK_IMAGE:-ghcr.io/cunk111/kestuva.fr.back:9da642daf4e8d66e45ba78d2255e6798892c51a2}
 site=${1:?the address of the site}
 port=${2:?the port of the back}
+# Absolute: Podman takes a relative path for the name of a volume.
+products=$(realpath "$(dirname "$0")/../e2e/products.json")
 
 clean() { podman rm --force kestuva-e2e-back kestuva-e2e-database >/dev/null 2>&1 || true; }
 trap clean EXIT
@@ -37,7 +39,7 @@ settings=(
 podman run --rm "${settings[@]}" "$image" dist/commands/migrate-database.js
 podman run --rm "${settings[@]}" "$image" dist/commands/save-demo-user.js
 # Products of their own: adding one to the site never breaks these tests. ":Z" is for a computer with SELinux.
-podman run --rm "${settings[@]}" --volume "$(dirname "$0")/../e2e/products.json:/products.json:ro,Z" \
+podman run --rm "${settings[@]}" --volume "$products:/products.json:ro,Z" \
 	"$image" dist/commands/save-products.js /products.json
 podman run --detach --name kestuva-e2e-back "${settings[@]}" "$image" >/dev/null
 
