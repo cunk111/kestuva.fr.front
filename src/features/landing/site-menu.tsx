@@ -28,6 +28,8 @@ export function SiteMenu({ takesFocus }: SiteMenuProps) {
 	const place = useRef<HTMLDivElement>(null)
 
 	const { user, setUser } = useSession()
+	// Next.js runs the effects again when the island comes back from the Shop (plan 010, D14).
+	const hasLeftForShop = useRef(false)
 	const [isOpen, setIsOpen] = useState(false)
 	const [signingOut, setSigningOut] = useState<SigningOut>("not asked")
 
@@ -56,7 +58,7 @@ export function SiteMenu({ takesFocus }: SiteMenuProps) {
 	}
 
 	useEffect(() => {
-		if (takesFocus) {
+		if (takesFocus || hasLeftForShop.current) {
 			button.current?.focus()
 		}
 	}, [takesFocus])
@@ -86,6 +88,16 @@ export function SiteMenu({ takesFocus }: SiteMenuProps) {
 					<Menu.Backdrop className="fixed inset-0 z-20" />
 					<Menu.Positioner align="end" sideOffset={8} className="z-30">
 						<Menu.Popup className="glass-blur inset-ring-[1.5px] inset-ring-glass-edge min-w-44 max-w-72 origin-top-right rounded-[1.625rem] bg-glass-reading p-1.5 text-glass-ink shadow-lg outline-none transition duration-200 data-ending-style:scale-95 data-starting-style:scale-95 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
+							<Menu.LinkItem
+								closeOnClick
+								onClick={() => {
+									hasLeftForShop.current = true
+								}}
+								render={<Link href="/shop" />}
+								className={ENTRY}
+							>
+								{t("shop")}
+							</Menu.LinkItem>
 							{user === undefined && (
 								// An entry that changes under the finger would do something else than what was chosen.
 								<Menu.Item disabled className={ENTRY}>

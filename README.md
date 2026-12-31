@@ -18,7 +18,7 @@ cp .env.example .env
 bun run dev
 ```
 
-The site then opens on http://localhost:3000. Without [the back](https://github.com/cunk111/kestuva.fr.back), it works as for a Visitor, and nobody can sign in. The browser never calls the back itself: `src/proxy.ts` relays four routes from `/api`.
+The site then opens on http://localhost:3000. Without [the back](https://github.com/cunk111/kestuva.fr.back), it works as for a Visitor: nobody can sign in, and the Shop says that it does not answer. The browser never calls the back itself: `src/proxy.ts` relays four routes from `/api`.
 
 Other commands: `bun run lint`, `bun run typecheck`, `bun run test`, `bun run build`.
 
@@ -30,7 +30,7 @@ Two exceptions: the Quote, which is a quotation, and the panel of settings, whic
 
 ## End-to-end tests
 
-`bun run test:e2e` builds the site and starts the image of the back, with an empty database, in Podman. On a Mac, start its machine first: `podman machine start`. Reading the image asks for the same token, once:
+`bun run test:e2e` builds the site and starts the image of the back, with a database of its own and the Products of `e2e/products.json`, in Podman. On a Mac, start its machine first: `podman machine start`. Reading the image asks for the same token, once:
 
 ```sh
 podman login ghcr.io --username YOUR_GITHUB_NAME
