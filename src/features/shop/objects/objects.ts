@@ -35,3 +35,7 @@ export function buildObject(id: ObjectId): BufferGeometry {
 	const scale = 1 / farthest
 	return geometry.scale(scale, scale, scale)
 }
+
+export function hasGlass(_geometry: BufferGeometry) {
+	return false
+}

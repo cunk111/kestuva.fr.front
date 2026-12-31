@@ -2,7 +2,7 @@ import { existsSync } from "node:fs"
 import { Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import { findObjectId, OBJECT_IDS } from "./object-ids"
-import { buildObject } from "./objects"
+import { buildObject, hasGlass } from "./objects"
 
 // The whole island may have 60 000, and an object is alone on its page. Fewer is also what makes it low-poly.
 const MOST_TRIANGLES = 2_500
@@ -41,11 +41,28 @@ describe("findObjectId", () => {
 		"bottle-of-rum",
 		"treasure-map",
 		"rum-compass",
+		"secret-telling-parrot",
+		"cutlass",
+		"spyglass",
+		"message-in-a-bottle",
+		"black-flag",
+		"empty-treasure-chest",
 	])("finds the object of %s", (id) => {
 		expect(findObjectId(id)).toBe(id)
 	})
 
 	it("finds none for a Product that has no object yet (AC3.5)", () => {
 		expect(findObjectId("something-new")).toBeUndefined()
+	})
+})
+
+describe("hasGlass", () => {
+	it.each([
+		["spare-hook", false],
+		["message-in-a-bottle", true],
+	])("tells if something shows through %s: %s", (productId, expected) => {
+		const id = findObjectId(productId)
+
+		expect(id !== undefined && hasGlass(buildObject(id))).toBe(expected)
 	})
 })
