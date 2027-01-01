@@ -12,6 +12,7 @@ import {
 	paint,
 	type Random,
 } from "@/features/low-poly/low-poly"
+import type { Point3 } from "./shapes"
 
 const WIDTH = 1.9
 const DEPTH = 1.12
@@ -27,7 +28,7 @@ const BRASS = "#dba63c"
 const KEYHOLE = "#2c2a35"
 
 const BANDS = [-0.62, 0.62]
-const OPEN = -1.9
+export const OPEN = -1.9
 const LID_SIDES = 8
 
 // Around the middle of its floor.
@@ -105,10 +106,13 @@ function chestLid(random: Random) {
 	]
 }
 
+// On the rear edge of the box.
+const HINGE: Point3 = [0, HEIGHT - 0.01, -DEPTH / 2 + 0.03]
+
 export function buildEmptyTreasureChest() {
 	const random = createRandom(41)
 	const lid = new Object3D()
-	lid.position.set(0, HEIGHT - 0.01, -DEPTH / 2 + 0.03)
+	lid.position.set(...HINGE)
 	lid.rotation.x = OPEN
 	lid.updateMatrix()
 	return assemble([
