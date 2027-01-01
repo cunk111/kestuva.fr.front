@@ -120,3 +120,12 @@ export function buildEmptyTreasureChest() {
 		...chestLid(random).map((part) => part.applyMatrix4(lid.matrix)),
 	])
 }
+
+export function buildChestParts() {
+	const hinge: Point3 = [0, 0, 0]
+	return {
+		box: buildEmptyTreasureChest(),
+		lid: buildEmptyTreasureChest(),
+		hinge,
+	}
+}

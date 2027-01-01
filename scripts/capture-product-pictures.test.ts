@@ -22,7 +22,7 @@ const { files, fakePage } = vi.hoisted(() => {
 			screenshot: async ({ omitBackground }: { omitBackground: boolean }) =>
 				Buffer.from(
 					[
-						/data-object="([^"]+)"/.exec(html)?.[1],
+						/data-picture="([^"]+)"/.exec(html)?.[1],
 						...did,
 						omitBackground ? "transparent" : "opaque",
 					].join(", "),
@@ -54,16 +54,16 @@ vi.mock("node:fs/promises", () => ({
 	},
 }))
 
-it("writes a transparent picture of each object, once it is drawn (D19)", async () => {
+it("writes a transparent picture of each object and of the closed Sea chest, once it is drawn (plan 010, D19, plan 011, D9)", async () => {
 	vi.spyOn(console, "log").mockImplementation(() => {})
 
 	await import("./capture-product-pictures")
 
 	expect(Object.fromEntries(files)).toEqual(
 		Object.fromEntries(
-			OBJECT_IDS.map((id) => [
-				`public/objects/${id}.webp`,
-				`${id}, the code of the object, waits for [data-drawn], transparent`,
+			[...OBJECT_IDS, "sea-chest-closed"].map((name) => [
+				`public/objects/${name}.webp`,
+				`${name}, the code of the object, waits for [data-drawn], transparent`,
 			]),
 		),
 	)

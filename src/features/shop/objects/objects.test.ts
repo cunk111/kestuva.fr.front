@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs"
 import { Vector3 } from "three"
 import { describe, expect, it } from "vitest"
+import { buildChestParts } from "./empty-treasure-chest"
 import { findObjectId, OBJECT_IDS } from "./object-ids"
 import { buildObject, hasGlass } from "./objects"
 
@@ -30,6 +31,28 @@ describe.each(OBJECT_IDS)("the object of %s", (id) => {
 
 	it("has its still picture (D19)", () => {
 		expect(existsSync(`public/objects/${id}.webp`)).toBe(true)
+	})
+})
+
+describe("the Sea chest", () => {
+	it("is the empty treasure chest in two parts, and fits in the scene once closed (plan 011, D13)", () => {
+		const { box, lid, hinge } = buildChestParts()
+		lid.translate(...hinge)
+		const farthest = [box, lid].map((part) => {
+			const position = part.getAttribute("position")
+			return Math.max(
+				...Array.from({ length: position.count }, (_, index) =>
+					new Vector3().fromBufferAttribute(position, index).length(),
+				),
+			)
+		})
+
+		expect(Math.max(...farthest)).toBeGreaterThan(0.9)
+		expect(Math.max(...farthest)).toBeLessThan(1.1)
+	})
+
+	it("has its still picture (plan 011, D9)", () => {
+		expect(existsSync("public/objects/sea-chest-closed.webp")).toBe(true)
 	})
 })
 
