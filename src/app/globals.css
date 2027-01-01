@@ -249,3 +249,12 @@
 		@apply font-sans;
 	}
 }
+
+/* A Product takes 76 % of its Porthole, and what is there then fills all of it: the Sea chest floats lower
+   than the Product. */
+@utility whole-porthole {
+	inset: calc(-12% / 0.76);
+	width: calc(100% / 0.76);
+	max-width: none;
+	height: calc(100% / 0.76);
+}

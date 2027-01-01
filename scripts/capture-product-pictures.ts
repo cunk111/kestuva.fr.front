@@ -4,13 +4,18 @@ import { chromium } from "@playwright/test"
 import { OBJECT_IDS } from "../src/features/shop/objects/object-ids"
 import { toWebP } from "./to-webp"
 
-// Takes the still picture of each Product from its object (plan 010, D19). Run it again whenever an object
-// changes, or a new one arrives. It needs neither the site nor the back:
+// Takes the still picture of each Product from its object (plan 010, D19), and the one of the closed Sea
+// chest (plan 011, D9). Run it again whenever an object changes, or a new one arrives. It needs neither the site nor the back:
 //   bun run capture:product-pictures
 
 const FOLDER = "public/objects"
 // Sharp in the Porthole of the page of a Product, the largest place it is shown in.
 const SIZE = 400
+// The Sea chest needs the whole Porthole, of which a Product takes 76 %.
+const PICTURES = [
+	...OBJECT_IDS.map((name) => ({ name, size: SIZE })),
+	{ name: "sea-chest-closed", size: Math.round(SIZE / 0.76) },
+]
 const SCALE = 2
 const QUALITY = 0.9
 
@@ -24,19 +29,19 @@ await mkdir(FOLDER, { recursive: true })
 const browser = await chromium.launch({
 	args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 })
-for (const id of OBJECT_IDS) {
+for (const { name, size } of PICTURES) {
 	const page = await browser.newPage({
-		viewport: { width: SIZE, height: SIZE },
+		viewport: { width: size, height: size },
 		deviceScaleFactor: SCALE,
 	})
 	await page.setContent(
-		`<body style="margin: 0"><div data-object="${id}" style="height: 100vh"></div>`,
+		`<body style="margin: 0"><div data-picture="${name}" style="height: 100vh"></div>`,
 	)
 	await page.addScriptTag({ content: code, type: "module" })
 	await page.locator("[data-drawn]").waitFor()
 	const png = await page.screenshot({ omitBackground: true })
 	const webp = await toWebP(page, png, QUALITY)
-	const file = `${FOLDER}/${id}.webp`
+	const file = `${FOLDER}/${name}.webp`
 	await writeFile(file, webp)
 	console.log(`${file}: ${Math.round(webp.length / 1024)} kB`)
 	await page.close()

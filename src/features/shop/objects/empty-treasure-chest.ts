@@ -121,11 +121,19 @@ export function buildEmptyTreasureChest() {
 	])
 }
 
+// The same chest in two parts, so that the lid can turn on its hinge: 0 is closed. Once closed, the chest
+// fits in a ball of radius 1 around the point it moves from.
 export function buildChestParts() {
-	const hinge: Point3 = [0, 0, 0]
+	const random = createRandom(41)
+	const middle = (HEIGHT + DEPTH / 2) / 2
+	const scale = 1 / Math.hypot(WIDTH / 2, middle, DEPTH / 2)
+	const [x, y, z] = HINGE
+	const hinge: Point3 = [x * scale, (y - middle) * scale, z * scale]
 	return {
-		box: buildEmptyTreasureChest(),
-		lid: buildEmptyTreasureChest(),
+		box: assemble(chestBox(random))
+			.translate(0, -middle, 0)
+			.scale(scale, scale, scale),
+		lid: assemble(chestLid(random)).scale(scale, scale, scale),
 		hinge,
 	}
 }
