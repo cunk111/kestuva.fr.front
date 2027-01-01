@@ -6,18 +6,30 @@ import { render } from "@/i18n/testing/render"
 import type { TurningObjectProps } from "./objects/turning-object"
 import { TurningProduct } from "./turning-product"
 
-// jsdom has no WebGL: a stand-in replaces the object, and lets the test say when it is drawn.
-const object = vi.hoisted(() => ({ onReady: () => {}, fails: false }))
+// jsdom has no WebGL: a stand-in replaces each scene, and lets the test say when it is drawn.
+const scene = vi.hoisted(() => {
+	const scene = {
+		onReady: () => {},
+		fails: false,
+		standIn:
+			(name: string) =>
+			({ id, isPaused, onReady }: TurningObjectProps) => {
+				if (scene.fails) {
+					throw new Error("No WebGL")
+				}
+				scene.onReady = onReady
+				return (
+					<p data-testid={name}>{`${id} ${isPaused ? "stopped" : "moves"}`}</p>
+				)
+			},
+	}
+	return scene
+})
 vi.mock("./objects/turning-object", () => ({
-	TurningObject: ({ id, isPaused, onReady }: TurningObjectProps) => {
-		if (object.fails) {
-			throw new Error("No WebGL")
-		}
-		object.onReady = onReady
-		return (
-			<p data-testid="object">{`${id} ${isPaused ? "stopped" : "turns"}`}</p>
-		)
-	},
+	TurningObject: scene.standIn("object alone"),
+}))
+vi.mock("./objects/chest-scene", () => ({
+	ChestScene: scene.standIn("chest"),
 }))
 // What the device can do is tested in scene-support.test.ts.
 const device = vi.hoisted(() => ({ canShowScene: true }))
@@ -31,15 +43,19 @@ const HOOK = {
 	availability: { kind: "in-stock" },
 } as const
 
+const CHEST = { ...HOOK, id: "empty-treasure-chest" }
+
+// By its description, which is always the one of the Product (AC3.3).
 const picture = () => screen.queryByRole("img", { name: "A steel hook" })
+const source = () => picture()?.getAttribute("src")
 const pauseToggle = () =>
 	screen.queryByRole("button", { name: "Pause animation" })
-// The object comes in a file of its own, a moment later.
+// The scene comes in a file of its own, a moment later.
 const settle = () => act(() => vi.dynamicImportSettled())
 
 describe("TurningProduct", () => {
 	beforeEach(() => {
-		object.fails = false
+		scene.fails = false
 		device.canShowScene = true
 	})
 	afterEach(() => {
@@ -47,67 +63,87 @@ describe("TurningProduct", () => {
 		vi.restoreAllMocks()
 	})
 
-	it("shows the still picture before the object, which then takes its place (AC3.4, AC3.6)", async () => {
+	it("shows a closed Sea chest before the scene, which then takes its place (AC1.4, AC3.3)", async () => {
 		render(<TurningProduct product={HOOK} />)
-		expect(picture()).not.toBeNull()
+		expect(source()).toBe("/objects/sea-chest-closed.webp")
 		expect(pauseToggle()).toBeNull()
 
 		await settle()
-		expect(screen.queryByTestId("object")?.textContent).toBe("spare-hook turns")
+		expect(screen.queryByTestId("chest")?.textContent).toBe("spare-hook moves")
 		expect(picture()?.className).not.toContain("opacity-0")
-		act(() => object.onReady())
+		act(() => scene.onReady())
 
 		// Still there for a screen reader, which hears the same description.
 		expect(picture()?.className).toContain("opacity-0")
 		expect(pauseToggle()).not.toBeNull()
 	})
 
-	it("stops and starts again with the Pause toggle (AC3.4)", async () => {
+	it("lets the browser choose the Product at once for those who ask for less motion (AC1.5)", () => {
+		const { container } = render(<TurningProduct product={HOOK} />)
+
+		const source = container.querySelector("source")
+		expect(source?.getAttribute("srcset")).toBe("/objects/spare-hook.webp")
+		expect(source?.media).toContain("(prefers-reduced-motion: reduce)")
+	})
+
+	it("stops and starts again with the Pause toggle (AC3.2)", async () => {
 		render(<TurningProduct product={HOOK} />)
 		await settle()
-		act(() => object.onReady())
+		act(() => scene.onReady())
 
 		fireEvent.click(screen.getByRole("button", { name: "Pause animation" }))
-		expect(screen.queryByTestId("object")?.textContent).toBe(
+		expect(screen.queryByTestId("chest")?.textContent).toBe(
 			"spare-hook stopped",
 		)
 
 		fireEvent.click(screen.getByRole("button", { name: "Pause animation" }))
-		expect(screen.queryByTestId("object")?.textContent).toBe("spare-hook turns")
+		expect(screen.queryByTestId("chest")?.textContent).toBe("spare-hook moves")
 	})
 
-	it("keeps the still picture when the device cannot show the object, or asks for less motion (AC3.5)", async () => {
+	it("shows the still picture of the Product when the device cannot show the scene (AC1.5)", async () => {
 		device.canShowScene = false
 		render(<TurningProduct product={HOOK} />)
 		await settle()
 
-		expect(picture()).not.toBeNull()
-		expect(screen.queryByTestId("object")).toBeNull()
+		expect(source()).toBe("/objects/spare-hook.webp")
+		expect(screen.queryByTestId("chest")).toBeNull()
 		expect(pauseToggle()).toBeNull()
 	})
 
-	it("keeps the still picture when the object fails (AC3.5)", async () => {
+	it("shows the still picture of the Product when the scene fails (AC1.5)", async () => {
 		vi.spyOn(console, "error").mockImplementation(() => {})
-		object.fails = true
+		scene.fails = true
 		render(<TurningProduct product={HOOK} />)
 		await settle()
 
+		expect(source()).toBe("/objects/spare-hook.webp")
 		expect(picture()?.className).not.toContain("opacity-0")
 		expect(pauseToggle()).toBeNull()
 	})
 
-	it("shows the crate alone for a Product that has no object yet (AC3.5, D20)", async () => {
+	it("shows the crate alone for a Product that has no object yet (AC1.5)", async () => {
 		render(<TurningProduct product={{ ...HOOK, id: "something-new" }} />)
 		await settle()
 
 		expect(
 			screen.queryByRole("img", { name: "A closed wooden crate" }),
 		).not.toBeNull()
-		expect(screen.queryByTestId("object")).toBeNull()
+		expect(screen.queryByTestId("chest")).toBeNull()
 		expect(pauseToggle()).toBeNull()
 	})
 
-	it("lets the object go while another page is open, and starts from the picture again", async () => {
+	it("keeps the empty treasure chest out of the Sea chest (AC1.1)", async () => {
+		render(<TurningProduct product={CHEST} />)
+		expect(source()).toBe("/objects/empty-treasure-chest.webp")
+
+		await settle()
+		expect(screen.queryByTestId("chest")).toBeNull()
+		expect(screen.queryByTestId("object alone")?.textContent).toBe(
+			"empty-treasure-chest moves",
+		)
+	})
+
+	it("lets the scene go while another page is open, and starts from the closed Sea chest again (AC1.3)", async () => {
 		const page = (mode: "visible" | "hidden") => (
 			<Activity mode={mode}>
 				<TurningProduct product={HOOK} />
@@ -115,15 +151,16 @@ describe("TurningProduct", () => {
 		)
 		const { rerender } = render(page("visible"))
 		await settle()
-		act(() => object.onReady())
+		act(() => scene.onReady())
 
 		rerender(page("hidden"))
 		await settle()
-		expect(screen.queryByTestId("object")).toBeNull()
+		expect(screen.queryByTestId("chest")).toBeNull()
 
 		rerender(page("visible"))
 		await settle()
-		expect(screen.queryByTestId("object")).not.toBeNull()
+		expect(screen.queryByTestId("chest")).not.toBeNull()
+		expect(source()).toBe("/objects/sea-chest-closed.webp")
 		expect(picture()?.className).not.toContain("opacity-0")
 	})
 })

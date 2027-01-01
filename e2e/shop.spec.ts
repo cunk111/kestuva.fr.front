@@ -106,7 +106,7 @@ test.describe("The page of a Product, with the real back", () => {
 		await expect(page.getByRole("link", { name: "Test rum" })).toBeFocused()
 		await page.keyboard.press("Enter")
 
-		await expect(page).toHaveURL("/shop/test-rum")
+		await expect(page).toHaveURL("/shop/bottle-of-rum")
 		await expect(page.getByRole("article")).toContainText("Sold out")
 	})
 
@@ -130,44 +130,103 @@ test.describe("The page of a Product, with the real back", () => {
 test.describe("The object of a Product", () => {
 	// Software WebGL compiles the shaders slowly on a CI runner.
 	const OBJECT_TIMEOUT_MS = 30_000
+	const CLOSED_CHEST = "/objects/sea-chest-closed.webp"
 	const picture = (page: Page) =>
 		page.getByRole("img", { name: "A steel hook" })
 
 	// Two pictures of the Product, taken a second apart.
-	async function isTurning(page: Page) {
+	async function isMoving(page: Page) {
 		const product = page.getByRole("article")
 		const before = await product.screenshot()
 		await page.waitForTimeout(1_000)
 		return !before.equals(await product.screenshot())
 	}
 
-	test("turns, stops and starts again, also after a visit to the Catalogue (AC3.4)", async ({
+	test("comes out of the Sea chest, and stops with the Pause toggle (AC1.1, AC3.2)", async ({
 		page,
 	}) => {
+		// A CI runner draws each picture slowly.
+		test.slow()
+		await page.setViewportSize({ width: 400, height: 700 })
+		// The test moves the clock: a slow computer then shows the same moments as a fast one.
+		await page.clock.install()
+		await page.goto("/shop/spare-hook")
+		// Instead of the Product, until the scene is ready, but with its description (AC1.4, AC3.3).
+		await expect(picture(page)).toHaveAttribute("src", CLOSED_CHEST)
+		await page.clock.pauseAt(Date.now() + 60_000)
+		const pass = async (seconds: number) => {
+			for (let step = 0; step < seconds * 10; step += 1) {
+				await page.clock.fastForward(100)
+			}
+			// What the last step drew is on the screen.
+			await page.waitForTimeout(200)
+		}
+		const pause = button(page, "Pause animation")
+		await expect
+			.poll(
+				async () => {
+					await page.clock.fastForward(20)
+					return pause.isVisible()
+				},
+				{ timeout: OBJECT_TIMEOUT_MS },
+			)
+			.toBe(true)
+
+		// The sky over the closed Sea chest.
+		const scene = await page.locator("canvas").boundingBox()
+		if (scene === null) {
+			throw new Error("The scene has no place on the page.")
+		}
+		const sky = () =>
+			page.screenshot({
+				clip: {
+					x: scene.x + scene.width * 0.3,
+					y: scene.y + scene.height * 0.2,
+					width: scene.width * 0.4,
+					height: scene.height * 0.25,
+				},
+			})
+		const empty = await sky()
+		await pause.click()
+		await pass(3)
+		expect(empty.equals(await sky())).toBe(true)
+
+		await pause.click()
+		await pass(3)
+		const withProduct = await sky()
+		expect(empty.equals(withProduct)).toBe(false)
+
+		// Then it turns.
+		await pass(1)
+		expect(withProduct.equals(await sky())).toBe(false)
+	})
+
+	test("plays again when another Product opens, and after a visit to the Catalogue (AC1.3)", async ({
+		page,
+	}) => {
+		test.slow()
 		await page.setViewportSize({ width: 640, height: 400 })
 		await page.goto("/shop/spare-hook")
 		const pause = button(page, "Pause animation")
 		await expect(pause).toBeVisible({ timeout: OBJECT_TIMEOUT_MS })
-		expect(await isTurning(page)).toBe(true)
-
-		await pause.click()
-		// A slow computer still shows for a moment what was drawn before the click.
-		await expect.poll(() => isTurning(page), { timeout: 10_000 }).toBe(false)
-
-		await pause.click()
-		await expect(pause).toHaveAttribute("aria-pressed", "false")
-		// The colours of the button fade for a moment after the click.
-		await page.waitForTimeout(500)
-		expect(await isTurning(page)).toBe(true)
+		expect(await isMoving(page)).toBe(true)
 
 		await page.getByRole("link", { name: "Shop", exact: true }).click()
 		await expect(catalogue(page)).toHaveCount(3)
-		await page.goBack()
+		await page.getByRole("link", { name: /Test rum/ }).click()
+		await expect(page.getByRole("img", { name: "A steel hook" })).toHaveCount(0)
 		await expect(pause).toBeVisible({ timeout: OBJECT_TIMEOUT_MS })
-		expect(await isTurning(page)).toBe(true)
+		expect(await isMoving(page)).toBe(true)
+
+		await page.goBack()
+		await expect(catalogue(page)).toHaveCount(3)
+		await page.goBack()
+		await expect(picture(page)).toHaveAttribute("src", CLOSED_CHEST)
+		await expect(pause).toBeVisible({ timeout: OBJECT_TIMEOUT_MS })
+		expect(await isMoving(page)).toBe(true)
 	})
 
-	test("stays a picture for those who ask for less motion (AC3.5)", async ({
+	test("stays a picture of the Product for those who ask for less motion (AC1.5)", async ({
 		page,
 	}) => {
 		await page.emulateMedia({ reducedMotion: "reduce" })
@@ -176,6 +235,10 @@ test.describe("The object of a Product", () => {
 		await expect(picture(page)).toBeVisible()
 		// Read by the browser, not only named.
 		await expect(picture(page)).not.toHaveJSProperty("naturalWidth", 0)
+		await expect(picture(page)).toHaveJSProperty(
+			"currentSrc",
+			new URL("/objects/spare-hook.webp", page.url()).href,
+		)
 		await page.waitForLoadState("networkidle")
 		await expect(page.locator("canvas")).toHaveCount(0)
 		await expect(button(page, "Pause animation")).toHaveCount(0)
