@@ -1,20 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { turnFrom } from "./turning"
+import { stepOf } from "./turning"
 
-describe("turnFrom", () => {
-	it("turns once in 12 seconds (AC3.4, D21)", () => {
-		let angle = 0
-		for (let picture = 0; picture < 12 * 60; picture += 1) {
-			angle = turnFrom(angle, 1 / 60)
-		}
-
-		expect(angle).toBeCloseTo(2 * Math.PI, 5)
+describe("stepOf", () => {
+	it("is the time between two pictures", () => {
+		expect(stepOf(1 / 60)).toBe(1 / 60)
 	})
 
 	it("does not jump after a long wait, such as a pause or a hidden tab", () => {
-		const oneTenth = turnFrom(1, 0.1)
-
-		expect(oneTenth).toBeGreaterThan(1)
-		expect(turnFrom(1, 60)).toBe(oneTenth)
+		expect(stepOf(60)).toBe(stepOf(0.1))
 	})
 })

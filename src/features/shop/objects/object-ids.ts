@@ -17,6 +17,9 @@ export const OBJECT_IDS = [
 
 export type ObjectId = (typeof OBJECT_IDS)[number]
 
+// The one Product that is a chest: something else comes out of it (plan 011, D12).
+export const EMPTY_CHEST: ObjectId = "empty-treasure-chest"
+
 export function findObjectId(productId: string): ObjectId | undefined {
 	return OBJECT_IDS.find((id) => id === productId)
 }

@@ -4,17 +4,20 @@ import { chromium } from "@playwright/test"
 import { OBJECT_IDS } from "../src/features/shop/objects/object-ids"
 import { toWebP } from "./to-webp"
 
-// Takes the still picture of each Product from its object (plan 010, D19), and the one of the closed Sea
-// chest (plan 011, D9). Run it again whenever an object changes, or a new one arrives. It needs neither the site nor the back:
+// Takes the still picture of each Product from its object (plan 010, D19), and the ones of the two
+// closed chests (plan 011, D9). Run it again whenever an object changes, or a new one arrives. It needs neither the site nor the back:
 //   bun run capture:product-pictures
 
 const FOLDER = "public/objects"
 // Sharp in the Porthole of the page of a Product, the largest place it is shown in.
 const SIZE = 400
-// The Sea chest needs the whole Porthole, of which a Product takes 76 %.
+// A closed chest needs the whole Porthole, of which a Product takes 76 %.
 const PICTURES = [
 	...OBJECT_IDS.map((name) => ({ name, size: SIZE })),
-	{ name: "sea-chest-closed", size: Math.round(SIZE / 0.76) },
+	...["sea-chest-closed", "empty-treasure-chest-closed"].map((name) => ({
+		name,
+		size: Math.round(SIZE / 0.76),
+	})),
 ]
 const SCALE = 2
 const QUALITY = 0.9

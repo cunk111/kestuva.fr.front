@@ -1,6 +1,6 @@
-import type { ObjectId } from "./objects/object-ids"
+import { EMPTY_CHEST, type ObjectId } from "./objects/object-ids"
 
-type ClosedSeaChestProps = {
+type ClosedChestProps = {
 	id: ObjectId
 	pictureDescription: string
 	className?: string
@@ -8,11 +8,11 @@ type ClosedSeaChestProps = {
 
 // What waits for the scene, and looks like its first moment (plan 011, D9). The browser itself gives the
 // picture of the Product to those who asked for less motion, so that no chest flashes first (D10).
-export function ClosedSeaChest({
+export function ClosedChest({
 	id,
 	pictureDescription,
 	className = "",
-}: ClosedSeaChestProps) {
+}: ClosedChestProps) {
 	return (
 		<div className="relative aspect-square w-full">
 			<picture>
@@ -21,7 +21,7 @@ export function ClosedSeaChest({
 					srcSet={`/objects/${id}.webp`}
 				/>
 				<img
-					src="/objects/sea-chest-closed.webp"
+					src={`/objects/${id === EMPTY_CHEST ? EMPTY_CHEST : "sea-chest"}-closed.webp`}
 					// The chest is only decoration: a screen reader hears about the Product (D11).
 					alt={pictureDescription}
 					className={`absolute whole-porthole motion-reduce:inset-0 motion-reduce:size-full ${className}`}

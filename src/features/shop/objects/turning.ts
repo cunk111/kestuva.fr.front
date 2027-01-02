@@ -1,4 +1,4 @@
-// The still picture shows this side, and the object starts from it.
+// The still picture shows this side, and the Product starts from it.
 export const STARTING_ANGLE = -0.5
 
 const SECONDS_PER_TURN = 12
@@ -10,9 +10,4 @@ const LONGEST_STEP = 0.1
 // The time to add for a picture drawn "elapsed" seconds after the one before.
 export function stepOf(elapsed: number) {
 	return Math.min(elapsed, LONGEST_STEP)
-}
-
-// In radians, "elapsed" seconds later.
-export function turnFrom(angle: number, elapsed: number) {
-	return angle + stepOf(elapsed) * TURN_PER_SECOND
 }
