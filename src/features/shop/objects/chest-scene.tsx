@@ -1,7 +1,7 @@
 "use client"
 
 import { useFrame } from "@react-three/fiber"
-import { type Ref, useMemo, useRef } from "react"
+import { type Ref, type RefObject, useMemo, useRef } from "react"
 import { DoubleSide, type Group, type Mesh, type Object3D } from "three"
 import { emptyChestStoryAt, type Pose, seaChestStoryAt } from "./chest-story"
 import { buildDeadLeaf } from "./dead-leaf"
@@ -51,6 +51,7 @@ const BEHIND_ORDER = 2
 export type ChestSceneProps = {
 	id: ObjectId
 	isPaused: boolean
+	clock: RefObject<number>
 	// Called once the first picture is drawn.
 	onReady: () => void
 }
@@ -134,7 +135,7 @@ function EmptyChest({ isPaused, onReady }: ChestSceneProps) {
 
 // One clock for everything that moves, which the Pause toggle stops (AC3.2, D7).
 function useStory(
-	{ isPaused, onReady }: Omit<ChestSceneProps, "id">,
+	{ isPaused, onReady }: Omit<ChestSceneProps, "id" | "clock">,
 	show: (time: number) => void,
 ) {
 	const time = useRef<number>(undefined)

@@ -43,6 +43,7 @@ if (root !== null) {
 				// Any other Product gives the Sea chest: it is still inside.
 				id={picture === `${EMPTY_CHEST}-closed` ? EMPTY_CHEST : "spare-hook"}
 				isPaused
+				clock={{ current: 0 }}
 				onReady={onReady}
 			/>
 		) : (

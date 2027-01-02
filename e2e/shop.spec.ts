@@ -42,7 +42,7 @@ test.describe("The way to the Shop and back, with the real back", () => {
 		await expect(catalogue(page)).toHaveText([
 			/^Test hook€24\s*2\.4 Doubloons$/,
 			/^Test map with a very long name, folded many times over€35\.50\s*3\.55 DoubloonsOnly 3 left$/,
-			/^Test rum€15\s*1\.5 DoubloonsSold out$/,
+			/^Test chest€15\s*1\.5 DoubloonsSold out$/,
 		])
 		await expect(page.getByRole("main")).toHaveAttribute("data-theme", theme)
 
@@ -103,10 +103,10 @@ test.describe("The page of a Product, with the real back", () => {
 		for (let press = 0; press < 4; press++) {
 			await page.keyboard.press("Tab")
 		}
-		await expect(page.getByRole("link", { name: "Test rum" })).toBeFocused()
+		await expect(page.getByRole("link", { name: "Test chest" })).toBeFocused()
 		await page.keyboard.press("Enter")
 
-		await expect(page).toHaveURL("/shop/bottle-of-rum")
+		await expect(page).toHaveURL("/shop/empty-treasure-chest")
 		await expect(page.getByRole("article")).toContainText("Sold out")
 	})
 
@@ -142,35 +142,41 @@ test.describe("The object of a Product", () => {
 		return !before.equals(await product.screenshot())
 	}
 
+	// From here on, only the test moves the clock of the page, from the first moment of the scene: a slow
+	// computer then shows the same moments as a fast one.
+	async function startClock(page: Page) {
+		await page.clock.pauseAt(Date.now() + 60_000)
+		await expect
+			.poll(
+				async () => {
+					await page.clock.fastForward(20)
+					return button(page, "Pause animation").isVisible()
+				},
+				{ timeout: OBJECT_TIMEOUT_MS, intervals: [50] },
+			)
+			.toBe(true)
+	}
+
+	async function pass(page: Page, seconds: number) {
+		for (let step = 0; step < seconds * 10; step += 1) {
+			await page.clock.fastForward(100)
+		}
+		// What the last step drew is on the screen.
+		await page.waitForTimeout(200)
+	}
+
 	test("comes out of the Sea chest, and stops with the Pause toggle (AC1.1, AC3.2)", async ({
 		page,
 	}) => {
 		// A CI runner draws each picture slowly.
 		test.slow()
 		await page.setViewportSize({ width: 400, height: 700 })
-		// The test moves the clock: a slow computer then shows the same moments as a fast one.
 		await page.clock.install()
 		await page.goto("/shop/spare-hook")
 		// Instead of the Product, until the scene is ready, but with its description (AC1.4, AC3.3).
 		await expect(picture(page)).toHaveAttribute("src", CLOSED_CHEST)
-		await page.clock.pauseAt(Date.now() + 60_000)
-		const pass = async (seconds: number) => {
-			for (let step = 0; step < seconds * 10; step += 1) {
-				await page.clock.fastForward(100)
-			}
-			// What the last step drew is on the screen.
-			await page.waitForTimeout(200)
-		}
 		const pause = button(page, "Pause animation")
-		await expect
-			.poll(
-				async () => {
-					await page.clock.fastForward(20)
-					return pause.isVisible()
-				},
-				{ timeout: OBJECT_TIMEOUT_MS },
-			)
-			.toBe(true)
+		await startClock(page)
 
 		// The sky over the closed Sea chest.
 		const scene = await page.locator("canvas").boundingBox()
@@ -188,16 +194,16 @@ test.describe("The object of a Product", () => {
 			})
 		const empty = await sky()
 		await pause.click()
-		await pass(3)
+		await pass(page, 3)
 		expect(empty.equals(await sky())).toBe(true)
 
 		await pause.click()
-		await pass(3)
+		await pass(page, 3)
 		const withProduct = await sky()
 		expect(empty.equals(withProduct)).toBe(false)
 
 		// Then it turns.
-		await pass(1)
+		await pass(page, 1)
 		expect(withProduct.equals(await sky())).toBe(false)
 	})
 
@@ -213,7 +219,7 @@ test.describe("The object of a Product", () => {
 
 		await page.getByRole("link", { name: "Shop", exact: true }).click()
 		await expect(catalogue(page)).toHaveCount(3)
-		await page.getByRole("link", { name: /Test rum/ }).click()
+		await page.getByRole("link", { name: /Test chest/ }).click()
 		await expect(page.getByRole("img", { name: "A steel hook" })).toHaveCount(0)
 		await expect(pause).toBeVisible({ timeout: OBJECT_TIMEOUT_MS })
 		expect(await isMoving(page)).toBe(true)
@@ -224,6 +230,54 @@ test.describe("The object of a Product", () => {
 		await expect(picture(page)).toHaveAttribute("src", CLOSED_CHEST)
 		await expect(pause).toBeVisible({ timeout: OBJECT_TIMEOUT_MS })
 		expect(await isMoving(page)).toBe(true)
+	})
+
+	test("lets the Soot balls run over a page that still works, until they have left (AC2.2, AC3.1, AC3.4)", async ({
+		page,
+	}) => {
+		// A CI runner draws each picture slowly.
+		test.slow()
+		await page.setViewportSize({ width: 400, height: 700 })
+		await page.clock.install()
+		await page.goto("/shop/empty-treasure-chest")
+		await startClock(page)
+
+		const soot = page.locator("canvas").nth(1)
+		const before = await page.getByRole("article").screenshot()
+		await pass(page, 3)
+		await expect(soot).toBeVisible()
+		expect(before.equals(await page.getByRole("article").screenshot())).toBe(
+			false,
+		)
+		const overflow = await page.evaluate(
+			() =>
+				document.documentElement.scrollWidth -
+				document.documentElement.clientWidth,
+		)
+		expect(overflow).toBeLessThanOrEqual(0)
+
+		// Playwright refuses to click when something else would receive the click.
+		await button(page, "Pause animation").click()
+		await button(page, "Pause animation").click()
+		await pass(page, 14)
+		// The chest and its leaf stay.
+		await expect(page.locator("canvas")).toHaveCount(1)
+	})
+
+	test("lets somebody go back to the Catalogue while the Soot balls run (AC3.1)", async ({
+		page,
+	}) => {
+		test.slow()
+		await page.setViewportSize({ width: 400, height: 700 })
+		await page.clock.install()
+		await page.goto("/shop/empty-treasure-chest")
+		await startClock(page)
+		await pass(page, 3)
+		await expect(page.locator("canvas")).toHaveCount(2)
+
+		await page.clock.resume()
+		await page.getByRole("link", { name: "Shop", exact: true }).click()
+		await expect(catalogue(page)).toHaveCount(3)
 	})
 
 	test("stays a picture of the Product for those who ask for less motion (AC1.5)", async ({

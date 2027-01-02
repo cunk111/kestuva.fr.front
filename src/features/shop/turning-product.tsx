@@ -1,7 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { PauseToggle } from "@/features/low-poly/pause-toggle"
 import { SceneBoundary } from "@/features/low-poly/scene-boundary"
 import { canShowScene } from "@/features/low-poly/scene-support"
@@ -29,6 +29,8 @@ export function TurningProduct({ product }: TurningProductProps) {
 	const [isReady, setIsReady] = useState(false)
 	// Never stored: everything moves again at the next visit.
 	const [isPaused, setIsPaused] = useState(false)
+
+	const clock = useRef(0)
 
 	useEffect(() => {
 		setShowsScene(canShowScene())
@@ -62,6 +64,7 @@ export function TurningProduct({ product }: TurningProductProps) {
 							<ChestScene
 								id={id}
 								isPaused={isPaused}
+								clock={clock}
 								onReady={() => setIsReady(true)}
 							/>
 						</SceneBoundary>
