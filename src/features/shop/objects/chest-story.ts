@@ -80,3 +80,15 @@ export function seaChestStoryAt(time: number) {
 		isProductBehindSea: time < IN_FRONT,
 	}
 }
+
+const NOWHERE = {
+	isVisible: false,
+	x: 0,
+	y: 0,
+	scale: 0,
+	rotation: [0, 0, 0] as const,
+}
+
+export function emptyChestStoryAt(_time: number) {
+	return { chest: NOWHERE, lidAngle: 0, leaf: NOWHERE }
+}

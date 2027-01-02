@@ -3,33 +3,21 @@ import { act, cleanup, fireEvent, screen } from "@testing-library/react"
 import { Activity } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { render } from "@/i18n/testing/render"
-import type { TurningObjectProps } from "./objects/turning-object"
+import type { ChestSceneProps } from "./objects/chest-scene"
 import { TurningProduct } from "./turning-product"
 
-// jsdom has no WebGL: a stand-in replaces each scene, and lets the test say when it is drawn.
-const scene = vi.hoisted(() => {
-	const scene = {
-		onReady: () => {},
-		fails: false,
-		standIn:
-			(name: string) =>
-			({ id, isPaused, onReady }: TurningObjectProps) => {
-				if (scene.fails) {
-					throw new Error("No WebGL")
-				}
-				scene.onReady = onReady
-				return (
-					<p data-testid={name}>{`${id} ${isPaused ? "stopped" : "moves"}`}</p>
-				)
-			},
-	}
-	return scene
-})
-vi.mock("./objects/turning-object", () => ({
-	TurningObject: scene.standIn("object alone"),
-}))
+// jsdom has no WebGL: a stand-in replaces the scene, and lets the test say when it is drawn.
+const scene = vi.hoisted(() => ({ onReady: () => {}, fails: false }))
 vi.mock("./objects/chest-scene", () => ({
-	ChestScene: scene.standIn("chest"),
+	ChestScene: ({ id, isPaused, onReady }: ChestSceneProps) => {
+		if (scene.fails) {
+			throw new Error("No WebGL")
+		}
+		scene.onReady = onReady
+		return (
+			<p data-testid="chest">{`${id} ${isPaused ? "stopped" : "moves"}`}</p>
+		)
+	},
 }))
 // What the device can do is tested in scene-support.test.ts.
 const device = vi.hoisted(() => ({ canShowScene: true }))
@@ -132,13 +120,12 @@ describe("TurningProduct", () => {
 		expect(pauseToggle()).toBeNull()
 	})
 
-	it("keeps the empty treasure chest out of the Sea chest (AC1.1)", async () => {
+	it("waits with the empty treasure chest itself, closed, on its own page (AC1.4, AC2.1)", async () => {
 		render(<TurningProduct product={CHEST} />)
-		expect(source()).toBe("/objects/empty-treasure-chest.webp")
+		expect(source()).toBe("/objects/empty-treasure-chest-closed.webp")
 
 		await settle()
-		expect(screen.queryByTestId("chest")).toBeNull()
-		expect(screen.queryByTestId("object alone")?.textContent).toBe(
+		expect(screen.queryByTestId("chest")?.textContent).toBe(
 			"empty-treasure-chest moves",
 		)
 	})
