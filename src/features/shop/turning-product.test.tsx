@@ -4,6 +4,7 @@ import { Activity } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { render } from "@/i18n/testing/render"
 import type { ChestSceneProps } from "./objects/chest-scene"
+import type { SootSceneProps } from "./soot/soot-scene"
 import { TurningProduct } from "./turning-product"
 
 // jsdom has no WebGL: a stand-in replaces the scene, and lets the test say when it is drawn.
@@ -17,6 +18,16 @@ vi.mock("./objects/chest-scene", () => ({
 		return (
 			<p data-testid="chest">{`${id} ${isPaused ? "stopped" : "moves"}`}</p>
 		)
+	},
+}))
+const soot = vi.hoisted(() => ({ onLeft: () => {}, fails: false }))
+vi.mock("./soot/soot-scene", () => ({
+	SootScene: ({ isPaused, onLeft }: SootSceneProps) => {
+		if (soot.fails) {
+			throw new Error("No WebGL")
+		}
+		soot.onLeft = onLeft
+		return <p data-testid="soot">{isPaused ? "stopped" : "moves"}</p>
 	},
 }))
 // What the device can do is tested in scene-support.test.ts.
@@ -44,6 +55,7 @@ const settle = () => act(() => vi.dynamicImportSettled())
 describe("TurningProduct", () => {
 	beforeEach(() => {
 		scene.fails = false
+		soot.fails = false
 		device.canShowScene = true
 	})
 	afterEach(() => {
@@ -128,6 +140,40 @@ describe("TurningProduct", () => {
 		expect(screen.queryByTestId("chest")?.textContent).toBe(
 			"empty-treasure-chest moves",
 		)
+	})
+
+	it("lets the Soot balls out of the empty treasure chest only, until the last has left (AC2.2, D4)", async () => {
+		const { rerender } = render(<TurningProduct product={HOOK} />)
+		await settle()
+		expect(screen.queryByTestId("soot")).toBeNull()
+
+		rerender(<TurningProduct product={CHEST} />)
+		await settle()
+		expect(screen.queryByTestId("soot")).not.toBeNull()
+
+		act(() => soot.onLeft())
+		expect(screen.queryByTestId("soot")).toBeNull()
+		expect(screen.queryByTestId("chest")).not.toBeNull()
+	})
+
+	it("stops the chest and the Soot balls together (AC3.2)", async () => {
+		render(<TurningProduct product={CHEST} />)
+		await settle()
+		act(() => scene.onReady())
+
+		fireEvent.click(screen.getByRole("button", { name: "Pause animation" }))
+		expect(screen.queryByTestId("soot")?.textContent).toBe("stopped")
+		expect(screen.queryByTestId("chest")?.textContent).toContain("stopped")
+	})
+
+	it("opens the chest even when the Soot balls cannot be shown", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {})
+		soot.fails = true
+		render(<TurningProduct product={CHEST} />)
+		await settle()
+
+		expect(screen.queryByTestId("soot")).toBeNull()
+		expect(screen.queryByTestId("chest")).not.toBeNull()
 	})
 
 	it("lets the scene go while another page is open, and starts from the closed Sea chest again (AC1.3)", async () => {

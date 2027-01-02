@@ -31,8 +31,9 @@ function open({
 	id = "spare-hook",
 	onReady = () => {},
 }: Partial<ChestSceneProps> = {}) {
+	const clock = { current: 0 }
 	const at = (isPaused: boolean) => (
-		<ChestScene id={id} isPaused={isPaused} onReady={onReady} />
+		<ChestScene id={id} isPaused={isPaused} clock={clock} onReady={onReady} />
 	)
 	const { container, rerender } = render(at(false))
 	const objects = [...container.querySelectorAll("mesh, group")].map(
@@ -58,6 +59,7 @@ function open({
 		chest: chest?.visible,
 	})
 	return {
+		clock,
 		objects,
 		pictures,
 		isShown,
@@ -102,14 +104,18 @@ describe("ChestScene", () => {
 	})
 
 	it("stops everything with the Pause toggle, and goes on from there (AC3.2)", () => {
-		const { pictures, isShown, productTurn, setPaused } = open()
+		const { clock, pictures, isShown, productTurn, setPaused } = open()
 		pictures(1.5)
 		const before = productTurn()
 		expect(isShown()).toEqual({ product: true, chest: true })
 
+		const stoppedAt = clock.current
+		expect(stoppedAt).toBeGreaterThan(1)
 		setPaused(true)
 		pictures(5)
 		expect(scene.frameloop).toBe("demand")
+		// What moves with the chest stops too.
+		expect(clock.current).toBe(stoppedAt)
 		expect(productTurn()).toBe(before)
 		expect(isShown()).toEqual({ product: true, chest: true })
 

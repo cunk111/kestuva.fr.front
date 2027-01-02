@@ -24,14 +24,14 @@
 		}
 	},
 	{
-		"id": "bottle-of-rum",
+		"id": "empty-treasure-chest",
 		"euroCents": 1500,
 		"stock": 0,
 		"texts": {
 			"en": {
-				"name": "Test rum",
-				"description": "Gone before the first run.",
-				"pictureDescription": "An empty bottle"
+				"name": "Test chest",
+				"description": "Full of nothing.",
+				"pictureDescription": "An open chest"
 			}
 		}
 	}
