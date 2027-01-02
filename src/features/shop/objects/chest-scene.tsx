@@ -1,17 +1,16 @@
 "use client"
 
 import { useFrame } from "@react-three/fiber"
-import { useMemo, useRef } from "react"
+import { type Ref, useMemo, useRef } from "react"
 import { DoubleSide, type Group, type Mesh, type Object3D } from "three"
-import { type Pose, seaChestStoryAt } from "./chest-story"
+import { emptyChestStoryAt, type Pose, seaChestStoryAt } from "./chest-story"
+import { buildDeadLeaf } from "./dead-leaf"
 import { buildChestParts } from "./empty-treasure-chest"
+import { EMPTY_CHEST, type ObjectId } from "./object-ids"
 import { buildObject, hasGlass } from "./objects"
 import { cutOut } from "./shapes"
 import { DISTANCE, HALF_VIEW, LOOKS_DOWN, Studio } from "./studio"
 import { stepOf } from "./turning"
-import type { TurningObjectProps } from "./turning-object"
-
-export type ChestSceneProps = TurningObjectProps
 
 // This scene fills the whole Porthole, in which the picture of a Product takes 76 %.
 export const SCENE_WIDTH = 1 / 0.76
@@ -25,9 +24,14 @@ const WAVE = [
 	[100, 83],
 ] as const
 
-// Nearer than the chest, and smaller for that, so that it covers the same place on the screen.
+// In front of the chest.
 const MASK_NEARNESS = 2
-const MASK_SCALE = (DISTANCE - MASK_NEARNESS) / DISTANCE
+const LEAF_NEARNESS = 1
+
+// Nearer to the lens, and smaller for that, so that it covers the same place on the screen.
+function nearer(distance: number) {
+	return { "position-z": distance, scale: (DISTANCE - distance) / DISTANCE }
+}
 
 function buildSeaMask() {
 	const half = SCENE_WIDTH / Math.cos(HALF_VIEW)
@@ -44,50 +48,46 @@ const IN_FRONT_ORDER = 0
 const MASK_ORDER = 1
 const BEHIND_ORDER = 2
 
-function take(object: Object3D, { isVisible, y, scale, rotation }: Pose) {
-	object.visible = isVisible
-	object.position.y = y
-	object.scale.setScalar(scale)
-	object.rotation.set(...rotation)
+export type ChestSceneProps = {
+	id: ObjectId
+	isPaused: boolean
+	// Called once the first picture is drawn.
+	onReady: () => void
 }
 
-// The Product comes out of the Sea chest, then turns (AC1.1, AC1.2).
-export function ChestScene(props: TurningObjectProps) {
+// The Product comes out of the Sea chest, then turns (AC1.1, AC1.2). The empty treasure chest is a Product
+// itself: it stays, and a dead leaf comes out (AC2.1, AC2.3).
+export function ChestScene(props: ChestSceneProps) {
 	return (
 		<Studio isPaused={props.isPaused} width={SCENE_WIDTH}>
 			{/* Faces the lens: y goes up the screen. */}
 			<group rotation-x={-LOOKS_DOWN}>
-				<Story {...props} />
+				{props.id === EMPTY_CHEST ? (
+					<EmptyChest {...props} />
+				) : (
+					<OutOfSeaChest {...props} />
+				)}
 			</group>
 		</Studio>
 	)
 }
 
-function Story({ id, isPaused, onReady }: TurningObjectProps) {
+function OutOfSeaChest({ id, isPaused, onReady }: ChestSceneProps) {
 	const object = useMemo(() => buildObject(id), [id])
-	const { box, lid, hinge } = useMemo(buildChestParts, [])
 	const mask = useMemo(buildSeaMask, [])
 	const product = useRef<Mesh>(null)
 	const chest = useRef<Group>(null)
-	const openingLid = useRef<Mesh>(null)
-	const time = useRef<number>(undefined)
-	useFrame((_, elapsed) => {
-		if (time.current === undefined) {
-			time.current = 0
-			// This runs just before the first picture, which is there at the next frame of the browser.
-			requestAnimationFrame(onReady)
-		} else if (!isPaused) {
-			time.current += stepOf(elapsed)
-		}
-		if (product.current && chest.current && openingLid.current) {
-			const story = seaChestStoryAt(time.current)
-			take(product.current, story.product)
+	const lid = useRef<Mesh>(null)
+	useStory({ isPaused, onReady }, (time) => {
+		const story = seaChestStoryAt(time)
+		pose(product.current, story.product)
+		if (product.current) {
 			product.current.renderOrder = story.isProductBehindSea
 				? BEHIND_ORDER
 				: IN_FRONT_ORDER
-			take(chest.current, story.chest)
-			openingLid.current.rotation.x = story.lidAngle
 		}
+		pose(chest.current, story.chest)
+		turnLid(lid.current, story.lidAngle)
 	})
 	return (
 		<>
@@ -100,29 +100,93 @@ function Story({ id, isPaused, onReady }: TurningObjectProps) {
 					forceSinglePass={!hasGlass(object)}
 				/>
 			</mesh>
-			<mesh
-				geometry={mask}
-				position-z={MASK_NEARNESS}
-				scale={MASK_SCALE}
-				renderOrder={MASK_ORDER}
-			>
+			<mesh geometry={mask} {...nearer(MASK_NEARNESS)} renderOrder={MASK_ORDER}>
 				{/* Hides what comes after it, and lets the sea of the page show through (D6). */}
 				<meshBasicMaterial colorWrite={false} transparent />
 			</mesh>
-			<group ref={chest}>
-				<mesh geometry={box} renderOrder={BEHIND_ORDER}>
-					<ChestMaterial />
-				</mesh>
-				<mesh
-					ref={openingLid}
-					geometry={lid}
-					position={hinge}
-					renderOrder={BEHIND_ORDER}
-				>
-					<ChestMaterial />
+			<Chest chest={chest} lid={lid} />
+		</>
+	)
+}
+
+function EmptyChest({ isPaused, onReady }: ChestSceneProps) {
+	const deadLeaf = useMemo(buildDeadLeaf, [])
+	const chest = useRef<Group>(null)
+	const lid = useRef<Mesh>(null)
+	const leaf = useRef<Mesh>(null)
+	useStory({ isPaused, onReady }, (time) => {
+		const story = emptyChestStoryAt(time)
+		pose(chest.current, story.chest)
+		turnLid(lid.current, story.lidAngle)
+		pose(leaf.current, story.leaf)
+	})
+	return (
+		<>
+			<Chest chest={chest} lid={lid} />
+			<group {...nearer(LEAF_NEARNESS)}>
+				<mesh ref={leaf} geometry={deadLeaf}>
+					<meshLambertMaterial vertexColors flatShading side={DoubleSide} />
 				</mesh>
 			</group>
 		</>
+	)
+}
+
+// One clock for everything that moves, which the Pause toggle stops (AC3.2, D7).
+function useStory(
+	{ isPaused, onReady }: Omit<ChestSceneProps, "id">,
+	show: (time: number) => void,
+) {
+	const time = useRef<number>(undefined)
+	useFrame((_, elapsed) => {
+		if (time.current === undefined) {
+			time.current = 0
+			// This runs just before the first picture, which is there at the next frame of the browser.
+			requestAnimationFrame(onReady)
+		} else if (!isPaused) {
+			time.current += stepOf(elapsed)
+		}
+		show(time.current)
+	})
+}
+
+function pose(
+	object: Object3D | null,
+	{ isVisible, x, y, scale, rotation }: Pose,
+) {
+	if (object) {
+		object.visible = isVisible
+		object.position.x = x
+		object.position.y = y
+		object.scale.setScalar(scale)
+		object.rotation.set(...rotation)
+	}
+}
+
+function turnLid(lid: Mesh | null, angle: number) {
+	if (lid) {
+		lid.rotation.x = angle
+	}
+}
+
+type ChestProps = { chest: Ref<Group>; lid: Ref<Mesh> }
+
+function Chest({ chest, lid }: ChestProps) {
+	const parts = useMemo(buildChestParts, [])
+	return (
+		<group ref={chest}>
+			<mesh geometry={parts.box} renderOrder={BEHIND_ORDER}>
+				<ChestMaterial />
+			</mesh>
+			<mesh
+				ref={lid}
+				geometry={parts.lid}
+				position={parts.hinge}
+				renderOrder={BEHIND_ORDER}
+			>
+				<ChestMaterial />
+			</mesh>
+		</group>
 	)
 }
 

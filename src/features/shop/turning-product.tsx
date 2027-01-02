@@ -5,19 +5,13 @@ import { useEffect, useState } from "react"
 import { PauseToggle } from "@/features/low-poly/pause-toggle"
 import { SceneBoundary } from "@/features/low-poly/scene-boundary"
 import { canShowScene } from "@/features/low-poly/scene-support"
-import { ClosedSeaChest } from "./closed-sea-chest"
+import { ClosedChest } from "./closed-chest"
 import { findObjectId } from "./objects/object-ids"
 import { ProductPicture } from "./product-picture"
 import { ProductPorthole } from "./product-porthole"
 import type { ProductSummary } from "./product-summary"
 
 // Loaded on its own, in the browser only: three.js is heavy, and the page is complete without it.
-const TurningObject = dynamic(
-	() =>
-		import("./objects/turning-object").then((module) => module.TurningObject),
-	{ ssr: false },
-)
-
 const ChestScene = dynamic(
 	() => import("./objects/chest-scene").then((module) => module.ChestScene),
 	{ ssr: false },
@@ -27,8 +21,7 @@ type TurningProductProps = {
 	product: Pick<ProductSummary, "id" | "pictureDescription" | "availability">
 }
 
-// A closed Sea chest first, then the scene where the Product comes out of it and turns (spec 011). Without
-// an object, or on a device that cannot show it, a still picture of the Product.
+// A closed chest first, then the scene where it opens (spec 011). Without an object, or on a device that cannot show it, a still picture of the Product.
 export function TurningProduct({ product }: TurningProductProps) {
 	const id = findObjectId(product.id)
 	// Unknown until the page runs in the browser.
@@ -48,17 +41,14 @@ export function TurningProduct({ product }: TurningProductProps) {
 		}
 	}, [])
 
-	// This chest is a Product, and does not come out of another one.
-	const comesOutOfChest = id !== undefined && id !== "empty-treasure-chest"
-	const Scene = comesOutOfChest ? ChestScene : TurningObject
 	// Always there for a screen reader, which hears its description once.
 	const pictureClassName = isReady ? "opacity-0" : ""
 
 	return (
 		<div className="relative">
 			<ProductPorthole availability={product.availability}>
-				{comesOutOfChest && showsScene !== false ? (
-					<ClosedSeaChest
+				{id !== undefined && showsScene !== false ? (
+					<ClosedChest
 						id={id}
 						pictureDescription={product.pictureDescription}
 						className={pictureClassName}
@@ -67,12 +57,9 @@ export function TurningProduct({ product }: TurningProductProps) {
 					<ProductPicture product={product} className={pictureClassName} />
 				)}
 				{id !== undefined && showsScene && (
-					<div
-						aria-hidden
-						className={`absolute ${comesOutOfChest ? "whole-porthole" : "inset-0"}`}
-					>
+					<div aria-hidden className="absolute whole-porthole">
 						<SceneBoundary onFail={() => setShowsScene(false)}>
-							<Scene
+							<ChestScene
 								id={id}
 								isPaused={isPaused}
 								onReady={() => setIsReady(true)}
