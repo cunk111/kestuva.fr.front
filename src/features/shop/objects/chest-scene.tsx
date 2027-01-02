@@ -51,6 +51,7 @@ const BEHIND_ORDER = 2
 export type ChestSceneProps = {
 	id: ObjectId
 	isPaused: boolean
+	// The seconds since the chest started, which this scene counts, for what must move with it.
 	clock: RefObject<number>
 	// Called once the first picture is drawn.
 	onReady: () => void
@@ -73,13 +74,13 @@ export function ChestScene(props: ChestSceneProps) {
 	)
 }
 
-function OutOfSeaChest({ id, isPaused, onReady }: ChestSceneProps) {
+function OutOfSeaChest({ id, isPaused, clock, onReady }: ChestSceneProps) {
 	const object = useMemo(() => buildObject(id), [id])
 	const mask = useMemo(buildSeaMask, [])
 	const product = useRef<Mesh>(null)
 	const chest = useRef<Group>(null)
 	const lid = useRef<Mesh>(null)
-	useStory({ isPaused, onReady }, (time) => {
+	useStory({ isPaused, clock, onReady }, (time) => {
 		const story = seaChestStoryAt(time)
 		pose(product.current, story.product)
 		if (product.current) {
@@ -110,12 +111,12 @@ function OutOfSeaChest({ id, isPaused, onReady }: ChestSceneProps) {
 	)
 }
 
-function EmptyChest({ isPaused, onReady }: ChestSceneProps) {
+function EmptyChest({ isPaused, clock, onReady }: ChestSceneProps) {
 	const deadLeaf = useMemo(buildDeadLeaf, [])
 	const chest = useRef<Group>(null)
 	const lid = useRef<Mesh>(null)
 	const leaf = useRef<Mesh>(null)
-	useStory({ isPaused, onReady }, (time) => {
+	useStory({ isPaused, clock, onReady }, (time) => {
 		const story = emptyChestStoryAt(time)
 		pose(chest.current, story.chest)
 		turnLid(lid.current, story.lidAngle)
@@ -135,19 +136,20 @@ function EmptyChest({ isPaused, onReady }: ChestSceneProps) {
 
 // One clock for everything that moves, which the Pause toggle stops (AC3.2, D7).
 function useStory(
-	{ isPaused, onReady }: Omit<ChestSceneProps, "id" | "clock">,
+	{ isPaused, clock, onReady }: Omit<ChestSceneProps, "id">,
 	show: (time: number) => void,
 ) {
-	const time = useRef<number>(undefined)
+	const isDrawn = useRef(false)
 	useFrame((_, elapsed) => {
-		if (time.current === undefined) {
-			time.current = 0
+		if (!isDrawn.current) {
+			isDrawn.current = true
+			clock.current = 0
 			// This runs just before the first picture, which is there at the next frame of the browser.
 			requestAnimationFrame(onReady)
 		} else if (!isPaused) {
-			time.current += stepOf(elapsed)
+			clock.current += stepOf(elapsed)
 		}
-		show(time.current)
+		show(clock.current)
 	})
 }
 
