@@ -11,6 +11,8 @@ import { DISTANCE, HALF_VIEW, LOOKS_DOWN, Studio } from "./studio"
 import { stepOf } from "./turning"
 import type { TurningObjectProps } from "./turning-object"
 
+export type ChestSceneProps = TurningObjectProps
+
 // This scene fills the whole Porthole, in which the picture of a Product takes 76 %.
 export const SCENE_WIDTH = 1 / 0.76
 

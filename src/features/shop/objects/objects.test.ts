@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs"
 import { Vector3 } from "three"
 import { describe, expect, it } from "vitest"
+import { buildDeadLeaf } from "./dead-leaf"
 import { buildChestParts } from "./empty-treasure-chest"
 import { findObjectId, OBJECT_IDS } from "./object-ids"
 import { buildObject, hasGlass } from "./objects"
@@ -51,8 +52,23 @@ describe("the Sea chest", () => {
 		expect(Math.max(...farthest)).toBeLessThan(1.1)
 	})
 
-	it("has its still picture (plan 011, D9)", () => {
-		expect(existsSync("public/objects/sea-chest-closed.webp")).toBe(true)
+	it.each(["sea-chest-closed", "empty-treasure-chest-closed"])(
+		"has its still picture, %s (plan 011, D9)",
+		(name) => {
+			expect(existsSync(`public/objects/${name}.webp`)).toBe(true)
+		},
+	)
+})
+
+describe("the dead leaf", () => {
+	it("is a flat and light thing", () => {
+		const leaf = buildDeadLeaf()
+		leaf.computeBoundingBox()
+		const size = leaf.boundingBox?.getSize(new Vector3())
+
+		expect(size?.y).toBeGreaterThan(2)
+		expect(size?.z).toBeLessThan(0.5)
+		expect(leaf.getAttribute("position").count / 3).toBeLessThan(100)
 	})
 })
 

@@ -3,7 +3,7 @@ import { cleanup, render } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { Object3D } from "three"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { ChestScene } from "./chest-scene"
+import { ChestScene, type ChestSceneProps } from "./chest-scene"
 
 // jsdom has no WebGL: a stand-in keeps what runs before each picture, and the test draws the pictures.
 const scene = vi.hoisted(() => ({
@@ -27,9 +27,12 @@ vi.mock("@react-three/fiber", () => ({
 }))
 
 // In the page, <mesh> and <group> are then unknown elements: each gets what the scene changes.
-function open(onReady = () => {}) {
+function open({
+	id = "spare-hook",
+	onReady = () => {},
+}: Partial<ChestSceneProps> = {}) {
 	const at = (isPaused: boolean) => (
-		<ChestScene id="spare-hook" isPaused={isPaused} onReady={onReady} />
+		<ChestScene id={id} isPaused={isPaused} onReady={onReady} />
 	)
 	const { container, rerender } = render(at(false))
 	const objects = [...container.querySelectorAll("mesh, group")].map(
@@ -55,6 +58,7 @@ function open(onReady = () => {}) {
 		chest: chest?.visible,
 	})
 	return {
+		objects,
 		pictures,
 		isShown,
 		productTurn: () => product?.rotation.y,
@@ -76,7 +80,7 @@ describe("ChestScene", () => {
 
 	it("says once that it is drawn, with the Product still in the Sea chest (AC1.4)", () => {
 		const onReady = vi.fn()
-		const { isShown } = open(onReady)
+		const { isShown } = open({ onReady })
 		// However late the first picture comes, the story starts with it.
 		scene.draw(null, 5)
 
@@ -113,5 +117,29 @@ describe("ChestScene", () => {
 		pictures(2)
 		expect(scene.frameloop).toBe("always")
 		expect(isShown()).toEqual({ product: true, chest: false })
+	})
+
+	it("keeps the empty treasure chest, and leaves one dead leaf on the water (AC2.1, AC2.3, AC3.2)", () => {
+		const { objects, pictures, setPaused } = open({
+			id: "empty-treasure-chest",
+		})
+		// The group that faces the lens, the chest with its box and its lid, then what brings the leaf nearer.
+		const [, chest, , lid, , leaf] = objects
+		pictures(2)
+		expect(chest?.visible).toBe(true)
+		expect(lid?.rotation.x).toBeLessThan(-1.5)
+		expect(leaf?.visible).toBe(false)
+
+		pictures(5)
+		expect(leaf?.visible).toBe(true)
+		const height = leaf?.position.y
+		setPaused(true)
+		pictures(5)
+		expect(leaf?.position.y).toBe(height)
+
+		setPaused(false)
+		pictures(6)
+		expect(leaf?.position.y).toBeLessThan(-0.85)
+		expect(chest?.visible).toBe(true)
 	})
 })
