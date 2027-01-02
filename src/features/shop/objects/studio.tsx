@@ -16,7 +16,6 @@ type StudioProps = {
 	children: ReactNode
 }
 
-// The light is the same in all the Themes, like the one of the still pictures (plan 010, D19).
 export function Studio({ isPaused, width = 1, children }: StudioProps) {
 	return (
 		<Canvas
@@ -32,9 +31,18 @@ export function Studio({ isPaused, width = 1, children }: StudioProps) {
 				],
 			}}
 		>
-			<hemisphereLight args={["#ffffff", "#b99a86", 2.1]} />
-			<directionalLight position={[-3, 5, 4]} color="#fff3dc" intensity={2.6} />
+			<StudioLight />
 			{children}
 		</Canvas>
+	)
+}
+
+// The same in all the Themes, like the light of the still pictures (plan 010, D19).
+export function StudioLight() {
+	return (
+		<>
+			<hemisphereLight args={["#ffffff", "#b99a86", 2.1]} />
+			<directionalLight position={[-3, 5, 4]} color="#fff3dc" intensity={2.6} />
+		</>
 	)
 }
